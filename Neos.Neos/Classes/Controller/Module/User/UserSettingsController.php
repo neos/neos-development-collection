@@ -100,7 +100,7 @@ class UserSettingsController extends AbstractModuleController
     {
         $this->assignElectronicAddressOptions();
 
-        $this->view->assignMultiple([
+        $this->view?->assignMultiple([
             'user' => $this->currentUser
         ]);
     }
@@ -138,7 +138,7 @@ class UserSettingsController extends AbstractModuleController
         if (!$accounts instanceof Collection || !$accounts->contains($account)) {
             throw new AccessDeniedException('Only accounts of the current user can be edited in the user settings module.', 1763740003);
         }
-        $this->view->assignMultiple([
+        $this->view?->assignMultiple([
             'account' => $account,
             'user' => $this->currentUser
         ]);
@@ -187,7 +187,7 @@ class UserSettingsController extends AbstractModuleController
     public function newElectronicAddressAction()
     {
         $this->assignElectronicAddressOptions();
-        $this->view->assign('user', $this->currentUser);
+        $this->view?->assign('user', $this->currentUser);
     }
 
     /**
@@ -255,7 +255,7 @@ class UserSettingsController extends AbstractModuleController
             $electronicAddressUsageTypes[$type] = $type;
         }
         array_unshift($electronicAddressUsageTypes, '');
-        $this->view->assignMultiple([
+        $this->view?->assignMultiple([
             'electronicAddressTypes' => $electronicAddressTypes,
             'electronicAddressUsageTypes' => $electronicAddressUsageTypes
         ]);
