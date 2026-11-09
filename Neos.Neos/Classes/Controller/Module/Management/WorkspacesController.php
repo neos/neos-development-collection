@@ -197,6 +197,7 @@ class WorkspacesController extends AbstractModuleController
      */
     public function createAction($title, Workspace $baseWorkspace, $visibility, $description = '')
     {
+        $this->requireUnsafeHttpMethod();
         $workspace = $this->workspaceRepository->findOneByTitle($title);
         if ($workspace instanceof Workspace) {
             $this->addFlashMessage(
@@ -262,6 +263,7 @@ class WorkspacesController extends AbstractModuleController
      */
     public function updateAction(Workspace $workspace)
     {
+        $this->requireUnsafeHttpMethod();
         if ($workspace->getTitle() === '') {
             $workspace->setTitle($workspace->getName());
         }
@@ -281,6 +283,7 @@ class WorkspacesController extends AbstractModuleController
      */
     public function deleteAction(Workspace $workspace)
     {
+        $this->requireUnsafeHttpMethod();
         if ($workspace->isPersonalWorkspace()) {
             $this->redirect('index');
         }
@@ -327,6 +330,7 @@ class WorkspacesController extends AbstractModuleController
      */
     public function rebaseAndRedirectAction(NodeInterface $targetNode, Workspace $targetWorkspace)
     {
+        $this->requireUnsafeHttpMethod();
         $currentAccount = $this->securityContext->getAccount();
         $personalWorkspace = $this->workspaceRepository->findOneByName(UserUtility::getPersonalWorkspaceNameForUsername($currentAccount->getAccountIdentifier()));
         /** @var Workspace $personalWorkspace */
@@ -365,6 +369,7 @@ class WorkspacesController extends AbstractModuleController
      */
     public function publishNodeAction(NodeInterface $node, Workspace $selectedWorkspace)
     {
+        $this->requireUnsafeHttpMethod();
         $this->publishingService->publishNode($node);
         $this->addFlashMessage(
             $this->translator->translateById('workspaces.selectedChangeHasBeenPublished', [], null, null, 'Modules', 'Neos.Neos')
@@ -381,6 +386,7 @@ class WorkspacesController extends AbstractModuleController
      */
     public function discardNodeAction(NodeInterface $node, Workspace $selectedWorkspace)
     {
+        $this->requireUnsafeHttpMethod();
         // Hint: we cannot use $node->remove() here, as this removes the node recursively (but we just want to *discard changes*)
         $this->publishingService->discardNode($node);
         $this->addFlashMessage(
@@ -401,6 +407,7 @@ class WorkspacesController extends AbstractModuleController
      */
     public function publishOrDiscardNodesAction(array $nodes, $action, ?Workspace $selectedWorkspace = null)
     {
+        $this->requireUnsafeHttpMethod();
         $propertyMappingConfiguration = $this->propertyMapper->buildPropertyMappingConfiguration();
         $propertyMappingConfiguration->setTypeConverterOption(NodeConverter::class, NodeConverter::REMOVED_CONTENT_SHOWN, true);
         foreach ($nodes as $key => $node) {
@@ -439,6 +446,7 @@ class WorkspacesController extends AbstractModuleController
      */
     public function publishWorkspaceAction(Workspace $workspace)
     {
+        $this->requireUnsafeHttpMethod();
         if (($targetWorkspace = $workspace->getBaseWorkspace()) === null) {
             $targetWorkspace = $this->workspaceRepository->findOneByName('live');
         }
@@ -457,6 +465,7 @@ class WorkspacesController extends AbstractModuleController
      */
     public function discardWorkspaceAction(Workspace $workspace)
     {
+        $this->requireUnsafeHttpMethod();
         $unpublishedNodes = $this->publishingService->getUnpublishedNodes($workspace);
         $this->publishingService->discardNodes($unpublishedNodes);
         $this->addFlashMessage(
