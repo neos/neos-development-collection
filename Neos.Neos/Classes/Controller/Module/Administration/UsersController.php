@@ -367,7 +367,7 @@ class UsersController extends AbstractModuleController
             $rolesToBeSet[$roleIdentifier] = $this->policyService->getRole($roleIdentifier);
         }
 
-        if (!$this->currentUserCanEditRoles($rolesToBeSet)) {
+        if (!$this->currentUserCanEditRoles($this->userService->getAllRoles($user)) || !$this->currentUserCanEditRoles($rolesToBeSet)) {
             $this->addFlashMessage(
                 $this->translator->translateById('users.userAccountEditingDenied.body', [$user->getName()->getFullName()], null, null, 'Modules', 'Neos.Neos'),
                 $this->translator->translateById('users.userAccountEditingDenied.title', [], null, null, 'Modules', 'Neos.Neos'),
