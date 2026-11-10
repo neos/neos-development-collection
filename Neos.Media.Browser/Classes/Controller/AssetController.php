@@ -518,7 +518,7 @@ class AssetController extends ActionController
     protected function initializeUpdateAction(): void
     {
         $assetMappingConfiguration = $this->arguments->getArgument('asset')->getPropertyMappingConfiguration();
-        $assetMappingConfiguration->allowProperties('title', 'resource', 'tags', 'assetCollections');
+        $assetMappingConfiguration->allowProperties('title', 'tags', 'assetCollections');
         $assetMappingConfiguration->setTypeConverterOption(PersistentObjectConverter::class, PersistentObjectConverter::CONFIGURATION_CREATION_ALLOWED, true);
     }
 
