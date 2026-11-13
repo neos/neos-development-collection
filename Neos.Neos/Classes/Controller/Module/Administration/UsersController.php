@@ -221,13 +221,16 @@ class UsersController extends AbstractModuleController
      *
      * @param User $user
      * @return void
+     * @throws NoSuchRoleException
+     * @throws StopActionException
+     * @throws \Neos\Flow\Security\Exception
      */
     public function editAction(User $user): void
     {
-        if (!$this->isEditingAllowed($user)) {
+        if (!$this->currentUserCanEditRoles($this->userService->getAllRoles($user))) {
             $this->addFlashMessage(
-                $this->translator->translateById('users.userEditingDenied.editing.body', [htmlspecialchars($user->getName())], null, null, 'Modules', 'Neos.Neos'),
-                $this->translator->translateById('users.userEditingDenied.editing.‚title', [], null, null, 'Modules', 'Neos.Neos'),
+                $this->translator->translateById('users.userEditingDenied.editing.body', [htmlspecialchars((string)$user->getName())], null, null, 'Modules', 'Neos.Neos'),
+                $this->translator->translateById('users.userEditingDenied.editing.title', [], null, null, 'Modules', 'Neos.Neos'),
                 Message::SEVERITY_ERROR,
                 [],
                 1416225563
@@ -254,7 +257,7 @@ class UsersController extends AbstractModuleController
     public function updateAction(User $user): void
     {
         $this->requireUnsafeHttpMethod();
-        if (!$this->isEditingAllowed($user)) {
+        if (!$this->currentUserCanEditRoles($this->userService->getAllRoles($user))) {
             $this->addFlashMessage(
                 $this->translator->translateById('users.userEditingDenied.editing.body', [$user->getName()->getFullName()], null, null, 'Modules', 'Neos.Neos'),
                 $this->translator->translateById('users.userEditingDenied.editing.title', [], null, null, 'Modules', 'Neos.Neos'),
@@ -286,7 +289,7 @@ class UsersController extends AbstractModuleController
     public function deleteAction(User $user): void
     {
         $this->requireUnsafeHttpMethod();
-        if (!$this->isEditingAllowed($user)) {
+        if (!$this->currentUserCanEditRoles($this->userService->getAllRoles($user))) {
             $this->addFlashMessage(
                 $this->translator->translateById('users.userEditingDenied.deletion.body', [$user->getName()->getFullName()], null, null, 'Modules', 'Neos.Neos'),
                 $this->translator->translateById('users.userEditingDenied.deletion.title', [], null, null, 'Modules', 'Neos.Neos'),
@@ -327,7 +330,7 @@ class UsersController extends AbstractModuleController
     public function editAccountAction(Account $account): void
     {
         $user = $this->userService->getUser($account->getAccountIdentifier(), $account->getAuthenticationProviderName());
-        if (!$user instanceof User || !$this->isEditingAllowed($user)) {
+        if (!$user instanceof User || !$this->currentUserCanEditRoles($this->userService->getAllRoles($user))) {
             $this->addFlashMessage(
                 $this->translator->translateById('users.userAccountEditingDenied.body', [$user->getName()->getFullName()], null, null, 'Modules', 'Neos.Neos'),
                 $this->translator->translateById('users.userAccountEditingDenied.title', [], null, null, 'Modules', 'Neos.Neos'),
@@ -362,7 +365,13 @@ class UsersController extends AbstractModuleController
     {
         $this->requireUnsafeHttpMethod();
         $user = $this->userService->getUser($account->getAccountIdentifier(), $account->getAuthenticationProviderName());
-        if (!$this->isEditingAllowed($user)) {
+
+        $rolesToBeSet = [];
+        foreach ($roleIdentifiers as $roleIdentifier) {
+            $rolesToBeSet[$roleIdentifier] = $this->policyService->getRole($roleIdentifier);
+        }
+
+        if (!$this->currentUserCanEditRoles($this->userService->getAllRoles($user)) || !$this->currentUserCanEditRoles($rolesToBeSet)) {
             $this->addFlashMessage(
                 $this->translator->translateById('users.userAccountEditingDenied.body', [$user->getName()->getFullName()], null, null, 'Modules', 'Neos.Neos'),
                 $this->translator->translateById('users.userAccountEditingDenied.title', [], null, null, 'Modules', 'Neos.Neos'),
@@ -372,12 +381,9 @@ class UsersController extends AbstractModuleController
             );
             $this->redirect('index');
         }
+
         if ($user === $this->currentUser) {
-            $roles = [];
-            foreach ($roleIdentifiers as $roleIdentifier) {
-                $roles[$roleIdentifier] = $this->policyService->getRole($roleIdentifier);
-            }
-            if (!$this->privilegeManager->isPrivilegeTargetGrantedForRoles($roles, 'Neos.Neos:Backend.Module.Administration.Users')) {
+            if (!$this->privilegeManager->isPrivilegeTargetGrantedForRoles($rolesToBeSet, 'Neos.Neos:Backend.Module.Administration.Users')) {
                 $this->addFlashMessage(
                     $this->translator->translateById('users.doNotLockYourselfOut.body', [], null, null, 'Modules', 'Neos.Neos'),
                     $this->translator->translateById('users.doNotLockYourselfOut.title', [], null, null, 'Modules', 'Neos.Neos'),
@@ -388,6 +394,7 @@ class UsersController extends AbstractModuleController
                 $this->forward('edit', null, null, ['user' => $this->currentUser]);
             }
         }
+
         $password = array_shift($password);
         if (strlen(trim(strval($password))) > 0) {
             try {
@@ -438,7 +445,7 @@ class UsersController extends AbstractModuleController
     public function createElectronicAddressAction(User $user, ElectronicAddress $electronicAddress): void
     {
         $this->requireUnsafeHttpMethod();
-        if (!$this->isEditingAllowed($user)) {
+        if (!$this->currentUserCanEditRoles($this->userService->getAllRoles($user))) {
             $this->addFlashMessage(
                 $this->translator->translateById('users.userEmailEditingDenied.body', [$user->getName()->getFullName()], null, null, 'Modules', 'Neos.Neos'),
                 $this->translator->translateById('users.userEmailEditingDenied.title', [], null, null, 'Modules', 'Neos.Neos'),
@@ -473,7 +480,7 @@ class UsersController extends AbstractModuleController
     public function deleteElectronicAddressAction(User $user, ElectronicAddress $electronicAddress): void
     {
         $this->requireUnsafeHttpMethod();
-        if (!$this->isEditingAllowed($user)) {
+        if (!$this->currentUserCanEditRoles($this->userService->getAllRoles($user))) {
             $this->addFlashMessage(
                 $this->translator->translateById('users.userEmailDeletionDenied.body', [$user->getName()->getFullName()], null, null, 'Modules', 'Neos.Neos'),
                 $this->translator->translateById('users.userEmailDeletionDenied.title', [], null, null, 'Modules', 'Neos.Neos'),
@@ -486,7 +493,6 @@ class UsersController extends AbstractModuleController
         $user->removeElectronicAddress($electronicAddress);
         $this->userService->updateUser($user);
 
-        /** @var PersonName $personName */
         $personName = $user->getName();
         $name = $personName ? $personName->getFullName() : '';
         $this->addFlashMessage(
@@ -567,19 +573,22 @@ class UsersController extends AbstractModuleController
     }
 
     /**
-     * Returns whether the current user is allowed to edit the given user.
+     * Returns whether the current user is allowed to edit users with the given roles.
      * Administrators can edit anybody.
+     * Non-Admins can edit users with the same (or less) roles and only assign roles they are assigned to themselves
      *
-     * @param User $user
+     * @param Role[] $roles
+     * @return bool
+     * @throws NoSuchRoleException
+     * @throws \Neos\Flow\Security\Exception
      */
-    protected function isEditingAllowed(User $user): bool
+    protected function currentUserCanEditRoles(array $roles): bool
     {
         if ($this->userService->currentUserIsAdministrator()) {
             return true;
         }
 
         $currentUserRoles = $this->userService->getAllRoles($this->currentUser);
-        $userRoles = $this->userService->getAllRoles($user);
-        return count(array_diff($userRoles, $currentUserRoles)) === 0;
+        return count(array_diff($roles, $currentUserRoles)) === 0;
     }
 }
