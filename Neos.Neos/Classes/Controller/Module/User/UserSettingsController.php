@@ -111,6 +111,7 @@ class UserSettingsController extends AbstractModuleController
      */
     public function updateAction(User $user)
     {
+        $this->requireUnsafeHttpMethod();
         $this->userService->updateUser($user);
         $this->addFlashMessage(
             $this->translator->translateById('userSettings.UserUpdated.body', [], null, null, 'Modules', 'Neos.Neos'),
@@ -143,6 +144,7 @@ class UserSettingsController extends AbstractModuleController
      */
     public function updateAccountAction(array $password = [])
     {
+        $this->requireUnsafeHttpMethod();
         $user = $this->currentUser;
         $password = array_shift($password);
         if (strlen(trim(strval($password))) > 0) {
@@ -190,6 +192,7 @@ class UserSettingsController extends AbstractModuleController
      */
     public function createElectronicAddressAction(User $user, ElectronicAddress $electronicAddress)
     {
+        $this->requireUnsafeHttpMethod();
         /** @var User $user */
         $user->addElectronicAddress($electronicAddress);
         $this->userService->updateUser($user);
@@ -213,6 +216,7 @@ class UserSettingsController extends AbstractModuleController
      */
     public function deleteElectronicAddressAction(User $user, ElectronicAddress $electronicAddress)
     {
+        $this->requireUnsafeHttpMethod();
         $user->removeElectronicAddress($electronicAddress);
         $this->userService->updateUser($user);
 
