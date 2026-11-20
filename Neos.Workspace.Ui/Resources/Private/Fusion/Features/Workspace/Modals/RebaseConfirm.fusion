@@ -52,7 +52,7 @@ prototype(Neos.Workspace.Ui:Component.Modal.RebaseConfirm) < prototype(Neos.Fusi
         <Neos.Workspace.Ui:Component.Button
           isDanger
           label={private.i18n.id('workspaces.modal.yesRebaseWorkspace')}
-          attributes.hx-get={private.forceRebaseWorkspaceUri}
+          attributes.hx-post={private.forceRebaseWorkspaceUri}
           attributes.hx-target="#workspace-module-content"
           attributes.hx-swap="outerHTML"
           attributes.hx-on--after-request={'document.getElementById("' + private.popoverRebaseId + '").hidePopover()'}
