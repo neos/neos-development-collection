@@ -1,4 +1,5 @@
 <?php
+
 namespace Neos\Neos\Tests\Unit\Controller;
 
 /*
@@ -62,7 +63,7 @@ class RequireUnsafeHttpMethodTraitTest extends UnitTestCase
     private function createController(string $httpMethod, ActionResponse $response): object
     {
         $actionRequest = ActionRequest::fromHttpRequest(new ServerRequest($httpMethod, 'http://localhost/neos/administration/sites'));
-        $controller = new class extends ActionController {
+        $controller = new class () extends ActionController {
             use RequireUnsafeHttpMethodTrait;
 
             public bool $actionExecuted = false;

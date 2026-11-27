@@ -14,7 +14,6 @@ namespace Neos\Media\Browser\Controller;
 
 use Neos\Error\Messages\Message;
 use Neos\Flow\Annotations as Flow;
-use Neos\Neos\Controller\RequireUnsafeHttpMethodTrait;
 use Neos\Flow\Mvc\Controller\ActionController;
 use Neos\Flow\Mvc\Exception\StopActionException;
 use Neos\Flow\Mvc\View\ViewInterface;
@@ -24,6 +23,7 @@ use Neos\Media\Domain\Model\Tag;
 use Neos\Media\Domain\Repository\AssetCollectionRepository;
 use Neos\Media\Domain\Repository\AssetRepository;
 use Neos\Media\Domain\Repository\TagRepository;
+use Neos\Neos\Controller\RequireUnsafeHttpMethodTrait;
 
 /**
  * Controller for tag handling

@@ -3,13 +3,13 @@
 namespace Neos\Media\Browser\Controller;
 
 use Neos\Flow\Annotations as Flow;
-use Neos\Neos\Controller\RequireUnsafeHttpMethodTrait;
 use Neos\Flow\Mvc\Controller\ActionController;
 use Neos\Flow\Property\TypeConverter\PersistentObjectConverter;
 use Neos\Media\Browser\Domain\ImageMapper;
 use Neos\Media\Domain\Model\Adjustment\CropImageAdjustment;
 use Neos\Media\Domain\Model\ImageVariant;
 use Neos\Media\Domain\Repository\AssetRepository;
+use Neos\Neos\Controller\RequireUnsafeHttpMethodTrait;
 
 /**
  *
