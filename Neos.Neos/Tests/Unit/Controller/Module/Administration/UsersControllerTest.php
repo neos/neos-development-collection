@@ -14,7 +14,9 @@ namespace Neos\Neos\Tests\Unit\Controller\Module\Administration;
  * source code.
  */
 
+use GuzzleHttp\Psr7\ServerRequest;
 use Neos\Flow\I18n\Translator;
+use Neos\Flow\Mvc\ActionRequest;
 use Neos\Flow\Mvc\Exception\StopActionException;
 use Neos\Flow\Security\Account;
 use Neos\Flow\Security\Authorization\PrivilegeManagerInterface;
@@ -79,6 +81,7 @@ class UsersControllerTest extends UnitTestCase
         $this->inject($this->controller, 'privilegeManager', $privilegeManager);
         $this->inject($this->controller, 'translator', $translator);
         $this->inject($this->controller, 'currentUser', $this->currentUser);
+        $this->inject($this->controller, 'request', ActionRequest::fromHttpRequest(new ServerRequest('POST', 'http://localhost/')));
     }
 
     public function forbiddenRoleIdentifiers(): array

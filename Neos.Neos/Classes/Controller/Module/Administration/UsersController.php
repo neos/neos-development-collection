@@ -180,6 +180,7 @@ class UsersController extends AbstractModuleController
      */
     public function createAction(string $username, array $password, User $user, array $roleIdentifiers, ?string $authenticationProviderName = null): void
     {
+        $this->requireUnsafeHttpMethod();
         $currentUserRoles = $this->userService->getAllRoles($this->currentUser);
         $isCreationAllowed = $this->userService->currentUserIsAdministrator() || count(array_diff($roleIdentifiers, $currentUserRoles)) === 0;
         if ($isCreationAllowed) {
@@ -255,6 +256,7 @@ class UsersController extends AbstractModuleController
      */
     public function updateAction(User $user): void
     {
+        $this->requireUnsafeHttpMethod();
         if (!$this->currentUserCanEditRoles($this->userService->getAllRoles($user))) {
             $this->addFlashMessage(
                 $this->translator->translateById('users.userEditingDenied.editing.body', [$user->getName()->getFullName()], null, null, 'Modules', 'Neos.Neos'),
@@ -286,6 +288,7 @@ class UsersController extends AbstractModuleController
      */
     public function deleteAction(User $user): void
     {
+        $this->requireUnsafeHttpMethod();
         if (!$this->currentUserCanEditRoles($this->userService->getAllRoles($user))) {
             $this->addFlashMessage(
                 $this->translator->translateById('users.userEditingDenied.deletion.body', [$user->getName()->getFullName()], null, null, 'Modules', 'Neos.Neos'),
@@ -360,6 +363,7 @@ class UsersController extends AbstractModuleController
      */
     public function updateAccountAction(Account $account, array $roleIdentifiers, array $password = []): void
     {
+        $this->requireUnsafeHttpMethod();
         $user = $this->userService->getUser($account->getAccountIdentifier(), $account->getAuthenticationProviderName());
 
         $rolesToBeSet = [];
@@ -440,6 +444,7 @@ class UsersController extends AbstractModuleController
      */
     public function createElectronicAddressAction(User $user, ElectronicAddress $electronicAddress): void
     {
+        $this->requireUnsafeHttpMethod();
         if (!$this->currentUserCanEditRoles($this->userService->getAllRoles($user))) {
             $this->addFlashMessage(
                 $this->translator->translateById('users.userEmailEditingDenied.body', [$user->getName()->getFullName()], null, null, 'Modules', 'Neos.Neos'),
@@ -474,6 +479,7 @@ class UsersController extends AbstractModuleController
      */
     public function deleteElectronicAddressAction(User $user, ElectronicAddress $electronicAddress): void
     {
+        $this->requireUnsafeHttpMethod();
         if (!$this->currentUserCanEditRoles($this->userService->getAllRoles($user))) {
             $this->addFlashMessage(
                 $this->translator->translateById('users.userEmailDeletionDenied.body', [$user->getName()->getFullName()], null, null, 'Modules', 'Neos.Neos'),
