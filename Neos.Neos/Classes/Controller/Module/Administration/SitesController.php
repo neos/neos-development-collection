@@ -200,6 +200,7 @@ class SitesController extends AbstractModuleController
      */
     public function updateSiteAction(Site $site, $newSiteNodeName)
     {
+        $this->requireUnsafeHttpMethod();
         if ($site->getNodeName() !== $newSiteNodeName) {
             $oldSiteNodePath = NodePaths::addNodePathSegment(SiteService::SITES_ROOT_PATH, $site->getNodeName());
             $newSiteNodePath = NodePaths::addNodePathSegment(SiteService::SITES_ROOT_PATH, $newSiteNodeName);
@@ -271,6 +272,7 @@ class SitesController extends AbstractModuleController
      */
     public function createSitePackageAction(string $packageKey, string $generatorClass, string $siteName) : void
     {
+        $this->requireUnsafeHttpMethod();
         if ($this->packageManager->isPackageAvailable('Neos.SiteKickstarter') === false) {
             $this->addFlashMessage(
                 $this->translator->translateById('sites.missingPackage.body', ['Neos.SiteKickstarter'], null, null, 'Modules', 'Neos.Neos'),
@@ -318,6 +320,7 @@ class SitesController extends AbstractModuleController
      */
     public function importSiteAction($packageKey)
     {
+        $this->requireUnsafeHttpMethod();
         try {
             $this->siteImportService->importFromPackage($packageKey);
             $this->addFlashMessage(
@@ -352,6 +355,7 @@ class SitesController extends AbstractModuleController
      */
     public function createSiteNodeAction($packageKey, $siteName, $nodeType)
     {
+        $this->requireUnsafeHttpMethod();
         $nodeName = $this->nodeService->generateUniqueNodeName(SiteService::SITES_ROOT_PATH, $siteName);
 
         if ($this->siteRepository->findOneByNodeName($nodeName)) {
@@ -426,6 +430,7 @@ class SitesController extends AbstractModuleController
      */
     public function deleteSiteAction(Site $site)
     {
+        $this->requireUnsafeHttpMethod();
         $this->siteService->pruneSite($site);
         $this->addFlashMessage(
             $this->translator->translateById('sites.siteDeleted.body', [htmlspecialchars($site->getName())], null, null, 'Modules', 'Neos.Neos'),
@@ -445,6 +450,7 @@ class SitesController extends AbstractModuleController
      */
     public function activateSiteAction(Site $site)
     {
+        $this->requireUnsafeHttpMethod();
         $site->setState($site::STATE_ONLINE);
         $this->siteRepository->update($site);
         $this->addFlashMessage(
@@ -465,6 +471,7 @@ class SitesController extends AbstractModuleController
      */
     public function deactivateSiteAction(Site $site)
     {
+        $this->requireUnsafeHttpMethod();
         $site->setState($site::STATE_OFFLINE);
         $this->siteRepository->update($site);
         $this->addFlashMessage(
@@ -498,6 +505,7 @@ class SitesController extends AbstractModuleController
      */
     public function updateDomainAction(Domain $domain)
     {
+        $this->requireUnsafeHttpMethod();
         $this->domainRepository->update($domain);
         $this->addFlashMessage(
             $this->translator->translateById('sites.domainUpdated.body', [htmlspecialchars($domain)], null, null, 'Modules', 'Neos.Neos'),
@@ -535,6 +543,7 @@ class SitesController extends AbstractModuleController
      */
     public function createDomainAction(Domain $domain)
     {
+        $this->requireUnsafeHttpMethod();
         $this->domainRepository->add($domain);
         $this->addFlashMessage(
             $this->translator->translateById('sites.domainCreated.body', [htmlspecialchars($domain)], null, null, 'Modules', 'Neos.Neos'),
@@ -555,6 +564,7 @@ class SitesController extends AbstractModuleController
      */
     public function deleteDomainAction(Domain $domain)
     {
+        $this->requireUnsafeHttpMethod();
         $site = $domain->getSite();
         if ($site->getPrimaryDomain() === $domain) {
             $site->setPrimaryDomain(null);
@@ -580,6 +590,7 @@ class SitesController extends AbstractModuleController
      */
     public function activateDomainAction(Domain $domain)
     {
+        $this->requireUnsafeHttpMethod();
         $domain->setActive(true);
         $this->domainRepository->update($domain);
         $this->addFlashMessage(
@@ -601,6 +612,7 @@ class SitesController extends AbstractModuleController
      */
     public function deactivateDomainAction(Domain $domain)
     {
+        $this->requireUnsafeHttpMethod();
         $domain->setActive(false);
         $this->domainRepository->update($domain);
         $this->addFlashMessage(

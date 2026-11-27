@@ -110,6 +110,7 @@ class UserSettingsController extends AbstractModuleController
      */
     public function updateAction(User $user)
     {
+        $this->requireUnsafeHttpMethod();
         if ($user !== $this->currentUser) {
             throw new AccessDeniedException('Only the current user can be updated in the user settings module.', 1763740002);
         }
@@ -148,6 +149,7 @@ class UserSettingsController extends AbstractModuleController
      */
     public function updateAccountAction(array $password = [])
     {
+        $this->requireUnsafeHttpMethod();
         $user = $this->currentUser;
         $password = array_shift($password);
         if (strlen(trim(strval($password))) > 0) {
@@ -192,6 +194,8 @@ class UserSettingsController extends AbstractModuleController
      */
     public function createElectronicAddressAction(ElectronicAddress $electronicAddress)
     {
+        $this->requireUnsafeHttpMethod();
+        /** @var User $user */
         $user = $this->currentUser;
         $user->addElectronicAddress($electronicAddress);
         $this->userService->updateUser($user);
@@ -214,6 +218,7 @@ class UserSettingsController extends AbstractModuleController
      */
     public function deleteElectronicAddressAction(ElectronicAddress $electronicAddress)
     {
+        $this->requireUnsafeHttpMethod();
         $user = $this->currentUser;
         if (!$user->getElectronicAddresses()->contains($electronicAddress)) {
             throw new AccessDeniedException('Only electronic addresses of the current user can be deleted in the user settings module.', 1763740004);
