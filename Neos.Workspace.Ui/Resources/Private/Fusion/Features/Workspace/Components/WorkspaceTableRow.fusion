@@ -181,7 +181,7 @@ prototype(Neos.Workspace.Ui:Component.WorkspaceTableRow) < prototype(Neos.Fusion
           title={private.i18n.id('workspaces.rebaseWorkspace').arguments([props.workspaceListItem.title])}
           icon="sync icon-white"
           disabled={props.workspaceListItem.status != 'OUTDATED' || props.workspaceListItem.permissions.edit == false}
-          attributes.hx-get={private.rebaseWorkspaceUri}
+          attributes.hx-post={private.rebaseWorkspaceUri}
           attributes.hx-target="#workspace-module-content"
           attributes.hx-swap="outerHTML"
           attributes.hx-on--after-request={'document.getElementById("' + private.rebaseWorkspacePopoverId + '")?.showPopover()'}

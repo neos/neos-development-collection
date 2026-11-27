@@ -69,7 +69,7 @@ prototype(Neos.Workspace.Ui:Component.Modal.RestoreNodeConfirmation) < prototype
         <Neos.Workspace.Ui:Component.Button
           isSuccess
           label={props.additionallyRestoredDescendants || props.additionallyRestoredAncestors ? private.i18n.id('restore.dialog.restore.confirmAll') : private.i18n.id('restore.dialog.restore.confirm')}
-          attributes.hx-get={private.restoreUri}
+          attributes.hx-post={private.restoreUri}
           attributes.hx-target="#workspace-module-content"
           attributes.hx-swap="outerHTML"
           attributes.hx-on--after-request={'document.getElementById("' + private.popoverId + '").hidePopover()'}
