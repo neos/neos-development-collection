@@ -14,6 +14,7 @@ namespace Neos\Neos\Controller\Module\User;
  * source code.
  */
 
+use Doctrine\Common\Collections\Collection;
 use Neos\Error\Messages\Message;
 use Neos\Flow\Annotations as Flow;
 use Neos\Flow\I18n\EelHelper\TranslationHelper;
@@ -22,6 +23,7 @@ use Neos\Flow\Property\PropertyMappingConfiguration;
 use Neos\Flow\Property\TypeConverter\PersistentObjectConverter;
 use Neos\Flow\Security\Account;
 use Neos\Flow\Security\Authorization\PrivilegeManagerInterface;
+use Neos\Flow\Security\Exception\AccessDeniedException;
 use Neos\Neos\Controller\Module\AbstractModuleController;
 use Neos\Neos\Domain\Model\User;
 use Neos\Neos\Domain\Service\UserService;
@@ -112,6 +114,9 @@ class UserSettingsController extends AbstractModuleController
     public function updateAction(User $user)
     {
         $this->requireUnsafeHttpMethod();
+        if ($user !== $this->currentUser) {
+            throw new AccessDeniedException('Only the current user can be updated in the user settings module.', 1763740002);
+        }
         $this->userService->updateUser($user);
         $this->addFlashMessage(
             $this->translator->translateById('userSettings.UserUpdated.body', [], null, null, 'Modules', 'Neos.Neos'),
@@ -129,9 +134,13 @@ class UserSettingsController extends AbstractModuleController
      */
     public function editAccountAction(Account $account)
     {
+        $accounts = $this->currentUser->getAccounts();
+        if (!$accounts instanceof Collection || !$accounts->contains($account)) {
+            throw new AccessDeniedException('Only accounts of the current user can be edited in the user settings module.', 1763740003);
+        }
         $this->view->assignMultiple([
             'account' => $account,
-            'user' => $this->userService->getUser($account->getAccountIdentifier(), $account->getAuthenticationProviderName())
+            'user' => $this->currentUser
         ]);
     }
 
@@ -173,27 +182,25 @@ class UserSettingsController extends AbstractModuleController
     /**
      * The add new electronic address action
      *
-     * @param User $user
-     * @Flow\IgnoreValidation("$user")
      * @return void
      */
-    public function newElectronicAddressAction(User $user)
+    public function newElectronicAddressAction()
     {
         $this->assignElectronicAddressOptions();
-        $this->view->assign('user', $user);
+        $this->view->assign('user', $this->currentUser);
     }
 
     /**
      * Create an new electronic address
      *
-     * @param User $user
      * @param ElectronicAddress $electronicAddress
      * @return void
      */
-    public function createElectronicAddressAction(User $user, ElectronicAddress $electronicAddress)
+    public function createElectronicAddressAction(ElectronicAddress $electronicAddress)
     {
         $this->requireUnsafeHttpMethod();
         /** @var User $user */
+        $user = $this->currentUser;
         $user->addElectronicAddress($electronicAddress);
         $this->userService->updateUser($user);
 
@@ -204,19 +211,22 @@ class UserSettingsController extends AbstractModuleController
             [],
             1412374814
         );
-        $this->redirect('edit', null, null, ['user' => $user]);
+        $this->redirect('edit');
     }
 
     /**
      * Delete an electronic address action
      *
-     * @param User $user
      * @param ElectronicAddress $electronicAddress
      * @return void
      */
-    public function deleteElectronicAddressAction(User $user, ElectronicAddress $electronicAddress)
+    public function deleteElectronicAddressAction(ElectronicAddress $electronicAddress)
     {
         $this->requireUnsafeHttpMethod();
+        $user = $this->currentUser;
+        if (!$user->getElectronicAddresses()->contains($electronicAddress)) {
+            throw new AccessDeniedException('Only electronic addresses of the current user can be deleted in the user settings module.', 1763740004);
+        }
         $user->removeElectronicAddress($electronicAddress);
         $this->userService->updateUser($user);
 
@@ -227,7 +237,7 @@ class UserSettingsController extends AbstractModuleController
             [],
             1412374678
         );
-        $this->redirect('edit', null, null, ['user' => $user]);
+        $this->redirect('edit');
     }
 
     /**

@@ -12,6 +12,7 @@ namespace Neos\Fusion\Tests\Unit\Core\Cache;
  * source code.
  */
 use Neos\Flow\Tests\UnitTestCase;
+use Neos\Flow\Security\Cryptography\HashService;
 use Neos\Fusion\Core\Cache\CacheSegmentParser;
 use Neos\Fusion\Exception;
 use PHPUnit\Framework\Attributes\Test;
@@ -47,9 +48,9 @@ class CacheSegmentParserTest extends UnitTestCase
 
     protected $expectedOuterContent = "
 		outer content
-		\x02CONTENT_CACHE123456789\x03CONTENT_CACHE
+		\x02CONTENT_CACHE123456789\x03CONTENT_CACHEsig
 		with some text
-		\x02CONTENT_CACHE6789012345\x03CONTENT_CACHE
+		\x02CONTENT_CACHE6789012345\x03CONTENT_CACHEsig
 	";
 
     protected $expectedEntries = [
@@ -76,7 +77,7 @@ class CacheSegmentParserTest extends UnitTestCase
 
         '4567890123' => [
             'content' => "dolor
-				\x02CONTENT_CACHE5678901234\x03CONTENT_CACHE
+				\x02CONTENT_CACHE5678901234\x03CONTENT_CACHEsig
 			sit",
             'identifier' => '4567890123',
             'type' => 'cached',
@@ -87,9 +88,9 @@ class CacheSegmentParserTest extends UnitTestCase
             'identifier' => '123456789',
             'type' => 'cached',
             'content' => "foo bar baz
-			bar bar \x02CONTENT_CACHE2345678901\x03CONTENT_CACHE
-			foo foo \x02CONTENT_CACHE3456789012\x03CONTENT_CACHE
-			baz baz \x02CONTENT_CACHE4567890123\x03CONTENT_CACHE",
+			bar bar \x02CONTENT_CACHE2345678901\x03CONTENT_CACHEsig
+			foo foo \x02CONTENT_CACHE3456789012\x03CONTENT_CACHEsig
+			baz baz \x02CONTENT_CACHE4567890123\x03CONTENT_CACHEsig",
             'metadata' => 'AllDocumentNodes'
         ],
 
@@ -143,16 +144,16 @@ class CacheSegmentParserTest extends UnitTestCase
 
     protected $expectedOuterContentWithUncachedSegments = "
 		outer content
-		\x02CONTENT_CACHE123456789\x03CONTENT_CACHE
+		\x02CONTENT_CACHE123456789\x03CONTENT_CACHEsig
 		with some text
-		\x02CONTENT_CACHEeval=bar/baz\x1fCONTENT_CACHE{\"node\":\"/sites/demo/home\"}\x03CONTENT_CACHE
-		\x02CONTENT_CACHE6789012345\x03CONTENT_CACHE
+		\x02CONTENT_CACHEeval=bar/baz\x1fCONTENT_CACHE{\"node\":\"/sites/demo/home\"}\x03CONTENT_CACHEsig
+		\x02CONTENT_CACHE6789012345\x03CONTENT_CACHEsig
 	";
 
     protected $expectedEntriesWithUncachedSegments = [
         '4567890123' => [
             'content' => "dolor
-				\x02CONTENT_CACHEeval=foo/bar\x1fCONTENT_CACHE{}\x03CONTENT_CACHE
+				\x02CONTENT_CACHEeval=foo/bar\x1fCONTENT_CACHE{}\x03CONTENT_CACHEsig
 			sit",
             'identifier' => '4567890123',
             'type' => 'cached',
@@ -163,7 +164,7 @@ class CacheSegmentParserTest extends UnitTestCase
             'identifier' => '123456789',
             'type' => 'cached',
             'content' => "foo bar baz
-			baz baz \x02CONTENT_CACHE4567890123\x03CONTENT_CACHE",
+			baz baz \x02CONTENT_CACHE4567890123\x03CONTENT_CACHEsig",
             'metadata' => 'AllDocumentNodes'
         ],
 
@@ -178,7 +179,7 @@ class CacheSegmentParserTest extends UnitTestCase
     #[Test]
     public function getOutputAfterExtractReturnsOriginalTextWithoutAnnotations()
     {
-        $parser = new CacheSegmentParser($this->content);
+        $parser = new CacheSegmentParser($this->content, '', $this->mockHashService('sig'));
 
         $output = $parser->getOutput();
 
@@ -188,7 +189,7 @@ class CacheSegmentParserTest extends UnitTestCase
     #[Test]
     public function extractReturnsOuterContentWithPlaceholders()
     {
-        $parser = new CacheSegmentParser($this->content);
+        $parser = new CacheSegmentParser($this->content, '', $this->mockHashService('sig'));
         $outerContent = $parser->getOuterSegmentContent();
 
         self::assertEquals($this->expectedOuterContent, $outerContent);
@@ -197,7 +198,7 @@ class CacheSegmentParserTest extends UnitTestCase
     #[Test]
     public function getCacheEntriesAfterExtractReturnsInnerContentWithPlaceholders()
     {
-        $parser = new CacheSegmentParser($this->content);
+        $parser = new CacheSegmentParser($this->content, '', $this->mockHashService('sig'));
         $entries = $parser->getCacheSegments();
 
         self::assertEquals($this->expectedEntries, $entries);
@@ -208,7 +209,7 @@ class CacheSegmentParserTest extends UnitTestCase
     {
         $this->expectException(Exception::class);
         $this->expectExceptionCode(1391855139);
-        new CacheSegmentParser($this->invalidContentWithMissingEnd);
+        new CacheSegmentParser($this->invalidContentWithMissingEnd, '', $this->mockHashService('sig'));
     }
 
     #[Test]
@@ -216,7 +217,7 @@ class CacheSegmentParserTest extends UnitTestCase
     {
         $this->expectException(Exception::class);
         $this->expectExceptionCode(1391853689);
-        new CacheSegmentParser($this->invalidContentWithExceedingEnd);
+        new CacheSegmentParser($this->invalidContentWithExceedingEnd, '', $this->mockHashService('sig'));
     }
 
     #[Test]
@@ -224,13 +225,13 @@ class CacheSegmentParserTest extends UnitTestCase
     {
         $this->expectException(Exception::class);
         $this->expectExceptionCode(1391855139);
-        new CacheSegmentParser($this->invalidContentWithMissingSeparator);
+        new CacheSegmentParser($this->invalidContentWithMissingSeparator, '', $this->mockHashService('sig'));
     }
 
     #[Test]
     public function extractWithUncachedSegmentsReturnsOuterContentWithPlaceholders()
     {
-        $parser = new CacheSegmentParser($this->contentWithUncachedSegments);
+        $parser = new CacheSegmentParser($this->contentWithUncachedSegments, '', $this->mockHashService('sig'));
         $outerContent = $parser->getOuterSegmentContent();
 
         self::assertEquals($this->expectedOuterContentWithUncachedSegments, $outerContent);
@@ -239,7 +240,7 @@ class CacheSegmentParserTest extends UnitTestCase
     #[Test]
     public function getOutputAfterExtractWithUncachedSegmentsReturnsOriginalTextWithoutAnnotations()
     {
-        $parser = new CacheSegmentParser($this->contentWithUncachedSegments);
+        $parser = new CacheSegmentParser($this->contentWithUncachedSegments, '', $this->mockHashService('sig'));
         $output = $parser->getOutput();
 
         self::assertEquals($this->expectedOutputWithUncachedSegments, $output);
@@ -248,9 +249,16 @@ class CacheSegmentParserTest extends UnitTestCase
     #[Test]
     public function getCacheSegmentsAfterExtractWithUncachedSegmentsReturnsContentWithPlaceholder()
     {
-        $parser = new CacheSegmentParser($this->contentWithUncachedSegments);
+        $parser = new CacheSegmentParser($this->contentWithUncachedSegments, '', $this->mockHashService('sig'));
         $entries = $parser->getCacheSegments();
 
         self::assertEquals($this->expectedEntriesWithUncachedSegments, $entries);
+    }
+
+    private function mockHashService(string $staticSignature): HashService
+    {
+        $hashService = $this->createMock(HashService::class);
+        $hashService->method('generateHmac')->willReturn($staticSignature);
+        return $hashService;
     }
 }
