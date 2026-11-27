@@ -641,6 +641,7 @@ class WorkspaceController extends AbstractModuleController
         string $subjectType,
         string $role,
     ): void {
+        $this->requireUnsafeHttpMethod();
         $contentRepositoryId = SiteDetectionResult::fromRequest($this->request->getHttpRequest())->contentRepositoryId;
         $userCanManageWorkspace = $this->authorizationService->getWorkspacePermissions(
             $contentRepositoryId,
@@ -729,6 +730,7 @@ class WorkspaceController extends AbstractModuleController
 
     public function deleteWorkspaceRoleAssignmentAction(WorkspaceName $workspaceName, string $subjectValue, string $subjectType): void
     {
+        $this->requireUnsafeHttpMethod();
         $contentRepositoryId = SiteDetectionResult::fromRequest($this->request->getHttpRequest())->contentRepositoryId;
         $userCanManageWorkspace = $this->authorizationService->getWorkspacePermissions(
             $contentRepositoryId,

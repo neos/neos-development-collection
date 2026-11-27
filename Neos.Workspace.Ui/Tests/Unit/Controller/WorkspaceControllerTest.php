@@ -61,8 +61,28 @@ class WorkspaceControllerTest extends UnitTestCase
         $this->assertActionIsRejected(fn () => $this->controller->updateAction(
             WorkspaceName::fromString('some-workspace'),
             WorkspaceTitle::fromString('Some workspace'),
-            WorkspaceDescription::createEmpty(),
-            'shared'
+            WorkspaceDescription::createEmpty()
+        ));
+    }
+
+    #[Test]
+    public function addWorkspaceRoleAssignmentActionRejectsGetRequests(): void
+    {
+        $this->assertActionIsRejected(fn () => $this->controller->addWorkspaceRoleAssignmentAction(
+            WorkspaceName::fromString('some-workspace'),
+            'Neos.Neos:Editor',
+            'GROUP',
+            'MANAGER'
+        ));
+    }
+
+    #[Test]
+    public function deleteWorkspaceRoleAssignmentActionRejectsGetRequests(): void
+    {
+        $this->assertActionIsRejected(fn () => $this->controller->deleteWorkspaceRoleAssignmentAction(
+            WorkspaceName::fromString('some-workspace'),
+            'Neos.Neos:Editor',
+            'GROUP'
         ));
     }
 
