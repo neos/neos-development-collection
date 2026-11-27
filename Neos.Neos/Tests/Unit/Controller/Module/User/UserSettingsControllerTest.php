@@ -13,6 +13,7 @@ namespace Neos\Neos\Tests\Unit\Controller\Module\User;
  */
 
 use Doctrine\Common\Collections\ArrayCollection;
+use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\Psr7\ServerRequest;
 use Neos\Flow\I18n\Translator;
 use Neos\Flow\Mvc\ActionRequest;
@@ -67,7 +68,9 @@ class UserSettingsControllerTest extends UnitTestCase
         $translator = $this->createMock(Translator::class);
         $translator->method('translateById')->willReturn('translated');
 
-        $this->ownElectronicAddress = new ElectronicAddress();
+        $this->controller->method('redirect')->willThrowException(StopActionException::createForResponse(new Response(303), 'redirect'));
+
+        $this->ownElectronicAddress = $this->createElectronicAddress('own@example.com');
         $this->ownAccount = new Account();
         $this->currentUser = $this->createMock(User::class);
         $this->currentUser->method('getElectronicAddresses')->willReturn(new ArrayCollection([$this->ownElectronicAddress]));
@@ -95,15 +98,17 @@ class UserSettingsControllerTest extends UnitTestCase
     public function updateActionUpdatesCurrentUser(): void
     {
         $this->userService->expects(self::once())->method('updateUser')->with($this->currentUser);
+        $this->expectException(StopActionException::class);
         $this->controller->updateAction($this->currentUser);
     }
 
     #[Test]
     public function createElectronicAddressActionAddsAddressToCurrentUser(): void
     {
-        $electronicAddress = new ElectronicAddress();
+        $electronicAddress = $this->createElectronicAddress('new@example.com');
         $this->currentUser->expects(self::once())->method('addElectronicAddress')->with($electronicAddress);
         $this->userService->expects(self::once())->method('updateUser')->with($this->currentUser);
+        $this->expectException(StopActionException::class);
         $this->controller->createElectronicAddressAction($electronicAddress);
     }
 
@@ -121,6 +126,7 @@ class UserSettingsControllerTest extends UnitTestCase
     {
         $this->currentUser->expects(self::once())->method('removeElectronicAddress')->with($this->ownElectronicAddress);
         $this->userService->expects(self::once())->method('updateUser')->with($this->currentUser);
+        $this->expectException(StopActionException::class);
         $this->controller->deleteElectronicAddressAction($this->ownElectronicAddress);
     }
 
@@ -161,6 +167,14 @@ class UserSettingsControllerTest extends UnitTestCase
         $this->useHttpMethod('GET');
         $this->userService->expects(self::never())->method('updateUser');
         $this->assertActionIsRejected(fn () => $this->controller->deleteElectronicAddressAction($this->ownElectronicAddress));
+    }
+
+    private function createElectronicAddress(string $identifier): ElectronicAddress
+    {
+        $electronicAddress = new ElectronicAddress();
+        $electronicAddress->setIdentifier($identifier);
+        $electronicAddress->setType('Email');
+        return $electronicAddress;
     }
 
     private function useHttpMethod(string $method): void
