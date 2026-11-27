@@ -17,6 +17,7 @@ use Neos\Flow\Mvc\ActionResponse;
 use Neos\Flow\Mvc\Exception\StopActionException;
 use Neos\Flow\Tests\UnitTestCase;
 use Neos\Media\Browser\Controller\AssetProxyController;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Asserts that state changing actions of the {@see AssetProxyController} reject safe HTTP methods,
@@ -36,9 +37,7 @@ class AssetProxyControllerTest extends UnitTestCase
         $this->inject($this->controller, 'response', $this->response);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function importActionRejectsGetRequests(): void
     {
         $this->assertActionIsRejected(fn () => $this->controller->importAction(

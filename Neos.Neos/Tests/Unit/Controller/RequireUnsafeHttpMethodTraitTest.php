@@ -18,23 +18,23 @@ use Neos\Flow\Mvc\Controller\ActionController;
 use Neos\Flow\Mvc\Exception\StopActionException;
 use Neos\Flow\Tests\UnitTestCase;
 use Neos\Neos\Controller\RequireUnsafeHttpMethodTrait;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 
 class RequireUnsafeHttpMethodTraitTest extends UnitTestCase
 {
-    public function safeHttpMethods(): array
+    public static function safeHttpMethods(): array
     {
         return [['GET'], ['HEAD']];
     }
 
-    public function unsafeHttpMethods(): array
+    public static function unsafeHttpMethods(): array
     {
         return [['POST'], ['PUT'], ['PATCH'], ['DELETE']];
     }
 
-    /**
-     * @test
-     * @dataProvider safeHttpMethods
-     */
+    #[Test]
+    #[DataProvider('safeHttpMethods')]
     public function safeHttpMethodsAreRejectedWithStatus405(string $httpMethod): void
     {
         $response = new ActionResponse();
@@ -48,10 +48,8 @@ class RequireUnsafeHttpMethodTraitTest extends UnitTestCase
         }
     }
 
-    /**
-     * @test
-     * @dataProvider unsafeHttpMethods
-     */
+    #[Test]
+    #[DataProvider('unsafeHttpMethods')]
     public function unsafeHttpMethodsAreAccepted(string $httpMethod): void
     {
         $response = new ActionResponse();

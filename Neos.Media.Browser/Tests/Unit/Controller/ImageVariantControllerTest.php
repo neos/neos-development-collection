@@ -18,6 +18,7 @@ use Neos\Flow\Mvc\Exception\StopActionException;
 use Neos\Flow\Tests\UnitTestCase;
 use Neos\Media\Browser\Controller\ImageVariantController;
 use Neos\Media\Domain\Model\ImageVariant;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Asserts that state changing actions of the {@see ImageVariantController} reject safe HTTP methods,
@@ -37,9 +38,7 @@ class ImageVariantControllerTest extends UnitTestCase
         $this->inject($this->controller, 'response', $this->response);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function updateActionRejectsGetRequests(): void
     {
         $this->assertActionIsRejected(fn () => $this->controller->updateAction(

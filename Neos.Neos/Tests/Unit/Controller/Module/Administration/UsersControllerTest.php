@@ -27,6 +27,8 @@ use Neos\Neos\Controller\Module\Administration\UsersController;
 use Neos\Neos\Domain\Model\User;
 use Neos\Neos\Domain\Service\UserService;
 use Neos\Party\Domain\Model\PersonName;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 
 class UsersControllerTest extends UnitTestCase
@@ -84,17 +86,15 @@ class UsersControllerTest extends UnitTestCase
         $this->inject($this->controller, 'request', ActionRequest::fromHttpRequest(new ServerRequest('POST', 'http://localhost/')));
     }
 
-    public function forbiddenRoleIdentifiers(): array
+    public static function forbiddenRoleIdentifiers(): array
     {
         return [
             'fully qualified role' => [[self::USER_MANAGER, self::ADMINISTRATOR]]
         ];
     }
 
-    /**
-     * @test
-     * @dataProvider forbiddenRoleIdentifiers
-     */
+    #[Test]
+    #[DataProvider('forbiddenRoleIdentifiers')]
     public function updateAccountRejectsRolesTheCurrentUserDoesNotHold(array $roleIdentifiers): void
     {
         $this->givenNonAdministratorEditing($this->otherUser);
@@ -103,9 +103,7 @@ class UsersControllerTest extends UnitTestCase
         $this->callUpdateAccount($roleIdentifiers, ['new-password', 'new-password']);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function updateAccountRejectsSelfEscalation(): void
     {
         $this->givenNonAdministratorEditing($this->currentUser);
@@ -114,9 +112,7 @@ class UsersControllerTest extends UnitTestCase
         $this->callUpdateAccount([self::USER_MANAGER, self::ADMINISTRATOR], ['new-password', 'new-password']);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function updateAccountAppliesRolesTheCurrentUserHolds(): void
     {
         $this->givenNonAdministratorEditing($this->otherUser);
@@ -128,9 +124,7 @@ class UsersControllerTest extends UnitTestCase
         $this->callUpdateAccount($roleIdentifiers, ['new-password', 'new-password']);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function updateAccountAllowsAdministratorsToAssignAnyRole(): void
     {
         $this->userService->method('currentUserIsAdministrator')->willReturn(true);
@@ -142,9 +136,7 @@ class UsersControllerTest extends UnitTestCase
         $this->callUpdateAccount($roleIdentifiers);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function createRejectsRolesTheCurrentUserDoesNotHold(): void
     {
         $this->givenNonAdministratorEditing($this->otherUser);

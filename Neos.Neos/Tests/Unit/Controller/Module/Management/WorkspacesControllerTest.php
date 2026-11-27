@@ -19,6 +19,7 @@ use Neos\Flow\Mvc\ActionResponse;
 use Neos\Flow\Mvc\Exception\StopActionException;
 use Neos\Flow\Tests\UnitTestCase;
 use Neos\Neos\Controller\Module\Management\WorkspacesController;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Asserts that state changing actions of the {@see WorkspacesController} reject safe HTTP methods,
@@ -38,9 +39,7 @@ class WorkspacesControllerTest extends UnitTestCase
         $this->inject($this->controller, 'response', $this->response);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function createActionRejectsGetRequests(): void
     {
         $this->assertActionIsRejected(fn () => $this->controller->createAction(
@@ -50,9 +49,7 @@ class WorkspacesControllerTest extends UnitTestCase
         ));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function updateActionRejectsGetRequests(): void
     {
         $this->assertActionIsRejected(fn () => $this->controller->updateAction(
@@ -60,9 +57,7 @@ class WorkspacesControllerTest extends UnitTestCase
         ));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function deleteActionRejectsGetRequests(): void
     {
         $this->assertActionIsRejected(fn () => $this->controller->deleteAction(
@@ -70,9 +65,7 @@ class WorkspacesControllerTest extends UnitTestCase
         ));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function rebaseAndRedirectActionRejectsGetRequests(): void
     {
         $this->assertActionIsRejected(fn () => $this->controller->rebaseAndRedirectAction(
@@ -81,9 +74,7 @@ class WorkspacesControllerTest extends UnitTestCase
         ));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function publishNodeActionRejectsGetRequests(): void
     {
         $this->assertActionIsRejected(fn () => $this->controller->publishNodeAction(
@@ -92,9 +83,7 @@ class WorkspacesControllerTest extends UnitTestCase
         ));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function discardNodeActionRejectsGetRequests(): void
     {
         $this->assertActionIsRejected(fn () => $this->controller->discardNodeAction(
@@ -103,9 +92,7 @@ class WorkspacesControllerTest extends UnitTestCase
         ));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function publishOrDiscardNodesActionRejectsGetRequests(): void
     {
         $this->assertActionIsRejected(fn () => $this->controller->publishOrDiscardNodesAction(
@@ -114,9 +101,7 @@ class WorkspacesControllerTest extends UnitTestCase
         ));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function publishWorkspaceActionRejectsGetRequests(): void
     {
         $this->assertActionIsRejected(fn () => $this->controller->publishWorkspaceAction(
@@ -124,9 +109,7 @@ class WorkspacesControllerTest extends UnitTestCase
         ));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function discardWorkspaceActionRejectsGetRequests(): void
     {
         $this->assertActionIsRejected(fn () => $this->controller->discardWorkspaceAction(

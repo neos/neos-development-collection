@@ -21,6 +21,7 @@ use Neos\Media\Browser\Controller\AssetController;
 use Neos\Media\Domain\Model\Asset;
 use Neos\Media\Domain\Model\AssetCollection;
 use Neos\Media\Domain\Model\Tag;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Asserts that state changing actions of the {@see AssetController} reject safe HTTP methods,
@@ -40,9 +41,7 @@ class AssetControllerTest extends UnitTestCase
         $this->inject($this->controller, 'response', $this->response);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function createVariantsActionRejectsGetRequests(): void
     {
         $this->assertActionIsRejected(fn () => $this->controller->createVariantsAction(
@@ -52,9 +51,7 @@ class AssetControllerTest extends UnitTestCase
         ));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function updateActionRejectsGetRequests(): void
     {
         $this->assertActionIsRejected(fn () => $this->controller->updateAction(
@@ -62,9 +59,7 @@ class AssetControllerTest extends UnitTestCase
         ));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function createActionRejectsGetRequests(): void
     {
         $this->assertActionIsRejected(fn () => $this->controller->createAction(
@@ -72,9 +67,7 @@ class AssetControllerTest extends UnitTestCase
         ));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function uploadActionRejectsGetRequests(): void
     {
         $this->assertActionIsRejected(fn () => $this->controller->uploadAction(
@@ -82,9 +75,7 @@ class AssetControllerTest extends UnitTestCase
         ));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function tagAssetActionRejectsGetRequests(): void
     {
         $this->assertActionIsRejected(fn () => $this->controller->tagAssetAction(
@@ -93,9 +84,7 @@ class AssetControllerTest extends UnitTestCase
         ));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function addAssetToCollectionActionRejectsGetRequests(): void
     {
         $this->assertActionIsRejected(fn () => $this->controller->addAssetToCollectionAction(
@@ -104,9 +93,7 @@ class AssetControllerTest extends UnitTestCase
         ));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function deleteActionRejectsGetRequests(): void
     {
         $this->assertActionIsRejected(fn () => $this->controller->deleteAction(
@@ -114,9 +101,7 @@ class AssetControllerTest extends UnitTestCase
         ));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function updateAssetResourceActionRejectsGetRequests(): void
     {
         $this->assertActionIsRejected(fn () => $this->controller->updateAssetResourceAction(
@@ -125,9 +110,7 @@ class AssetControllerTest extends UnitTestCase
         ));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function createTagActionRejectsGetRequests(): void
     {
         $this->assertActionIsRejected(fn () => $this->controller->createTagAction(
@@ -135,9 +118,7 @@ class AssetControllerTest extends UnitTestCase
         ));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function updateTagActionRejectsGetRequests(): void
     {
         $this->assertActionIsRejected(fn () => $this->controller->updateTagAction(
@@ -145,9 +126,7 @@ class AssetControllerTest extends UnitTestCase
         ));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function deleteTagActionRejectsGetRequests(): void
     {
         $this->assertActionIsRejected(fn () => $this->controller->deleteTagAction(
@@ -155,9 +134,7 @@ class AssetControllerTest extends UnitTestCase
         ));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function createAssetCollectionActionRejectsGetRequests(): void
     {
         $this->assertActionIsRejected(fn () => $this->controller->createAssetCollectionAction(
@@ -165,9 +142,7 @@ class AssetControllerTest extends UnitTestCase
         ));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function updateAssetCollectionActionRejectsGetRequests(): void
     {
         $this->assertActionIsRejected(fn () => $this->controller->updateAssetCollectionAction(
@@ -175,9 +150,7 @@ class AssetControllerTest extends UnitTestCase
         ));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function deleteAssetCollectionActionRejectsGetRequests(): void
     {
         $this->assertActionIsRejected(fn () => $this->controller->deleteAssetCollectionAction(

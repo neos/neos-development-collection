@@ -18,6 +18,7 @@ use Neos\Flow\Mvc\Exception\StopActionException;
 use Neos\Flow\Tests\UnitTestCase;
 use Neos\Media\Browser\Controller\TagController;
 use Neos\Media\Domain\Model\Tag;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Asserts that state changing actions of the {@see TagController} reject safe HTTP methods,
@@ -37,9 +38,7 @@ class TagControllerTest extends UnitTestCase
         $this->inject($this->controller, 'response', $this->response);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function createActionRejectsGetRequests(): void
     {
         $this->assertActionIsRejected(fn () => $this->controller->createAction(
@@ -47,9 +46,7 @@ class TagControllerTest extends UnitTestCase
         ));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function updateActionRejectsGetRequests(): void
     {
         $this->assertActionIsRejected(fn () => $this->controller->updateAction(
@@ -57,9 +54,7 @@ class TagControllerTest extends UnitTestCase
         ));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function deleteActionRejectsGetRequests(): void
     {
         $this->assertActionIsRejected(fn () => $this->controller->deleteAction(

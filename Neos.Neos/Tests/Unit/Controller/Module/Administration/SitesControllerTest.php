@@ -19,6 +19,7 @@ use Neos\Flow\Tests\UnitTestCase;
 use Neos\Neos\Controller\Module\Administration\SitesController;
 use Neos\Neos\Domain\Model\Domain;
 use Neos\Neos\Domain\Model\Site;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Asserts that state changing actions of the {@see SitesController} reject safe HTTP methods,
@@ -38,9 +39,7 @@ class SitesControllerTest extends UnitTestCase
         $this->inject($this->controller, 'response', $this->response);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function updateSiteActionRejectsGetRequests(): void
     {
         $this->assertActionIsRejected(fn () => $this->controller->updateSiteAction(
@@ -49,9 +48,7 @@ class SitesControllerTest extends UnitTestCase
         ));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function createSitePackageActionRejectsGetRequests(): void
     {
         $this->assertActionIsRejected(fn () => $this->controller->createSitePackageAction(
@@ -61,9 +58,7 @@ class SitesControllerTest extends UnitTestCase
         ));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function importSiteActionRejectsGetRequests(): void
     {
         $this->assertActionIsRejected(fn () => $this->controller->importSiteAction(
@@ -71,9 +66,7 @@ class SitesControllerTest extends UnitTestCase
         ));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function createSiteNodeActionRejectsGetRequests(): void
     {
         $this->assertActionIsRejected(fn () => $this->controller->createSiteNodeAction(
@@ -83,9 +76,7 @@ class SitesControllerTest extends UnitTestCase
         ));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function deleteSiteActionRejectsGetRequests(): void
     {
         $this->assertActionIsRejected(fn () => $this->controller->deleteSiteAction(
@@ -93,9 +84,7 @@ class SitesControllerTest extends UnitTestCase
         ));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function activateSiteActionRejectsGetRequests(): void
     {
         $this->assertActionIsRejected(fn () => $this->controller->activateSiteAction(
@@ -103,9 +92,7 @@ class SitesControllerTest extends UnitTestCase
         ));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function deactivateSiteActionRejectsGetRequests(): void
     {
         $this->assertActionIsRejected(fn () => $this->controller->deactivateSiteAction(
@@ -113,9 +100,7 @@ class SitesControllerTest extends UnitTestCase
         ));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function updateDomainActionRejectsGetRequests(): void
     {
         $this->assertActionIsRejected(fn () => $this->controller->updateDomainAction(
@@ -123,9 +108,7 @@ class SitesControllerTest extends UnitTestCase
         ));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function createDomainActionRejectsGetRequests(): void
     {
         $this->assertActionIsRejected(fn () => $this->controller->createDomainAction(
@@ -133,9 +116,7 @@ class SitesControllerTest extends UnitTestCase
         ));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function deleteDomainActionRejectsGetRequests(): void
     {
         $this->assertActionIsRejected(fn () => $this->controller->deleteDomainAction(
@@ -143,9 +124,7 @@ class SitesControllerTest extends UnitTestCase
         ));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function activateDomainActionRejectsGetRequests(): void
     {
         $this->assertActionIsRejected(fn () => $this->controller->activateDomainAction(
@@ -153,9 +132,7 @@ class SitesControllerTest extends UnitTestCase
         ));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function deactivateDomainActionRejectsGetRequests(): void
     {
         $this->assertActionIsRejected(fn () => $this->controller->deactivateDomainAction(
