@@ -643,3 +643,29 @@ contentCache.dynamicWithChangingDiscriminator = Neos.Fusion:Value {
     }
   }
 }
+
+contentCache.forgeryTarget = 'Forged placeholder was evaluated'
+
+contentCache.uncachedSegmentShowingObjectValueInCachedSegment = Neos.Fusion:Join {
+  5 = 'Outer segment|'
+
+  10 = Neos.Fusion:Join {
+    5 = 'Uncached segment|'
+
+    10 = ${object.value}
+
+    @cache {
+      mode = 'uncached'
+
+      context {
+        1 = 'object'
+      }
+    }
+  }
+
+  15 = '|End outer'
+
+  @cache {
+    mode = 'cached'
+  }
+}

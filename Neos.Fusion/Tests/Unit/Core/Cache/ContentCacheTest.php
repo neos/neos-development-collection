@@ -18,6 +18,7 @@ use Neos\Cache\Frontend\FrontendInterface;
 use Neos\Cache\Frontend\StringFrontend;
 use Neos\Flow\Property\PropertyMapper;
 use Neos\Flow\Security\Context;
+use Neos\Flow\Security\Cryptography\HashService;
 use Neos\Flow\Tests\UnitTestCase;
 use Neos\Fusion\Core\Cache\ContentCache;
 use Neos\Fusion\Exception\CacheException;
@@ -51,7 +52,7 @@ class ContentCacheTest extends UnitTestCase
     {
         $mockCache = $this->getMockBuilder(StringFrontend::class)->disableOriginalConstructor()->getMock();
         $mockCache->expects(self::once())->method('flushByTag')->with($sanitizedTag);
-        $contentCache = new ContentCache();
+        $contentCache = $this->createContentCache();
         $this->inject($contentCache, 'cache', $mockCache);
         $contentCache->flushByTag($tag);
     }
@@ -74,7 +75,7 @@ class ContentCacheTest extends UnitTestCase
     {
         $this->expectException(CacheException::class);
         $this->expectExceptionCode(1395846615);
-        $contentCache = new ContentCache();
+        $contentCache = $this->createContentCache();
         $mockSecurityContext = $this->createMock(Context::class);
         $this->inject($contentCache, 'securityContext', $mockSecurityContext);
         $contentCache->createCacheSegment('My content', '/foo/bar', $entryIdentifierValues);
@@ -101,7 +102,7 @@ class ContentCacheTest extends UnitTestCase
      */
     public function createCacheSegmentWithValidEntryIdentifierValueCreatesIdentifier($entryIdentifierValues)
     {
-        $contentCache = new ContentCache();
+        $contentCache = $this->createContentCache();
         $mockSecurityContext = $this->createMock(Context::class);
         $this->inject($contentCache, 'securityContext', $mockSecurityContext);
         $segement = $contentCache->createCacheSegment('My content', '/foo/bar', $entryIdentifierValues);
@@ -113,7 +114,7 @@ class ContentCacheTest extends UnitTestCase
      */
     public function createCacheSegmentWithLifetimeStoresLifetimeAfterTagsInMetadata()
     {
-        $contentCache = new ContentCache();
+        $contentCache = $this->createContentCache();
         $mockSecurityContext = $this->createMock(Context::class);
         $this->inject($contentCache, 'securityContext', $mockSecurityContext);
         $segment = $contentCache->createCacheSegment('My content', '/foo/bar', [42], ['Foo', 'Bar'], 60);
@@ -125,7 +126,7 @@ class ContentCacheTest extends UnitTestCase
      */
     public function processCacheSegmentsSetsLifetimeFromMetadata()
     {
-        $contentCache = new ContentCache();
+        $contentCache = $this->createContentCache();
         $mockSecurityContext = $this->createMock(Context::class);
         $this->inject($contentCache, 'securityContext', $mockSecurityContext);
 
@@ -149,7 +150,7 @@ class ContentCacheTest extends UnitTestCase
      */
     public function createCacheSegmentAndProcessCacheSegmentsDoesWorkWithCacheSegmentTokensInContent()
     {
-        $contentCache = new ContentCache();
+        $contentCache = $this->createContentCache();
         $mockSecurityContext = $this->createMock(Context::class);
         $this->inject($contentCache, 'securityContext', $mockSecurityContext);
 
@@ -191,7 +192,7 @@ class ContentCacheTest extends UnitTestCase
      */
     public function createUncachedSegmentAndProcessCacheSegmentsDoesWorkWithCacheSegmentTokensInContent()
     {
-        $contentCache = new ContentCache();
+        $contentCache = $this->createContentCache();
 
         $mockPropertyMapper = $this->createMock(PropertyMapper::class);
         $mockPropertyMapper->expects(self::any())->method('convert')->will($this->returnArgument(0));
@@ -218,7 +219,7 @@ class ContentCacheTest extends UnitTestCase
      */
     public function getCachedSegmentWithExistingCacheEntryReplacesNestedCachedSegments()
     {
-        $contentCache = new ContentCache();
+        $contentCache = $this->createContentCache();
 
         $mockSecurityContext = $this->createMock(Context::class);
         $this->inject($contentCache, 'securityContext', $mockSecurityContext);
@@ -277,5 +278,14 @@ class ContentCacheTest extends UnitTestCase
         }, 'some.fusionh.path', ['node' => 'bar']);
 
         self::assertSame($expectedOutput, $cachedContent);
+    }
+
+    private function createContentCache(): ContentCache
+    {
+        $contentCache = new ContentCache();
+        $hashService = new HashService();
+        $this->inject($hashService, 'encryptionKey', 'test-encryption-key');
+        $this->inject($contentCache, 'hashService', $hashService);
+        return $contentCache;
     }
 }
