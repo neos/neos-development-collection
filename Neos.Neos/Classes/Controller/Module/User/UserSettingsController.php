@@ -14,6 +14,7 @@ namespace Neos\Neos\Controller\Module\User;
  * source code.
  */
 
+use Doctrine\Common\Collections\Collection;
 use Neos\Flow\Annotations as Flow;
 use Neos\Error\Messages\Message;
 use Neos\Flow\I18n\EelHelper\TranslationHelper;
@@ -133,7 +134,8 @@ class UserSettingsController extends AbstractModuleController
      */
     public function editAccountAction(Account $account)
     {
-        if (!$this->currentUser->getAccounts()->contains($account)) {
+        $accounts = $this->currentUser->getAccounts();
+        if (!$accounts instanceof Collection || !$accounts->contains($account)) {
             throw new AccessDeniedException('Only accounts of the current user can be edited in the user settings module.', 1763740003);
         }
         $this->view->assignMultiple([
