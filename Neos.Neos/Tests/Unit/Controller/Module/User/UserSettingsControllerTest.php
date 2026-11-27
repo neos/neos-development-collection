@@ -1,4 +1,5 @@
 <?php
+
 namespace Neos\Neos\Tests\Unit\Controller\Module\User;
 
 /*
@@ -11,66 +12,160 @@ namespace Neos\Neos\Tests\Unit\Controller\Module\User;
  * source code.
  */
 
+use Doctrine\Common\Collections\ArrayCollection;
 use GuzzleHttp\Psr7\ServerRequest;
+use Neos\Flow\I18n\Translator;
 use Neos\Flow\Mvc\ActionRequest;
 use Neos\Flow\Mvc\ActionResponse;
 use Neos\Flow\Mvc\Exception\StopActionException;
+use Neos\Flow\Security\Account;
+use Neos\Flow\Security\Exception\AccessDeniedException;
 use Neos\Flow\Tests\UnitTestCase;
 use Neos\Neos\Controller\Module\User\UserSettingsController;
 use Neos\Neos\Domain\Model\User;
+use Neos\Neos\Domain\Service\UserService;
 use Neos\Party\Domain\Model\ElectronicAddress;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\MockObject\MockObject;
 
 /**
- * Asserts that state changing actions of the {@see UserSettingsController} reject safe HTTP methods,
- * because Flow only enforces CSRF protection for unsafe ones
+ * Asserts that the actions of the {@see UserSettingsController} only operate on the current user
+ * and that state changing actions reject safe HTTP methods, because Flow only enforces CSRF
+ * protection for unsafe ones
  */
 class UserSettingsControllerTest extends UnitTestCase
 {
-    private UserSettingsController $controller;
+    /** @var UserSettingsController&MockObject */
+    private $controller;
 
-    private ActionResponse $response;
+    /** @var UserService&MockObject */
+    private $userService;
+
+    /** @var User&MockObject */
+    private $currentUser;
+
+    /** @var User&MockObject */
+    private $otherUser;
+
+    /** @var ElectronicAddress */
+    private $ownElectronicAddress;
+
+    /** @var Account */
+    private $ownAccount;
+
+    /** @var ActionResponse */
+    private $response;
 
     protected function setUp(): void
     {
-        $this->controller = new UserSettingsController();
+        $this->controller = $this->getMockBuilder(UserSettingsController::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['addFlashMessage', 'redirect', 'forward'])
+            ->getMock();
+
+        $this->userService = $this->createMock(UserService::class);
+        $translator = $this->createMock(Translator::class);
+        $translator->method('translateById')->willReturn('translated');
+
+        $this->ownElectronicAddress = new ElectronicAddress();
+        $this->ownAccount = new Account();
+        $this->currentUser = $this->createMock(User::class);
+        $this->currentUser->method('getElectronicAddresses')->willReturn(new ArrayCollection([$this->ownElectronicAddress]));
+        $this->currentUser->method('getAccounts')->willReturn(new ArrayCollection([$this->ownAccount]));
+        $this->otherUser = $this->createMock(User::class);
+
         $this->response = new ActionResponse();
-        $this->inject($this->controller, 'request', ActionRequest::fromHttpRequest(new ServerRequest('GET', 'http://localhost/')));
+
+        $this->inject($this->controller, 'userService', $this->userService);
+        $this->inject($this->controller, 'translator', $translator);
+        $this->inject($this->controller, 'currentUser', $this->currentUser);
         $this->inject($this->controller, 'response', $this->response);
+        $this->useHttpMethod('POST');
+    }
+
+    #[Test]
+    public function updateActionDeniesAnotherUser(): void
+    {
+        $this->userService->expects(self::never())->method('updateUser');
+        $this->expectException(AccessDeniedException::class);
+        $this->controller->updateAction($this->otherUser);
+    }
+
+    #[Test]
+    public function updateActionUpdatesCurrentUser(): void
+    {
+        $this->userService->expects(self::once())->method('updateUser')->with($this->currentUser);
+        $this->controller->updateAction($this->currentUser);
+    }
+
+    #[Test]
+    public function createElectronicAddressActionAddsAddressToCurrentUser(): void
+    {
+        $electronicAddress = new ElectronicAddress();
+        $this->currentUser->expects(self::once())->method('addElectronicAddress')->with($electronicAddress);
+        $this->userService->expects(self::once())->method('updateUser')->with($this->currentUser);
+        $this->controller->createElectronicAddressAction($electronicAddress);
+    }
+
+    #[Test]
+    public function deleteElectronicAddressActionDeniesAddressNotOwnedByCurrentUser(): void
+    {
+        $this->currentUser->expects(self::never())->method('removeElectronicAddress');
+        $this->userService->expects(self::never())->method('updateUser');
+        $this->expectException(AccessDeniedException::class);
+        $this->controller->deleteElectronicAddressAction(new ElectronicAddress());
+    }
+
+    #[Test]
+    public function deleteElectronicAddressActionRemovesAddressOfCurrentUser(): void
+    {
+        $this->currentUser->expects(self::once())->method('removeElectronicAddress')->with($this->ownElectronicAddress);
+        $this->userService->expects(self::once())->method('updateUser')->with($this->currentUser);
+        $this->controller->deleteElectronicAddressAction($this->ownElectronicAddress);
+    }
+
+    #[Test]
+    public function editAccountActionDeniesAccountOfAnotherUser(): void
+    {
+        $this->expectException(AccessDeniedException::class);
+        $this->controller->editAccountAction(new Account());
     }
 
     #[Test]
     public function updateActionRejectsGetRequests(): void
     {
-        $this->assertActionIsRejected(fn () => $this->controller->updateAction(
-            $this->createMock(User::class)
-        ));
+        $this->useHttpMethod('GET');
+        $this->userService->expects(self::never())->method('updateUser');
+        $this->assertActionIsRejected(fn () => $this->controller->updateAction($this->currentUser));
     }
 
     #[Test]
     public function updateAccountActionRejectsGetRequests(): void
     {
-        $this->assertActionIsRejected(fn () => $this->controller->updateAccountAction(
-            ['password', 'password']
-        ));
+        $this->useHttpMethod('GET');
+        $this->userService->expects(self::never())->method('setUserPassword');
+        $this->assertActionIsRejected(fn () => $this->controller->updateAccountAction(['password', 'password']));
     }
 
     #[Test]
     public function createElectronicAddressActionRejectsGetRequests(): void
     {
-        $this->assertActionIsRejected(fn () => $this->controller->createElectronicAddressAction(
-            $this->createMock(User::class),
-            $this->createMock(ElectronicAddress::class)
-        ));
+        $this->useHttpMethod('GET');
+        $this->userService->expects(self::never())->method('updateUser');
+        $this->assertActionIsRejected(fn () => $this->controller->createElectronicAddressAction(new ElectronicAddress()));
     }
 
     #[Test]
     public function deleteElectronicAddressActionRejectsGetRequests(): void
     {
-        $this->assertActionIsRejected(fn () => $this->controller->deleteElectronicAddressAction(
-            $this->createMock(User::class),
-            $this->createMock(ElectronicAddress::class)
-        ));
+        $this->useHttpMethod('GET');
+        $this->userService->expects(self::never())->method('updateUser');
+        $this->assertActionIsRejected(fn () => $this->controller->deleteElectronicAddressAction($this->ownElectronicAddress));
+    }
+
+    private function useHttpMethod(string $method): void
+    {
+        $this->inject($this->controller, 'request', ActionRequest::fromHttpRequest(new ServerRequest($method, 'http://localhost/')));
     }
 
     private function assertActionIsRejected(\Closure $invokeAction): void
