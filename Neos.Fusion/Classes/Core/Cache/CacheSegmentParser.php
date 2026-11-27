@@ -11,6 +11,7 @@ namespace Neos\Fusion\Core\Cache;
  * source code.
  */
 
+use Neos\Flow\Security\Cryptography\HashService;
 use Neos\Fusion\Exception;
 
 /**
@@ -54,6 +55,11 @@ class CacheSegmentParser
     protected $content;
 
     /**
+     * @var HashService
+     */
+    protected $hashService;
+
+    /**
      * Parses the given content and extracts segments by searching for start end end markers. Those segments can later
      * be retrieved via getCacheSegments() and stored in a cache.
      *
@@ -61,11 +67,13 @@ class CacheSegmentParser
      *
      * @param string $content
      * @param string $randomCacheMarker
+     * @param HashService $hashService To sign the placeholders, see ContentCache::getCachedSegment()
      * @throws Exception
      */
-    public function __construct($content, $randomCacheMarker = '')
+    public function __construct($content, $randomCacheMarker, HashService $hashService)
     {
         $this->randomCacheMarker = $randomCacheMarker;
+        $this->hashService = $hashService;
         $this->randomCacheMarkerLength = strlen($randomCacheMarker);
         $this->content = $content;
         $this->outerSegmentContent = '';
@@ -105,7 +113,7 @@ class CacheSegmentParser
      * - metadata -> cache entry metadata like tags
      * - content -> the content of this segment including embed code for sub segments
      * - cleanContent -> the raw content without any cache references for this segment and all sub segments
-     * - embed -> the placeholder content for this segment to be used in "content" of parent segments
+     * - embed -> the signed placeholder for this segment to be used in "content" of parent segments
      *
      * @param integer $currentPosition
      * @return array
@@ -213,6 +221,8 @@ class CacheSegmentParser
         } else {
             $segmentData['embed'] = ContentCache::CACHE_SEGMENT_START_TOKEN . ContentCache::CACHE_SEGMENT_MARKER . $segmentData['identifier'] . ContentCache::CACHE_SEGMENT_END_TOKEN . ContentCache::CACHE_SEGMENT_MARKER;
         }
+        // Signed, so that bytes which only look like a placeholder (e.g. from editor content) are not resolved on a cache hit
+        $segmentData['embed'] .= $this->hashService->generateHmac($segmentData['embed']);
 
         return $segmentData;
     }
