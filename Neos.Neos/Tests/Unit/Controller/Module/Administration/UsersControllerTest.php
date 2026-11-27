@@ -14,6 +14,7 @@ namespace Neos\Neos\Tests\Unit\Controller\Module\Administration;
  * source code.
  */
 
+use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\Psr7\ServerRequest;
 use Neos\Flow\I18n\Translator;
 use Neos\Flow\Mvc\ActionRequest;
@@ -142,6 +143,8 @@ class UsersControllerTest extends UnitTestCase
         $this->givenNonAdministratorEditing($this->otherUser);
 
         $this->userService->expects(self::never())->method('addUser');
+        $this->controller->expects(self::once())->method('redirect')->with('index')
+            ->willThrowException(StopActionException::createForResponse(new Response(), ''));
 
         try {
             $this->controller->createAction('new-user', ['password', 'password'], $this->otherUser, [self::ADMINISTRATOR]);
@@ -166,12 +169,12 @@ class UsersControllerTest extends UnitTestCase
         $this->userService->expects(self::never())->method('setRolesForAccount');
         $this->userService->expects(self::never())->method('setUserPassword');
         $this->controller->expects(self::once())->method('redirect')->with('index')
-            ->willThrowException(new StopActionException());
+            ->willThrowException(StopActionException::createForResponse(new Response(), ''));
     }
 
     private function callUpdateAccount(array $roleIdentifiers, array $password = []): void
     {
-        $this->controller->method('redirect')->willThrowException(new StopActionException());
+        $this->controller->method('redirect')->willThrowException(StopActionException::createForResponse(new Response(), ''));
         try {
             $this->controller->updateAccountAction($this->account, $roleIdentifiers, $password);
         } catch (StopActionException) {
