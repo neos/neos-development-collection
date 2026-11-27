@@ -362,7 +362,7 @@ class UsersController extends AbstractModuleController
         $user = $this->userService->getUser($account->getAccountIdentifier(), $account->getAuthenticationProviderName());
         if (!$user instanceof User || !$this->currentUserCanEditRoles($this->userService->getAllRoles($user))) {
             $this->addFlashMessage(
-                $this->translator->translateById('users.userAccountEditingDenied.body', [$user->getName()->getFullName()], null, null, 'Modules', 'Neos.Neos'),
+                $this->translator->translateById('users.userAccountEditingDenied.body', [$user?->getName()->getFullName()], null, null, 'Modules', 'Neos.Neos'),
                 $this->translator->translateById('users.userAccountEditingDenied.title', [], null, null, 'Modules', 'Neos.Neos'),
                 Message::SEVERITY_ERROR,
                 [],
@@ -401,9 +401,9 @@ class UsersController extends AbstractModuleController
             $rolesToBeSet[$roleIdentifier] = $this->policyService->getRole($roleIdentifier);
         }
 
-        if (!$this->currentUserCanEditRoles($this->userService->getAllRoles($user)) || !$this->currentUserCanEditRoles($rolesToBeSet)) {
+        if (!$user instanceof User || !$this->currentUserCanEditRoles($this->userService->getAllRoles($user)) || !$this->currentUserCanEditRoles($rolesToBeSet)) {
             $this->addFlashMessage(
-                $this->translator->translateById('users.userAccountEditingDenied.body', [$user->getName()->getFullName()], null, null, 'Modules', 'Neos.Neos'),
+                $this->translator->translateById('users.userAccountEditingDenied.body', [$user?->getName()->getFullName()], null, null, 'Modules', 'Neos.Neos'),
                 $this->translator->translateById('users.userAccountEditingDenied.title', [], null, null, 'Modules', 'Neos.Neos'),
                 Message::SEVERITY_ERROR,
                 [],
