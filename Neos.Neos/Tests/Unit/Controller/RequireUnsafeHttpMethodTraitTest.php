@@ -43,7 +43,7 @@ class RequireUnsafeHttpMethodTraitTest extends UnitTestCase
             $controller->stateChangingAction();
             self::fail('Expected a StopActionException');
         } catch (StopActionException $exception) {
-            self::assertSame(405, $response->getStatusCode());
+            self::assertSame(405, $exception->response->getStatusCode());
             self::assertFalse($controller->actionExecuted);
         }
     }

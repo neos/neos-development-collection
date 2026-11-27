@@ -78,7 +78,7 @@ class UserSettingsControllerTest extends UnitTestCase
         try {
             $invokeAction();
         } catch (StopActionException $exception) {
-            self::assertSame(405, $this->response->getStatusCode());
+            self::assertSame(405, $exception->response->getStatusCode());
             return;
         }
         self::fail('The action was executed for a GET request');

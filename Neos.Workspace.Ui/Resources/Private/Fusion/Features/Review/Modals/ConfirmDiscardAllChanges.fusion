@@ -40,7 +40,7 @@ prototype(Neos.Workspace.Ui:Component.Modal.ConfirmDiscardAllChanges) < prototyp
           label={private.i18n.id('workspaces.discardAllChanges')}
           icon="trash-alt icon-white"
           autofocus
-          attributes.hx-get={private.discardWorkspaceUri}
+          attributes.hx-post={private.discardWorkspaceUri}
           attributes.hx-select="#workspace-module-content"
           attributes.hx-target="#workspace-module-content"
           attributes.hx-swap="outerHTML"

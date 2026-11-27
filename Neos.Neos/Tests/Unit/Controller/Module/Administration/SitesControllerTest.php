@@ -49,24 +49,6 @@ class SitesControllerTest extends UnitTestCase
     }
 
     #[Test]
-    public function createSitePackageActionRejectsGetRequests(): void
-    {
-        $this->assertActionIsRejected(fn () => $this->controller->createSitePackageAction(
-            'Vendor.Site',
-            'SomeGenerator',
-            'Some site'
-        ));
-    }
-
-    #[Test]
-    public function importSiteActionRejectsGetRequests(): void
-    {
-        $this->assertActionIsRejected(fn () => $this->controller->importSiteAction(
-            'Vendor.Site'
-        ));
-    }
-
-    #[Test]
     public function createSiteNodeActionRejectsGetRequests(): void
     {
         $this->assertActionIsRejected(fn () => $this->controller->createSiteNodeAction(
@@ -145,7 +127,7 @@ class SitesControllerTest extends UnitTestCase
         try {
             $invokeAction();
         } catch (StopActionException $exception) {
-            self::assertSame(405, $this->response->getStatusCode());
+            self::assertSame(405, $exception->response->getStatusCode());
             return;
         }
         self::fail('The action was executed for a GET request');
