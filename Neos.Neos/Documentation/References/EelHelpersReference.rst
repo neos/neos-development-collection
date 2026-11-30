@@ -3,7 +3,7 @@
 Eel Helpers Reference
 =====================
 
-This reference was automatically generated from code on 2026-11-27
+This reference was automatically generated from code on 2026-11-30
 
 
 .. _`Eel Helpers Reference: Array`:
