@@ -14,6 +14,7 @@ use Neos\ContentRepository\Core\DimensionSpace\OriginDimensionSpacePointSet;
 use Neos\ContentRepository\Core\DimensionSpace\VariantType;
 use Neos\ContentRepository\Core\EventStore\EventInterface;
 use Neos\ContentRepository\Core\EventStore\EventNormalizer;
+use Neos\ContentRepository\Core\EventStore\InitiatingEventMetadata;
 use Neos\ContentRepository\Core\Feature\Common\InterdimensionalSibling;
 use Neos\ContentRepository\Core\Feature\Common\InterdimensionalSiblings;
 use Neos\ContentRepository\Core\Feature\NodeCreation\Event\NodeAggregateWithNodeWasCreated;
@@ -76,6 +77,13 @@ final class EventExportProcessor implements ProcessorInterface
     private int $numberOfExportedEvents = 0;
 
     /**
+     * The creation date of the node data row currently being processed.
+     * It is written as "initiatingTimestamp" into the metadata of every event exported for that row, so the
+     * content graph projection uses it as "originalCreated" of the node, instead of the time of the import.
+     */
+    private ?\DateTimeImmutable $currentInitiatingTimestamp = null;
+
+    /**
      * @var resource|null
      */
     private $eventFileResource;
@@ -102,6 +110,7 @@ final class EventExportProcessor implements ProcessorInterface
         $this->resetRuntimeState();
 
         foreach ($this->nodeDataRows as $nodeDataRow) {
+            $this->currentInitiatingTimestamp = $this->initiatingTimestampFromNodeDataRow($nodeDataRow);
             if ($this->isRootNodePath($nodeDataRow['path'])) {
                 $rootNodeTypeName = $this->rootNodeTypeMapping->getByPath($nodeDataRow['path']);
                 if ($rootNodeTypeName) {
@@ -113,6 +122,8 @@ final class EventExportProcessor implements ProcessorInterface
             }
             $this->processNodeData($context, $nodeDataRow);
         }
+        // the events below are not exported for a single node data row, so they keep the time of the import
+        $this->currentInitiatingTimestamp = null;
         // Disable nodes, when the full import is done.
         // The affected dimension space points are resolved only now, when all variants of each node aggregate
         // are known, so a hidden variant does not disable variants of other dimensions created after it.
@@ -143,6 +154,7 @@ final class EventExportProcessor implements ProcessorInterface
     {
         $this->visitedNodes = new VisitedNodeAggregates();
         $this->nodeReferencesWereSetEvents = [];
+        $this->currentInitiatingTimestamp = null;
         $this->hiddenNodeVariants = [];
         $this->numberOfExportedEvents = 0;
         $this->eventFileResource = fopen('php://temp/maxmemory:5242880', 'rb+') ?: null;
@@ -163,11 +175,31 @@ final class EventExportProcessor implements ProcessorInterface
             $normalizedEvent->id->value,
             $normalizedEvent->type->value,
             $exportedEventPayload,
-            [],
+            $this->currentInitiatingTimestamp !== null
+                ? [InitiatingEventMetadata::INITIATING_TIMESTAMP => $this->currentInitiatingTimestamp->setTimezone(new \DateTimeZone('UTC'))->format(\DateTimeInterface::ATOM)]
+                : [],
         );
         assert($this->eventFileResource !== null);
         fwrite($this->eventFileResource, $exportedEvent->toJson() . chr(10));
         $this->numberOfExportedEvents++;
+    }
+
+    /**
+     * The legacy "creationdatetime" column has no time zone; it is read in the PHP default time zone (in which
+     * Flow wrote it), like the "hiddenbeforedatetime" column in {@see isNodeHidden()}
+     *
+     * @param array<string, mixed> $nodeDataRow
+     */
+    private function initiatingTimestampFromNodeDataRow(array $nodeDataRow): ?\DateTimeImmutable
+    {
+        if (empty($nodeDataRow['creationdatetime'])) {
+            return null;
+        }
+        try {
+            return new \DateTimeImmutable($nodeDataRow['creationdatetime']);
+        } catch (\Exception) {
+            return null;
+        }
     }
 
     /**
