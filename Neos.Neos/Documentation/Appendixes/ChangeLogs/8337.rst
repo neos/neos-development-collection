@@ -1,0 +1,56 @@
+`8.3.37 (2026-12-01) <https://github.com/neos/neos-development-collection/releases/tag/8.3.37>`_
+================================================================================================
+
+Overview of merged pull requests
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+BUGFIX: Restrict user settings module to the current user
+---------------------------------------------------------
+
+
+
+* Packages: ``Neos``
+
+BUGFIX: Harden content cache placeholders
+-----------------------------------------
+
+Placeholders for nested segments in content cache entries are now
+followed by HMAC. On a cache hit, only placeholders with a valid
+HMAC are resolved; otherwise the entry is treated as a cache miss and
+rendered again.
+
+Existing cache entries are thus re-rendered on first use, so no cache flush
+is needed.
+
+* Packages: ``Fusion``
+
+BUGFIX: The Login tokens for switching between domains now use the FileBackend Cache by default
+-----------------------------------------------------------------------------------------------
+
+Because the SimpleFileBackend does not "care about expiry times and tags" as is stated in the documentation.
+
+* Packages: ``Media.Browser`` ``Neos``
+
+BUGFIX: Restrict replacing asset resources to Neos.Media.Browser:ReplaceAssetResource privilege
+-----------------------------------------------------------------------------------------------
+
+
+
+* Packages: ``Media.Browser``
+
+BUGFIX: Enforce module actions to use unsafe http methods for write operations
+------------------------------------------------------------------------------
+
+
+
+* Packages: ``Neos``
+
+BUGFIX: User manager must not add additional roles to self
+----------------------------------------------------------
+
+
+
+* Packages: ``Neos``
+
+`Detailed log <https://github.com/neos/neos-development-collection/compare/8.3.36...8.3.37>`_
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
