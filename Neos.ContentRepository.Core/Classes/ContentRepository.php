@@ -19,6 +19,7 @@ use Neos\ContentRepository\Core\CommandHandler\CommandHookInterface;
 use Neos\ContentRepository\Core\CommandHandler\CommandInterface;
 use Neos\ContentRepository\Core\Dimension\ContentDimensionSourceInterface;
 use Neos\ContentRepository\Core\DimensionSpace\DimensionSpacePoint;
+use Neos\ContentRepository\Core\DimensionSpace\Exception\DimensionSpacePointNotFound;
 use Neos\ContentRepository\Core\DimensionSpace\InterDimensionalVariationGraph;
 use Neos\ContentRepository\Core\EventStore\EventAugmenter;
 use Neos\ContentRepository\Core\Feature\Security\AuthProviderInterface;
@@ -143,10 +144,14 @@ final class ContentRepository
      *
      * @throws WorkspaceDoesNotExist if the workspace does not exist
      * @throws AccessDenied if no read access is granted to the workspace ({@see AuthProviderInterface})
+     * @throws DimensionSpacePointNotFound if the dimension space point is not part of the configured content dimensions
      */
     public function getContentSubgraph(WorkspaceName $workspaceName, DimensionSpacePoint $dimensionSpacePoint): ContentSubgraphInterface
     {
         $contentGraph = $this->getContentGraph($workspaceName);
+        if (!$this->variationGraph->getDimensionSpacePoints()->contains($dimensionSpacePoint)) {
+            throw DimensionSpacePointNotFound::becauseItIsNotWithinTheAllowedDimensionSubspace($dimensionSpacePoint);
+        }
         $visibilityConstraints = $this->authProvider->getVisibilityConstraints($workspaceName);
         return $contentGraph->getSubgraph($dimensionSpacePoint, $visibilityConstraints);
     }

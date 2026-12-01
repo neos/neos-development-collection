@@ -13,6 +13,7 @@ declare(strict_types=1);
  */
 
 use Behat\Hook\BeforeScenario;
+use Neos\ContentRepository\Core\DimensionSpace\DimensionSpacePoint;
 use Neos\ContentRepository\Core\SharedModel\Node\NodeAggregateId;
 use Neos\ContentRepository\Core\SharedModel\Workspace\WorkspaceName;
 use Neos\ContentRepository\TestSuite\Behavior\Features\Bootstrap\CRBehavioralTestsSubjectProvider;
@@ -94,6 +95,14 @@ trait ContentRepositorySecurityTrait
     public function iAccessesTheContentGraphForWorkspace(string $workspaceName): void
     {
         $this->tryCatchingExceptions(fn () => $this->currentContentRepository->getContentGraph(WorkspaceName::fromString($workspaceName)));
+    }
+
+    /**
+     * @When /^I access the content subgraph for workspace "([^"]*)" and dimension space point (.*)$/
+     */
+    public function iAccessTheContentSubgraphForWorkspaceAndDimensionSpacePoint(string $workspaceName, string $dimensionSpacePoint): void
+    {
+        $this->tryCatchingExceptions(fn () => $this->currentContentRepository->getContentSubgraph(WorkspaceName::fromString($workspaceName), DimensionSpacePoint::fromJsonString($dimensionSpacePoint)));
     }
 
     /**
