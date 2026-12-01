@@ -46,7 +46,7 @@ prototype(Neos.Workspace.Ui:Component.Modal.ConfirmDeleteWorkspaceRoleAssignment
           icon="trash-alt icon-white"
           attributes.hx-target={'#popover-container'}
           attributes.hx-swap='innerHTML'
-          attributes.hx-get={private.deleteWorkspaceRoleAssignmentUri}
+          attributes.hx-post={private.deleteWorkspaceRoleAssignmentUri}
         />
       </footer>
     </div>
