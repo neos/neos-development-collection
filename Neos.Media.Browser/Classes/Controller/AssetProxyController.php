@@ -12,6 +12,7 @@ namespace Neos\Media\Browser\Controller;
  */
 
 use Neos\Flow\Annotations as Flow;
+use Neos\Neos\Controller\RequireUnsafeHttpMethodTrait;
 use Neos\Flow\Mvc\Controller\ActionController;
 use Neos\Media\Domain\Service\AssetSourceService;
 use Neos\Media\Exception\AssetSourceServiceException;
@@ -21,6 +22,7 @@ use Neos\Media\Exception\AssetSourceServiceException;
  */
 class AssetProxyController extends ActionController
 {
+    use RequireUnsafeHttpMethodTrait;
     /**
      * @Flow\Inject
      * @var AssetSourceService
@@ -36,6 +38,7 @@ class AssetProxyController extends ActionController
      */
     public function importAction(string $assetSourceIdentifier, string $assetIdentifier): string
     {
+        $this->requireUnsafeHttpMethod();
         $this->response->setContentType('application/json');
 
         try {

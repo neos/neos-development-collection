@@ -15,12 +15,14 @@ use Neos\Flow\Annotations as Flow;
 use Neos\Flow\Mvc\Controller\ActionController;
 use Neos\Flow\Mvc\View\ViewInterface;
 use Neos\Neos\Controller\BackendUserTranslationTrait;
+use Neos\Neos\Controller\RequireUnsafeHttpMethodTrait;
 
 /**
  * @Flow\Scope("singleton")
  */
 abstract class AbstractModuleController extends ActionController
 {
+    use RequireUnsafeHttpMethodTrait;
     use BackendUserTranslationTrait;
 
     /**
