@@ -321,6 +321,7 @@ class RestoreController extends AbstractModuleController
 
     public function restoreNodeAction(WorkspaceName $workspaceName, NodeAggregateId $nodeAggregateId): void
     {
+        $this->requireUnsafeHttpMethod();
         $contentRepositoryId = SiteDetectionResult::fromRequest($this->request->getHttpRequest())->contentRepositoryId;
         $contentRepository = $this->contentRepositoryRegistry->get($contentRepositoryId);
         $this->requireWorkspaceToBeInSync($workspaceName, $contentRepository);
