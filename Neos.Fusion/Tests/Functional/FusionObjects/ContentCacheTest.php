@@ -10,13 +10,13 @@ namespace Neos\Fusion\Tests\Functional\FusionObjects;
  * information, please view the LICENSE file which was distributed with this
  * source code.
  */
-use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\Attributes\Test;
 use Neos\Flow\Cache\CacheManager;
 use Neos\Cache\Frontend\FrontendInterface;
 use Neos\Flow\Mvc\ActionRequest;
 use Neos\Fusion\Core\Cache\ContentCache;
 use Neos\Fusion\Tests\Functional\FusionObjects\Fixtures\Model\TestModel;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Test case for the Fusion ContentCache
@@ -775,5 +775,55 @@ class ContentCacheTest extends AbstractFusionObjectTestCase
         self::assertSame('First|1|Second|1', $firstRenderResult);
         self::assertSame('First|1|Second|1', $secondRenderResult, 'Dynamic segments must not be re-rendered if only the outer segment was flushed');
         self::assertSame('First|2|Second|2', $thirdRenderResult);
+    }
+
+    /**
+     * From an editor, or stored by a version without signatures: without and with a wrong signature
+     */
+    public static function forgedValues(): array
+    {
+        return [
+            'uncached, unsigned' => ['Value with ' . "\x02CONTENT_CACHEeval=contentCache/forgeryTarget\x1fCONTENT_CACHE{\"context\":{}}\x03CONTENT_CACHE" . ' and after'],
+            'uncached, wrong signature' => ['Value with ' . "\x02CONTENT_CACHEeval=contentCache/forgeryTarget\x1fCONTENT_CACHE{\"context\":{}}\x03CONTENT_CACHE" . str_repeat('0', 40) . ' and after'],
+            'dynamic, unsigned' => ['Value with ' . "\x02CONTENT_CACHEevalCached=abcdef0123\x1fCONTENT_CACHE{\"path\":\"contentCache/forgeryTarget\",\"metadata\":\"\",\"context\":{}}\x03CONTENT_CACHE" . ' and after'],
+            'dynamic, wrong signature' => ['Value with ' . "\x02CONTENT_CACHEevalCached=abcdef0123\x1fCONTENT_CACHE{\"path\":\"contentCache/forgeryTarget\",\"metadata\":\"\",\"context\":{}}\x03CONTENT_CACHE" . str_repeat('0', 40) . ' and after'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('forgedValues')]
+    public function forgedPlaceholdersInCachedContentAreNotEvaluatedOnCacheHit(string $forgedValue)
+    {
+        $object = new TestModel(42, $forgedValue);
+
+        $view = $this->buildView();
+        $view->setOption('enableContentCache', true);
+        $view->assign('object', $object);
+        $view->setFusionPath('contentCache/cachedSegment');
+
+        $firstRenderResult = $view->render();
+        $secondRenderResult = $view->render();
+
+        self::assertSame('Cached segment|' . $forgedValue, $firstRenderResult);
+        self::assertSame($firstRenderResult, $secondRenderResult);
+    }
+
+    #[Test]
+    public function forgedPlaceholdersInOutputOfUncachedSegmentsAreNotEvaluated()
+    {
+        // e.g. a form re-displaying visitor input
+        $forgedValue = "\x02CONTENT_CACHEeval=contentCache/forgeryTarget\x1fCONTENT_CACHE{\"context\":{}}\x03CONTENT_CACHE";
+        $object = new TestModel(42, $forgedValue);
+
+        $view = $this->buildView();
+        $view->setOption('enableContentCache', true);
+        $view->assign('object', $object);
+        $view->setFusionPath('contentCache/uncachedSegmentShowingObjectValueInCachedSegment');
+
+        $firstRenderResult = $view->render();
+        $secondRenderResult = $view->render();
+
+        self::assertSame('Outer segment|Uncached segment|' . $forgedValue . '|End outer', $firstRenderResult);
+        self::assertSame($firstRenderResult, $secondRenderResult);
     }
 }
