@@ -10,7 +10,6 @@ use Doctrine\DBAL\Platforms\MariaDBPlatform;
 use Doctrine\DBAL\Result;
 use Neos\ContentRepository\Core\DimensionSpace\DimensionSpacePoint;
 use Neos\ContentRepository\Core\DimensionSpace\OriginDimensionSpacePoint;
-use Neos\ContentRepository\Core\Projection\ContentGraph\Node;
 use Neos\ContentRepository\Core\SharedModel\ContentRepository\ContentRepositoryId;
 use Neos\ContentRepository\Core\SharedModel\Node\NodeAggregateId;
 use Neos\ContentRepository\Core\SharedModel\Workspace\WorkspaceName;
@@ -123,7 +122,7 @@ final class AssetUsageRepository
      * @param WorkspaceName[] $workspaceNames
      * @return array<AssetUsage>
      */
-    public function findUsageForNodeInWorkspaces(ContentRepositoryId $contentRepositoryId, Node $node, array $workspaceNames): array
+    public function findUsageForNodeInWorkspaces(ContentRepositoryId $contentRepositoryId, NodeAggregateId $nodeAggregateId, OriginDimensionSpacePoint $originDimensionSpacePoint, array $workspaceNames): array
     {
         $sql = <<<SQL
             SELECT * FROM {$this->getTableName()}
@@ -136,8 +135,8 @@ final class AssetUsageRepository
 
         $result = $this->dbal->executeQuery($sql, [
             'contentRepositoryId' => $contentRepositoryId->value,
-            'nodeAggregateId' => $node->aggregateId->value,
-            'originDimensionSpacePointHash' => $node->dimensionSpacePoint->hash,
+            'nodeAggregateId' => $nodeAggregateId->value,
+            'originDimensionSpacePointHash' => $originDimensionSpacePoint->hash,
             'workspaceNames' => array_map(fn ($workspaceName) => $workspaceName->value, $workspaceNames),
         ], [
             'propertyNames' => Connection::PARAM_STR_ARRAY,
@@ -158,17 +157,17 @@ final class AssetUsageRepository
         return $usages;
     }
 
-    public function addUsagesForNodeWithAssetOnProperty(ContentRepositoryId $contentRepositoryId, Node $node, string $propertyName, string $assetId, ?string $originalAssetId = null): void
+    public function addUsagesForNodeWithAssetOnProperty(ContentRepositoryId $contentRepositoryId, WorkspaceName $workspaceName, NodeAggregateId $nodeAggregateId, OriginDimensionSpacePoint $originDimensionSpacePoint, string $propertyName, string $assetId, ?string $originalAssetId = null): void
     {
         try {
             $this->dbal->insert(self::TABLE, [
                 'contentrepositoryid' => $contentRepositoryId->value,
                 'assetid' => $assetId,
                 'originalassetid' => $originalAssetId,
-                'workspacename' => $node->workspaceName->value,
-                'nodeaggregateid' => $node->aggregateId->value,
-                'origindimensionspacepoint' => $node->dimensionSpacePoint->toJson(),
-                'origindimensionspacepointhash' => $node->dimensionSpacePoint->hash,
+                'workspacename' => $workspaceName->value,
+                'nodeaggregateid' => $nodeAggregateId->value,
+                'origindimensionspacepoint' => $originDimensionSpacePoint->toJson(),
+                'origindimensionspacepointhash' => $originDimensionSpacePoint->hash,
                 'propertyname' => $propertyName,
             ]);
         } catch (UniqueConstraintViolationException $e) {

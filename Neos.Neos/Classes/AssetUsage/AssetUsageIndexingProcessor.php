@@ -6,14 +6,18 @@ namespace Neos\Neos\AssetUsage;
 
 use Neos\ContentRepository\Core\ContentRepository;
 use Neos\ContentRepository\Core\NodeType\NodeTypeName;
+use Neos\ContentRepository\Core\Projection\ContentGraph\ContentSubgraphInterface;
 use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\FindChildNodesFilter;
 use Neos\ContentRepository\Core\Projection\ContentGraph\Node;
 use Neos\ContentRepository\Core\Projection\ContentGraph\VisibilityConstraints;
 use Neos\ContentRepository\Core\SharedModel\Exception\WorkspaceDoesNotExist;
+use Neos\ContentRepository\Core\SharedModel\Node\NodeAggregateId;
 use Neos\ContentRepository\Core\SharedModel\Workspace\Workspace;
 use Neos\ContentRepository\Core\SharedModel\Workspace\WorkspaceName;
+use Neos\ContentRepository\Core\SharedModel\Workspace\Workspaces;
 use Neos\ContentRepository\Core\SharedModel\Workspace\WorkspaceStatus;
 use Neos\Neos\AssetUsage\Service\AssetUsageIndexingService;
+use Neos\Neos\PendingChangesProjection\ChangeFinder;
 
 final readonly class AssetUsageIndexingProcessor
 {
@@ -61,53 +65,75 @@ final readonly class AssetUsageIndexingProcessor
 
         $this->assetUsageIndexingService->pruneIndex($contentRepository->id);
 
-        /** @var Workspace $workspace */
-        foreach ([$liveWorkspace, ...$workspacesDependingOnLive] as $workspace) {
-            $this->dispatchMessage($callback, sprintf('  Workspace: %s', $workspace->workspaceName->value));
+        // Live: index every node of the tree in its origin dimension space point
+        $this->dispatchMessage($callback, sprintf('  Workspace: %s', $liveWorkspace->workspaceName->value));
+        $liveContentGraph = $contentRepository->getContentGraph($liveWorkspace->workspaceName);
+        $rootNodeAggregate = $liveContentGraph->findRootNodeAggregateByType($nodeTypeName);
+        if ($rootNodeAggregate === null) {
+            $this->dispatchMessage($callback, sprintf('    ERROR: %s', "Root node aggregate was not found."));
+        } else {
+            foreach ($variationGraph->getDimensionSpacePoints() as $dimensionSpacePoint) {
+                $this->dispatchMessage($callback, sprintf('    DimensionSpacePoint: %s', $dimensionSpacePoint->toJson()));
+                $subgraph = $liveContentGraph->getSubgraph($dimensionSpacePoint, VisibilityConstraints::createEmpty());
+                foreach ($this->iterateNodesToIndex($subgraph, $rootNodeAggregate->nodeAggregateId) as $node) {
+                    $this->updateIndexForNode($contentRepository, $node, $allWorkspaces);
+                }
+            }
+        }
 
-            // We do not need to index workspaces without any changes, as they are already indexed by baseworkspace
-            if (!$workspace->workspaceName->isLive() && !$workspace->hasPublishableChanges()) {
+        // Dependent workspaces (base workspaces first): only the changed nodes, as all others are already indexed by their base workspace
+        $changeFinder = $contentRepository->projectionState(ChangeFinder::class);
+        /** @var Workspace $workspace */
+        foreach ($workspacesDependingOnLive as $workspace) {
+            $this->dispatchMessage($callback, sprintf('  Workspace: %s', $workspace->workspaceName->value));
+            if (!$workspace->hasPublishableChanges()) {
                 $this->dispatchMessage($callback, '    ... skipped, no changes to baseworkspace');
                 continue;
             }
-
             $contentGraph = $contentRepository->getContentGraph($workspace->workspaceName);
-
-            $dimensionSpacePoints = $variationGraph->getDimensionSpacePoints();
-
-            $rootNodeAggregate = $contentGraph->findRootNodeAggregateByType(
-                $nodeTypeName
-            );
-            if ($rootNodeAggregate === null) {
-                $this->dispatchMessage($callback, sprintf('    ERROR: %s', "Root node aggregate was not found."));
-                continue;
-            }
-            $rootNodeAggregateId = $rootNodeAggregate->nodeAggregateId;
-
-            foreach ($dimensionSpacePoints as $dimensionSpacePoint) {
-                $this->dispatchMessage($callback, sprintf('    DimensionSpacePoint: %s', $dimensionSpacePoint->toJson()));
-
-                $subgraph = $contentGraph->getSubgraph($dimensionSpacePoint, VisibilityConstraints::createEmpty());
-                $childNodes = iterator_to_array($subgraph->findChildNodes($rootNodeAggregateId, FindChildNodesFilter::create()));
-
-                while ($childNodes !== []) {
-                    /** @var Node $childNode */
-                    $childNode = array_shift($childNodes);
-                    if (!$childNode->originDimensionSpacePoint->equals($childNode->dimensionSpacePoint)) {
-                        continue;
-                    }
-
-                    $nodeType = $contentRepository->getNodeTypeManager()->getNodeType($childNode->nodeTypeName);
-                    if ($nodeType === null) {
-                        $this->dispatchMessage($callback, sprintf('    ERROR: NodeType (%s) does not exist.', $childNode->nodeTypeName->value));
-                        return false;
-                    }
-                    $this->assetUsageIndexingService->updateIndex($contentRepository->id, $childNode, $nodeType, $allWorkspaces);
-                    array_push($childNodes, ...iterator_to_array($subgraph->findChildNodes($childNode->aggregateId, FindChildNodesFilter::create())));
+            foreach ($changeFinder->findByContentStreamId($workspace->currentContentStreamId) as $change) {
+                if (!$change->created && !$change->changed) {
+                    continue;
+                }
+                // Node aggregate change and does not change any property
+                if ($change->originDimensionSpacePoint === null) {
+                    continue;
+                }
+                $node = $contentGraph
+                    ->getSubgraph($change->originDimensionSpacePoint->toDimensionSpacePoint(), VisibilityConstraints::createEmpty())
+                    ->findNodeById($change->nodeAggregateId);
+                if ($node !== null) {
+                    $this->updateIndexForNode($contentRepository, $node, $allWorkspaces);
                 }
             }
         }
         return true;
+    }
+
+    private function iterateNodesToIndex(ContentSubgraphInterface $subgraph, NodeAggregateId $rootNodeAggregateId): iterable
+    {
+        $nodesToVisit = iterator_to_array($subgraph->findChildNodes($rootNodeAggregateId, FindChildNodesFilter::create()));
+        while ($nodesToVisit !== []) {
+            /** @var Node $node */
+            $node = array_shift($nodesToVisit);
+            if ($node->originDimensionSpacePoint->equals($node->dimensionSpacePoint)) {
+                yield $node;
+            }
+            array_push($nodesToVisit, ...iterator_to_array($subgraph->findChildNodes($node->aggregateId, FindChildNodesFilter::create())));
+        }
+    }
+
+    private function updateIndexForNode(ContentRepository $contentRepository, Node $node, Workspaces $allWorkspaces): void
+    {
+        $this->assetUsageIndexingService->updateIndex(
+            $contentRepository->id,
+            $node->workspaceName,
+            $node->aggregateId,
+            $node->originDimensionSpacePoint,
+            $node->properties->serialized(),
+            null,
+            $allWorkspaces
+        );
     }
 
     private function dispatchMessage(?callable $callback, string $value): void
