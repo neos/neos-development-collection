@@ -179,9 +179,8 @@ Feature: Build index for existing nodes without dimensions
     And I expect the AssetUsageService to have the following AssetUsages:
       | assetId | nodeAggregateId            | propertyName | workspaceName  | originDimensionSpacePoint |
       | asset-1 | sir-david-nodenborough     | asset        | live           | {}                        |
-      # This is asset usage is actually false, as it was removed in live. But we can't distinguish between missing events and new events on the workspace.
-      # Running with force acknowledge this.
-      | asset-2 | nody-mc-nodeface           | assets       | user-workspace | {}                        |
+      # Only the changed nodes of the user workspace are indexed, so the result equals the index built from the events.
+      # nody-mc-nodeface was removed in live and is only still visible in the user workspace because it is outdated; that usage is not indexed (a rebase removes the node there as well).
       | asset-3 | sir-nodeward-nodington-iii | text         | live           | {}                        |
       | asset-2 | sir-nodeward-nodington-v   | assets       | user-workspace | {}                        |
       | asset-2 | sir-david-nodenborough     | asset        | user-workspace | {}                        |
