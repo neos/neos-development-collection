@@ -646,8 +646,8 @@ class WorkspacesController extends AbstractModuleController
                 $contentChanges[$propertyName] = [
                     'type' => 'asset',
                     'propertyLabel' => $this->getPropertyLabel($propertyName, $changedNode),
-                    'original' => $this->loadAsset($originalPropertyValue),
-                    'changed' => $this->loadAsset($changedPropertyValue)
+                    'original' => $this->loadAsset(empty($originalPropertyValue) ? null : $originalPropertyValue),
+                    'changed' => $this->loadAsset(empty($changedPropertyValue) ? null : $changedPropertyValue)
                 ];
             } elseif ($originalPropertyValue instanceof \DateTime || $changedPropertyValue instanceof \DateTime) {
                 $changed = false;
