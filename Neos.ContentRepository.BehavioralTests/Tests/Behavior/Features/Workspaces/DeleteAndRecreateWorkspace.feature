@@ -71,3 +71,15 @@ Feature: Test for delete and recreate workspace
 
     Given I am in workspace "user-test" and dimension space point {}
     Then I expect node aggregate identifier "nody-mc-nodeface" to lead to node user-cs-identifier-new;nody-mc-nodeface;{}
+
+  Scenario: Deleting a workspace that has dependent workspaces is not allowed
+    Given the command CreateWorkspace is executed with payload:
+      | Key                | Value                       |
+      | workspaceName      | "user-test-nested"          |
+      | baseWorkspaceName  | "user-test"                 |
+      | newContentStreamId | "user-nested-cs-identifier" |
+    When the command DeleteWorkspace is executed with payload and exceptions are caught:
+      | Key           | Value       |
+      | workspaceName | "user-test" |
+    Then the last command should have thrown an exception of type "WorkspaceHasDependentWorkspaces" with code 1796247029
+    And I expect exactly 1 event to be published on stream "Workspace:user-test"
