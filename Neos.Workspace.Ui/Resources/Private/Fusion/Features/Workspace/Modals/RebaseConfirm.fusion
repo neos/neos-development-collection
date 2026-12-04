@@ -24,16 +24,9 @@ prototype(Neos.Workspace.Ui:Component.Modal.RebaseConfirm) < prototype(Neos.Fusi
   renderer = afx`
     <div popover class="error" id={private.popoverId}>
       <header>
-        <button
-          type="button"
-          class="neos-close neos-button"
-          popovertarget={private.popoverId}
-          popovertargetaction="close"
-        >
-          <Neos.Workspace.Ui:Component.Icon icon="times"/>
-        </button>
+        <Neos.Workspace.Ui:Component.Popover.CloseButton id={private.popoverId}/>
         <div class="neos-header">
-          <i class="fas fa-exclamation-triangle"></i> {private.i18n.id('workspaces.dialog.ConfirmationDropConflictingChanges').arguments([props.workspaceTitle])}
+          <i class="fas fa-exclamation-triangle"></i> {private.i18n.id('workspaces.dialog.ConfirmationDropConflictingChanges').arguments([String.htmlSpecialChars(props.workspaceTitle)])}
         </div>
       </header>
       <section>
@@ -52,7 +45,7 @@ prototype(Neos.Workspace.Ui:Component.Modal.RebaseConfirm) < prototype(Neos.Fusi
         <Neos.Workspace.Ui:Component.Button
           isDanger
           label={private.i18n.id('workspaces.modal.yesRebaseWorkspace')}
-          attributes.hx-get={private.forceRebaseWorkspaceUri}
+          attributes.hx-post={private.forceRebaseWorkspaceUri}
           attributes.hx-target="#workspace-module-content"
           attributes.hx-swap="outerHTML"
           attributes.hx-on--after-request={'document.getElementById("' + private.popoverRebaseId + '").hidePopover()'}

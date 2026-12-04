@@ -1,4 +1,3 @@
-@contentrepository @adapters=DoctrineDBAL,Postgres
 Feature: Remove NodeAggregate
 
   As a user of the CR I want to be able to remove a NodeAggregate or parts of it.
@@ -11,43 +10,50 @@ Feature: Remove NodeAggregate
     """yaml
     'Neos.ContentRepository.Testing:Document':
       properties:
-        references:
-          type: references
+        text: string
+      references:
+        references: {}
     """
     And using identifier "default", I define a content repository
     And I am in content repository "default"
     And I am user identified by "initiating-user-identifier"
     And the command CreateRootWorkspace is executed with payload:
-      | Key                  | Value                |
-      | workspaceName        | "live"               |
-      | newContentStreamId   | "cs-identifier"      |
+      | Key                | Value           |
+      | workspaceName      | "live"          |
+      | newContentStreamId | "cs-identifier" |
     And I am in workspace "live" and dimension space point {}
     And the command CreateRootNodeAggregateWithNode is executed with payload:
       | Key             | Value                         |
       | nodeAggregateId | "lady-eleonode-rootford"      |
       | nodeTypeName    | "Neos.ContentRepository:Root" |
     And the following CreateNodeAggregateWithNode commands are executed:
-      | nodeAggregateId        | nodeTypeName                            | parentNodeAggregateId  | nodeName |
-      | sir-david-nodenborough | Neos.ContentRepository.Testing:Document | lady-eleonode-rootford | document |
-      | nodingers-cat          | Neos.ContentRepository.Testing:Document | lady-eleonode-rootford | pet      |
-      | nodingers-kitten       | Neos.ContentRepository.Testing:Document | nodingers-cat          | kitten   |
+      | nodeAggregateId        | nodeTypeName                            | parentNodeAggregateId  | nodeName      |
+      | sir-david-nodenborough | Neos.ContentRepository.Testing:Document | lady-eleonode-rootford | document      |
+      | nody-mc-nodeface       | Neos.ContentRepository.Testing:Document | sir-david-nodenborough | child         |
+      | younger-mc-nodeface    | Neos.ContentRepository.Testing:Document | sir-david-nodenborough | younger-child |
+      | nodingers-cat          | Neos.ContentRepository.Testing:Document | lady-eleonode-rootford | pet           |
+      | nodingers-kitten       | Neos.ContentRepository.Testing:Document | nodingers-cat          | kitten        |
     And the command SetNodeReferences is executed with payload:
-      | Key                   | Value                                  |
-      | sourceNodeAggregateId | "nodingers-cat"                        |
+      | Key                   | Value                                                                                   |
+      | sourceNodeAggregateId | "nodingers-cat"                                                                         |
       | references            | [{"referenceName": "references", "references": [{"target": "sir-david-nodenborough"}]}] |
+    And the command SetNodeReferences is executed with payload:
+      | Key                   | Value                                                                          |
+      | sourceNodeAggregateId | "nody-mc-nodeface"                                                             |
+      | references            | [{"referenceName": "references", "references": [{"target": "nodingers-cat"}]}] |
 
   Scenario: Remove a node aggregate
     When the command RemoveNodeAggregate is executed with payload:
       | Key                          | Value           |
       | nodeAggregateId              | "nodingers-cat" |
       | nodeVariantSelectionStrategy | "allVariants"   |
-    Then I expect exactly 7 events to be published on stream with prefix "ContentStream:cs-identifier"
-    And event at index 6 is of type "NodeAggregateWasRemoved" with payload:
-      | Key                                  | Expected        |
-      | contentStreamId                      | "cs-identifier" |
-      | nodeAggregateId                      | "nodingers-cat" |
-      | affectedCoveredDimensionSpacePoints  | [[]]            |
-    Then I expect the graph projection to consist of exactly 2 nodes
+    Then I expect exactly 10 events to be published on stream with prefix "ContentStream:cs-identifier"
+    And event at index 9 is of type "NodeAggregateWasRemoved" with payload:
+      | Key                                 | Expected        |
+      | contentStreamId                     | "cs-identifier" |
+      | nodeAggregateId                     | "nodingers-cat" |
+      | affectedCoveredDimensionSpacePoints | [[]]            |
+    Then I expect the graph projection to consist of exactly 4 nodes
     And I expect a node identified by cs-identifier;lady-eleonode-rootford;{} to exist in the content graph
     And I expect a node identified by cs-identifier;sir-david-nodenborough;{} to exist in the content graph
     And I expect node aggregate identifier "lady-eleonode-rootford" to lead to node cs-identifier;lady-eleonode-rootford;{}
@@ -61,8 +67,12 @@ Feature: Remove NodeAggregate
     And I expect node aggregate identifier "sir-david-nodenborough" and node path "document" to lead to node cs-identifier;sir-david-nodenborough;{}
     And I expect this node to be a child of node cs-identifier;lady-eleonode-rootford;{}
     And I expect this node to have no references
+    And I expect this node to not be referenced
     And I expect the node aggregate "nodingers-cat" to not exist
     And I expect the node aggregate "nodingers-kitten" to not exist
+
+    And I expect node aggregate identifier "nody-mc-nodeface" to lead to node cs-identifier;nody-mc-nodeface;{}
+    And I expect this node to have no references
 
   Scenario: Disable a node aggregate, remove it, recreate it and expect it to be enabled
     When the command DisableNodeAggregate is executed with payload:
@@ -82,7 +92,7 @@ Feature: Remove NodeAggregate
 
     Then I expect the node aggregate "nodingers-cat" to exist
     And I expect this node aggregate to disable dimension space points []
-    And I expect the graph projection to consist of exactly 3 nodes
+    And I expect the graph projection to consist of exactly 5 nodes
     And I expect a node identified by cs-identifier;lady-eleonode-rootford;{} to exist in the content graph
     And I expect a node identified by cs-identifier;sir-david-nodenborough;{} to exist in the content graph
     And I expect a node identified by cs-identifier;nodingers-cat;{} to exist in the content graph
@@ -120,15 +130,50 @@ Feature: Remove NodeAggregate
     And I expect this node to have no references
     And I expect node aggregate identifier "nodingers-kitten" and node path "pet/kitten" to lead to no node
 
+    # Neos 9.0 intentionally treats references like symlinks, which means that when recreating the destination node the reference still exists.
+    # See https://github.com/neos/neos-development-collection/issues/5809
+    # And I expect node aggregate identifier "nody-mc-nodeface" to lead to node cs-identifier;nody-mc-nodeface;{}
+    # And I expect this node to have no references
+
   Scenario: Remove a node aggregate with descendants and expect all of them to be gone
-    When the following CreateNodeAggregateWithNode commands are executed:
-      | nodeAggregateId        | nodeTypeName                            | parentNodeAggregateId  | nodeName |
-      | nody-mc-nodeface | Neos.ContentRepository.Testing:Document | sir-david-nodenborough | child |
-      | younger-mc-nodeface | Neos.ContentRepository.Testing:Document | sir-david-nodenborough | younger-child |
     When the command RemoveNodeAggregate is executed with payload:
-      | Key                          | Value           |
+      | Key                          | Value                    |
       | nodeAggregateId              | "sir-david-nodenborough" |
-      | nodeVariantSelectionStrategy | "allVariants"   |
+      | nodeVariantSelectionStrategy | "allVariants"            |
+
+    And I expect the node aggregate "sir-david-nodenborough" to not exist
+    And I expect the node aggregate "nody-mc-nodeface" to not exist
+    And I expect the node aggregate "younger-mc-nodeface" to not exist
+
+  Scenario: Remove node aggregate which was already modified
+    Given the command SetNodeProperties is executed with payload:
+      | Key                       | Value                    |
+      | nodeAggregateId           | "sir-david-nodenborough" |
+      | originDimensionSpacePoint | {}                       |
+      | propertyValues            | {"text": "Other text"}   |
+
+    And the command RemoveNodeAggregate is executed with payload:
+      | Key                          | Value                    |
+      | nodeAggregateId              | "sir-david-nodenborough" |
+      | coveredDimensionSpacePoint   | {}                       |
+      | nodeVariantSelectionStrategy | "allVariants"            |
+
+    And I expect the node aggregate "sir-david-nodenborough" to not exist
+    And I expect the node aggregate "nody-mc-nodeface" to not exist
+    And I expect the node aggregate "younger-mc-nodeface" to not exist
+
+  Scenario: Remove node aggregate with child node which was already modified
+    Given the command SetNodeProperties is executed with payload:
+      | Key                       | Value                  |
+      | nodeAggregateId           | "nody-mc-nodeface"     |
+      | originDimensionSpacePoint | {}                     |
+      | propertyValues            | {"text": "Other text"} |
+
+    And the command RemoveNodeAggregate is executed with payload:
+      | Key                          | Value                    |
+      | nodeAggregateId              | "sir-david-nodenborough" |
+      | coveredDimensionSpacePoint   | {}                       |
+      | nodeVariantSelectionStrategy | "allVariants"            |
 
     And I expect the node aggregate "sir-david-nodenborough" to not exist
     And I expect the node aggregate "nody-mc-nodeface" to not exist

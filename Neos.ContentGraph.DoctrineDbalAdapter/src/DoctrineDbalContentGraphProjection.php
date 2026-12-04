@@ -7,6 +7,8 @@ namespace Neos\ContentGraph\DoctrineDbalAdapter;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception as DBALException;
+use Neos\ContentGraph\DoctrineDbalAdapter\Domain\Projection\ContentStreamLayer;
+use Neos\ContentGraph\DoctrineDbalAdapter\Domain\Projection\ContentStreamLayers;
 use Neos\ContentGraph\DoctrineDbalAdapter\Domain\Projection\Feature\ContentStream;
 use Neos\ContentGraph\DoctrineDbalAdapter\Domain\Projection\Feature\NodeMove;
 use Neos\ContentGraph\DoctrineDbalAdapter\Domain\Projection\Feature\NodeRemoval;
@@ -14,8 +16,10 @@ use Neos\ContentGraph\DoctrineDbalAdapter\Domain\Projection\Feature\NodeVariatio
 use Neos\ContentGraph\DoctrineDbalAdapter\Domain\Projection\Feature\SubtreeTagging;
 use Neos\ContentGraph\DoctrineDbalAdapter\Domain\Projection\Feature\Workspace;
 use Neos\ContentGraph\DoctrineDbalAdapter\Domain\Projection\HierarchyRelation;
+use Neos\ContentGraph\DoctrineDbalAdapter\Domain\Projection\HierarchyRelationId;
 use Neos\ContentGraph\DoctrineDbalAdapter\Domain\Projection\NodeRecord;
 use Neos\ContentGraph\DoctrineDbalAdapter\Domain\Projection\NodeRelationAnchorPoint;
+use Neos\ContentGraph\DoctrineDbalAdapter\Domain\Repository\ContentStreamLayerFinder;
 use Neos\ContentGraph\DoctrineDbalAdapter\Domain\Repository\DimensionSpacePointsRepository;
 use Neos\ContentGraph\DoctrineDbalAdapter\Domain\Repository\ProjectionContentGraph;
 use Neos\ContentRepository\Core\DimensionSpace\DimensionSpacePoint;
@@ -26,8 +30,6 @@ use Neos\ContentRepository\Core\EventStore\InitiatingEventMetadata;
 use Neos\ContentRepository\Core\Feature\Common\EmbedsContentStreamId;
 use Neos\ContentRepository\Core\Feature\Common\InterdimensionalSiblings;
 use Neos\ContentRepository\Core\Feature\Common\PublishableToWorkspaceInterface;
-use Neos\ContentRepository\Core\Feature\ContentStreamClosing\Event\ContentStreamWasClosed;
-use Neos\ContentRepository\Core\Feature\ContentStreamClosing\Event\ContentStreamWasReopened;
 use Neos\ContentRepository\Core\Feature\ContentStreamCreation\Event\ContentStreamWasCreated;
 use Neos\ContentRepository\Core\Feature\ContentStreamEventStreamName;
 use Neos\ContentRepository\Core\Feature\ContentStreamForking\Event\ContentStreamWasForked;
@@ -57,9 +59,7 @@ use Neos\ContentRepository\Core\Feature\WorkspaceModification\Event\WorkspaceBas
 use Neos\ContentRepository\Core\Feature\WorkspaceModification\Event\WorkspaceWasRemoved;
 use Neos\ContentRepository\Core\Feature\WorkspacePublication\Event\WorkspaceWasDiscarded;
 use Neos\ContentRepository\Core\Feature\WorkspacePublication\Event\WorkspaceWasPublished;
-use Neos\ContentRepository\Core\Feature\WorkspaceRebase\Event\WorkspaceRebaseFailed;
 use Neos\ContentRepository\Core\Feature\WorkspaceRebase\Event\WorkspaceWasRebased;
-use Neos\ContentRepository\Core\Infrastructure\DbalSchemaDiff;
 use Neos\ContentRepository\Core\NodeType\NodeTypeName;
 use Neos\ContentRepository\Core\Projection\ContentGraph\ContentGraphProjectionInterface;
 use Neos\ContentRepository\Core\Projection\ContentGraph\ContentGraphReadModelInterface;
@@ -70,7 +70,9 @@ use Neos\ContentRepository\Core\SharedModel\Node\NodeAggregateClassification;
 use Neos\ContentRepository\Core\SharedModel\Node\NodeAggregateId;
 use Neos\ContentRepository\Core\SharedModel\Node\NodeName;
 use Neos\ContentRepository\Core\SharedModel\Node\ReferenceName;
-use Neos\ContentRepository\Core\SharedModel\Workspace\ContentStreamId;
+use Neos\ContentRepository\Dbal\DbalSchemaDiff;
+use Neos\ContentRepository\Dbal\MysqlPlatformContentRepositoryLocker;
+use Neos\ContentRepository\Dbal\Query\StaticWhereCondition;
 use Neos\EventStore\Model\EventEnvelope;
 
 /**
@@ -85,16 +87,20 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
     use SubtreeTagging;
     use Workspace;
 
-
     public const RELATION_DEFAULT_OFFSET = 128;
+
+    private SqlTableSubqueryFactory $subqueries;
 
     public function __construct(
         private readonly Connection $dbal,
+        private readonly MysqlPlatformContentRepositoryLocker $contentRepositoryLocker,
         private readonly ProjectionContentGraph $projectionContentGraph,
         private readonly ContentGraphTableNames $tableNames,
         private readonly DimensionSpacePointsRepository $dimensionSpacePointsRepository,
+        private readonly ContentStreamLayerFinder $contentStreamLayerFinder,
         private readonly ContentGraphReadModelInterface $contentGraphReadModel
     ) {
+        $this->subqueries = SqlTableSubqueryFactory::for($this->tableNames);
     }
 
     public function setUp(): void
@@ -142,11 +148,9 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
     public function apply(EventInterface $event, EventEnvelope $eventEnvelope): void
     {
         match ($event::class) {
-            ContentStreamWasClosed::class => $this->whenContentStreamWasClosed($event),
             ContentStreamWasCreated::class => $this->whenContentStreamWasCreated($event),
             ContentStreamWasForked::class => $this->whenContentStreamWasForked($event),
             ContentStreamWasRemoved::class => $this->whenContentStreamWasRemoved($event),
-            ContentStreamWasReopened::class => $this->whenContentStreamWasReopened($event),
             DimensionShineThroughWasAdded::class => $this->whenDimensionShineThroughWasAdded($event),
             DimensionSpacePointWasMoved::class => $this->whenDimensionSpacePointWasMoved($event),
             NodeAggregateNameWasChanged::class => $this->whenNodeAggregateNameWasChanged($event, $eventEnvelope),
@@ -161,15 +165,14 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
             NodeSpecializationVariantWasCreated::class => $this->whenNodeSpecializationVariantWasCreated($event, $eventEnvelope),
             RootNodeAggregateDimensionsWereUpdated::class => $this->whenRootNodeAggregateDimensionsWereUpdated($event),
             RootNodeAggregateWithNodeWasCreated::class => $this->whenRootNodeAggregateWithNodeWasCreated($event, $eventEnvelope),
-            RootWorkspaceWasCreated::class => $this->whenRootWorkspaceWasCreated($event),
+            RootWorkspaceWasCreated::class => $this->whenRootWorkspaceWasCreated($event, $eventEnvelope),
             SubtreeWasTagged::class => $this->whenSubtreeWasTagged($event),
             SubtreeWasUntagged::class => $this->whenSubtreeWasUntagged($event),
-            WorkspaceBaseWorkspaceWasChanged::class => $this->whenWorkspaceBaseWorkspaceWasChanged($event),
-            WorkspaceRebaseFailed::class => $this->whenWorkspaceRebaseFailed($event),
-            WorkspaceWasCreated::class => $this->whenWorkspaceWasCreated($event),
-            WorkspaceWasDiscarded::class => $this->whenWorkspaceWasDiscarded($event),
-            WorkspaceWasPublished::class => $this->whenWorkspaceWasPublished($event),
-            WorkspaceWasRebased::class => $this->whenWorkspaceWasRebased($event),
+            WorkspaceBaseWorkspaceWasChanged::class => $this->whenWorkspaceBaseWorkspaceWasChanged($event, $eventEnvelope),
+            WorkspaceWasCreated::class => $this->whenWorkspaceWasCreated($event, $eventEnvelope),
+            WorkspaceWasDiscarded::class => $this->whenWorkspaceWasDiscarded($event, $eventEnvelope),
+            WorkspaceWasPublished::class => $this->whenWorkspaceWasPublished($event, $eventEnvelope),
+            WorkspaceWasRebased::class => $this->whenWorkspaceWasRebased($event, $eventEnvelope),
             WorkspaceWasRemoved::class => $this->whenWorkspaceWasRemoved($event),
             default => null,
         };
@@ -191,6 +194,8 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
         if ($this->dbal->isTransactionActive()) {
             throw new \RuntimeException(sprintf('Invoking %s is not allowed to be invoked recursively. Current transaction nesting %d.', __FUNCTION__, $this->dbal->getTransactionNestingLevel()));
         }
+
+        $this->contentRepositoryLocker->acquireLock(timeoutInSeconds: 120);
         $this->dbal->beginTransaction();
         $this->dbal->setRollbackOnly();
         try {
@@ -198,139 +203,286 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
         } finally {
             // unsets rollback only flag and allows the connection to work regular again
             $this->dbal->rollBack();
+            $this->contentRepositoryLocker->releaseLock();
         }
-    }
-
-    private function whenContentStreamWasClosed(ContentStreamWasClosed $event): void
-    {
-        $this->closeContentStream($event->contentStreamId);
     }
 
     private function whenContentStreamWasCreated(ContentStreamWasCreated $event): void
     {
         $this->createContentStream($event->contentStreamId);
+        $this->dbal->insert($this->tableNames->contentStreamLayer(), [
+            'contentStreamId' => $event->contentStreamId->value,
+        ]);
     }
 
     private function whenContentStreamWasForked(ContentStreamWasForked $event): void
     {
-        //
-        // 1) Copy HIERARCHY RELATIONS (this is the MAIN OPERATION here)
-        //
-        $insertRelationStatement = <<<SQL
-            INSERT INTO {$this->tableNames->hierarchyRelation()} (
-              parentnodeanchor,
-              childnodeanchor,
-              position,
-              dimensionspacepointhash,
-              subtreetags,
-              contentstreamid
-            )
-            SELECT
-              h.parentnodeanchor,
-              h.childnodeanchor,
-              h.position,
-              h.dimensionspacepointhash,
-              h.subtreetags,
-              "{$event->newContentStreamId->value}" AS contentstreamid
-            FROM
-                {$this->tableNames->hierarchyRelation()} h
-                WHERE h.contentstreamid = :sourceContentStreamId
-        SQL;
+        $this->createContentStream($event->newContentStreamId, $event->sourceContentStreamId, $event->versionOfSourceContentStream);
+
+        $sourceContentStreamLayers = $this->contentStreamLayerFinder->getContentStreamLayers($event->sourceContentStreamId);
+
+        $sourceWriteLayerWasWrittenStatement = <<<SQL
+            SELECT 1 FROM {$this->tableNames->hierarchyRelation()} AS h
+                WHERE h.contentStreamLayer = :sourceContentStreamWriteLayer
+            LIMIT 1
+            SQL;
         try {
-            $this->dbal->executeStatement($insertRelationStatement, [
-                'sourceContentStreamId' => $event->sourceContentStreamId->value
-            ]);
+            $addNewWriteLayerToSourceContentStream = (bool)$this->dbal->fetchOne(
+                $sourceWriteLayerWasWrittenStatement,
+                [
+                    'sourceContentStreamWriteLayer' => $sourceContentStreamLayers->getWriteLayer()->value
+                ]
+            );
         } catch (DBALException $e) {
-            throw new \RuntimeException(sprintf('Failed to insert hierarchy relation: %s', $e->getMessage()), 1716489211, $e);
+            throw new \RuntimeException(sprintf('Failed to determine if source content stream layer has changes: %s', $e->getMessage()), 1776339670, $e);
         }
 
-        // NOTE: as reference edges are attached to Relation Anchor Points (and they are lazily copy-on-written),
-        // we do not need to copy reference edges here (but we need to do it during copy on write).
+        if ($addNewWriteLayerToSourceContentStream) {
+            $this->dbal->insert($this->tableNames->contentStreamLayer(), [
+                'contentStreamId' => $event->sourceContentStreamId,
+            ]);
+            $forkParentReadLayers = $sourceContentStreamLayers;
+        } else {
+            $forkParentReadLayers = $sourceContentStreamLayers->getParentReadLayers();
+        }
 
-        $this->createContentStream($event->newContentStreamId, $event->sourceContentStreamId, $event->versionOfSourceContentStream);
+        foreach ($forkParentReadLayers?->items ?? [] as $sourceContentStreamLayer) {
+            $this->dbal->insert($this->tableNames->contentStreamLayer(), [
+                'contentStreamId' => $event->newContentStreamId,
+                'contentStreamLayer' => $sourceContentStreamLayer->value
+            ]);
+        }
+
+        $this->dbal->insert($this->tableNames->contentStreamLayer(), [
+            'contentStreamId' => $event->newContentStreamId,
+        ]);
     }
 
     private function whenContentStreamWasRemoved(ContentStreamWasRemoved $event): void
     {
-        // Drop hierarchy relations
-        $deleteHierarchyRelationStatement = <<<SQL
-            DELETE FROM {$this->tableNames->hierarchyRelation()} WHERE contentstreamid = :contentStreamId
-        SQL;
+        $contentStreamLayers = $this->contentStreamLayerFinder->getContentStreamLayers($event->contentStreamId);
+
+        $this->removeContentStream($event->contentStreamId);
+
+        $this->dbal->delete($this->tableNames->contentStreamLayer(), [
+            'contentStreamId' => $event->contentStreamId->value,
+        ]);
+
+        $contentStreamLayerToMergeFrom = null;
+        $contentStreamLayerToMergeInto = $contentStreamLayers->getParentReadLayer();
+        if ($contentStreamLayerToMergeInto !== null) {
+            // Cleanup, due to the removal of the current write layer we possibly free the immediate parent layer if no other content stream forks from it directly
+            // If all content streams use the layer and all their next parent layers are equal we close the gap in the layers
+            $contentStreamLayerToMergeFromStatement = <<<SQL
+                SELECT MIN(subquery.parentLayer) FROM (
+                  SELECT DISTINCT MIN(b.contentStreamLayer) AS parentLayer FROM {$this->tableNames->contentStreamLayer()} AS a
+                    LEFT JOIN {$this->tableNames->contentStreamLayer()} AS b
+                      ON a.contentStreamId = b.contentStreamId
+                  WHERE a.contentStreamLayer = :contentStreamLayerCandidate
+                    AND b.contentStreamLayer > :contentStreamLayerCandidate
+                  GROUP BY b.contentStreamId
+                ) AS subquery
+                -- return only if there is a single distict result
+                HAVING COUNT(parentLayer) = 1
+                SQL;
+
+            try {
+                $contentStreamLayerToMergeFromResult = $this->dbal->fetchOne(
+                    $contentStreamLayerToMergeFromStatement,
+                    [
+                        'contentStreamLayerCandidate' => $contentStreamLayerToMergeInto->value
+                    ]
+                );
+            } catch (DBALException $e) {
+                throw new \RuntimeException(sprintf('Failed to load other content stream layer to merge: %s', $e->getMessage()), 1776339670, $e);
+            }
+            if ($contentStreamLayerToMergeFromResult !== false) {
+                $contentStreamLayerToMergeFrom = ContentStreamLayer::fromInt((int)$contentStreamLayerToMergeFromResult);
+            }
+        }
+
+        if ($contentStreamLayerToMergeFrom !== null && $contentStreamLayerToMergeInto !== null) {
+            // Drop non-referenced nodes and reference relations (which will not have a hierarchy relation after the merge)
+            $reducedHierarchiesWithUnreferencedChildNodeAnchorsStatement = <<<SQL
+            SELECT id FROM {$this->tableNames->hierarchyRelation()} AS hMergeFrom
+              WHERE hMergeFrom.contentstreamlayer = :contentStreamLayerToMergeFrom
+              AND EXISTS(
+                SELECT 1 FROM {$this->tableNames->hierarchyRelation()} as hMergeInto
+                  WHERE hMergeInto.contentstreamlayer = :contentStreamLayerToMergeInto
+                  AND hMergeInto.id = hMergeFrom.id
+                  AND (
+                    hMergeFrom.childnodeanchor IS NULL
+                    OR hMergeInto.childnodeanchor != hMergeFrom.childnodeanchor
+                  )
+              )
+            SQL;
+
+            $deleteReducedNodesAndReferencesStatement = <<<SQL
+            DELETE n, r FROM {$this->tableNames->node()} n
+            LEFT JOIN {$this->tableNames->referenceRelation()} r
+              ON r.nodeanchorpoint = n.relationanchorpoint
+            -- using table instead of HierarchyRelationStatement because node rows can be shared for all layers
+            INNER JOIN (
+              SELECT childnodeanchor FROM {$this->tableNames->hierarchyRelation()} AS h
+                INNER JOIN ({$reducedHierarchiesWithUnreferencedChildNodeAnchorsStatement}) AS reducedHierarchies
+                ON reducedHierarchies.id = h.id
+                AND h.contentstreamlayer = :contentStreamLayerToMergeInto
+                WHERE NOT EXISTS(
+                  SELECT 1 FROM {$this->tableNames->hierarchyRelation()} AS allH
+                  WHERE NOT (
+                    allH.contentstreamlayer = :contentStreamLayerToMergeInto
+                    AND allH.id IN ({$reducedHierarchiesWithUnreferencedChildNodeAnchorsStatement})
+                  )
+                    AND allH.childnodeanchor = h.childnodeanchor
+                )
+            ) AS reducedExclusive
+            ON reducedExclusive.childnodeanchor = n.relationanchorpoint
+            SQL;
+            try {
+                $this->dbal->executeStatement($deleteReducedNodesAndReferencesStatement, [
+                    'contentStreamLayerToMergeInto' => $contentStreamLayerToMergeInto->value,
+                    'contentStreamLayerToMergeFrom' => $contentStreamLayerToMergeFrom->value,
+                ]);
+            } catch (DBALException $e) {
+                throw new \RuntimeException(sprintf('Failed to delete non-referenced nodes and their references: %s', $e->getMessage()), 1792164936, $e);
+            }
+
+            $mergeHierarchyRelationsStatement = <<<SQL
+                INSERT INTO {$this->tableNames->hierarchyRelation()} (
+                  id,
+                  contentstreamlayer,
+                  parentnodeanchor,
+                  childnodeanchor,
+                  position,
+                  subtreetags,
+                  dimensionspacepointhash
+                )
+                SELECT
+                  h.id,
+                  :contentStreamLayerToMergeInto AS contentstreamlayer,
+                  h.parentnodeanchor,
+                  h.childnodeanchor,
+                  h.position,
+                  h.subtreetags,
+                  h.dimensionspacepointhash
+                -- using table instead of HierarchyRelationStatement because merging is a low level operation and combines exactly two layers without taking any other layers into account
+                FROM
+                  {$this->tableNames->hierarchyRelation()} AS h
+                WHERE
+                  h.contentstreamlayer = :contentStreamLayerToMergeFrom
+                ON DUPLICATE KEY UPDATE
+                  parentnodeanchor = VALUES(parentnodeanchor),
+                  childnodeanchor = VALUES(childnodeanchor),
+                  position = VALUES(position),
+                  subtreetags = VALUES(subtreetags),
+                  dimensionspacepointhash = VALUES(dimensionspacepointhash)
+                SQL;
+
+            try {
+                $this->dbal->executeStatement($mergeHierarchyRelationsStatement, [
+                    'contentStreamLayerToMergeInto' => $contentStreamLayerToMergeInto->value,
+                    'contentStreamLayerToMergeFrom' => $contentStreamLayerToMergeFrom->value,
+                ]);
+            } catch (DBALException $e) {
+                throw new \RuntimeException(sprintf('Failed to merge hierarchy relations: %s', $e->getMessage()), 1776345058, $e);
+            }
+
+            if ($contentStreamLayerToMergeInto->equals($contentStreamLayers->getRootLayer())) {
+                // when merging into the root layer we remove hierarchies which acted with NULL values as removal marker
+                try {
+                    $this->dbal->delete($this->tableNames->hierarchyRelation(), [
+                        'contentstreamlayer' => $contentStreamLayerToMergeInto->value,
+                        'childnodeanchor' => null,
+                        'dimensionspacepointhash' => null,
+                    ]);
+                } catch (DBALException $e) {
+                    throw new \RuntimeException(sprintf('Failed to cleanup hierarchy rows with NULL values in root layer after merge: %s', $e->getMessage()), 1776345059, $e);
+                }
+            }
+
+            try {
+                $this->dbal->delete($this->tableNames->hierarchyRelation(), [
+                    'contentstreamlayer' => $contentStreamLayerToMergeFrom->value,
+                ]);
+            } catch (DBALException $e) {
+                throw new \RuntimeException(sprintf('Failed to delete merged content stream hierarchies: %s', $e->getMessage()), 1776345059, $e);
+            }
+
+            try {
+                $this->dbal->delete($this->tableNames->contentStreamLayer(), [
+                    'contentstreamlayer' => $contentStreamLayerToMergeFrom->value,
+                ]);
+            } catch (DBALException $e) {
+                throw new \RuntimeException(sprintf('Failed to delete merged content stream layer: %s', $e->getMessage()), 1776345059, $e);
+            }
+        }
+
+        // Drop non-referenced nodes and reference relations (which will not have a hierarchy relation anymore)
+        $deleteNodesAndReferencesStatement = <<<SQL
+            DELETE n, r FROM {$this->tableNames->node()} n
+            -- using table instead of HierarchyRelationStatement because node rows can be shared for all layers 
+            INNER JOIN {$this->tableNames->hierarchyRelation()} AS hWrite
+              ON hWrite.childnodeanchor = n.relationanchorpoint
+              AND hWrite.contentstreamlayer = :targetContentStreamLayer
+            LEFT JOIN {$this->tableNames->referenceRelation()} r
+              ON r.nodeanchorpoint = n.relationanchorpoint
+            WHERE NOT EXISTS(
+              SELECT 1 FROM {$this->tableNames->hierarchyRelation()} AS h
+                WHERE h.contentstreamlayer != :targetContentStreamLayer
+                AND h.childnodeanchor = n.relationanchorpoint
+            )
+            SQL;
         try {
-            $this->dbal->executeStatement($deleteHierarchyRelationStatement, [
-                'contentStreamId' => $event->contentStreamId->value
+            $this->dbal->executeStatement($deleteNodesAndReferencesStatement, [
+                'targetContentStreamLayer' => $contentStreamLayers->getWriteLayer()->value,
+            ]);
+        } catch (DBALException $e) {
+            throw new \RuntimeException(sprintf('Failed to delete non-referenced nodes and their references: %s', $e->getMessage()), 1716489294, $e);
+        }
+
+        // Drop hierarchy relations
+        try {
+            $this->dbal->delete($this->tableNames->hierarchyRelation(), [
+                'contentstreamlayer' => $contentStreamLayers->getWriteLayer()->value,
             ]);
         } catch (DBALException $e) {
             throw new \RuntimeException(sprintf('Failed to delete hierarchy relations: %s', $e->getMessage()), 1716489265, $e);
         }
-
-        // Drop non-referenced nodes (which do not have a hierarchy relation anymore)
-        $deleteNodesStatement = <<<SQL
-            DELETE FROM {$this->tableNames->node()}
-            WHERE NOT EXISTS (
-                SELECT 1 FROM {$this->tableNames->hierarchyRelation()}
-                WHERE {$this->tableNames->hierarchyRelation()}.childnodeanchor = {$this->tableNames->node()}.relationanchorpoint
-            )
-        SQL;
-        try {
-            $this->dbal->executeStatement($deleteNodesStatement);
-        } catch (DBALException $e) {
-            throw new \RuntimeException(sprintf('Failed to delete non-referenced nodes: %s', $e->getMessage()), 1716489294, $e);
-        }
-
-        // Drop non-referenced reference relations (i.e. because the referenced nodes are gone by now)
-        $deleteReferenceRelationsStatement = <<<SQL
-            DELETE FROM {$this->tableNames->referenceRelation()}
-            WHERE NOT EXISTS (
-                SELECT 1 FROM {$this->tableNames->node()}
-                WHERE {$this->tableNames->node()}.relationanchorpoint = {$this->tableNames->referenceRelation()}.nodeanchorpoint
-            )
-        SQL;
-        try {
-            $this->dbal->executeStatement($deleteReferenceRelationsStatement);
-        } catch (DBALException $e) {
-            throw new \RuntimeException(sprintf('Failed to delete non-referenced reference relations: %s', $e->getMessage()), 1716489328, $e);
-        }
-
-        $this->removeContentStream($event->contentStreamId);
-    }
-
-    private function whenContentStreamWasReopened(ContentStreamWasReopened $event): void
-    {
-        $this->reopenContentStream($event->contentStreamId);
     }
 
     private function whenDimensionShineThroughWasAdded(DimensionShineThroughWasAdded $event): void
     {
+        $contentStreamLayers = $this->getContentStreamLayers($event);
         $this->dimensionSpacePointsRepository->insertDimensionSpacePoint($event->target);
 
         // 1) hierarchy relations
+        $hierarchyRelationQuery = $this->subqueries->forHierarchyRelation($contentStreamLayers)->withDimensionSpacePoint($event->source);
         $insertHierarchyRelationsStatement = <<<SQL
             INSERT INTO {$this->tableNames->hierarchyRelation()} (
+              contentstreamlayer,
               parentnodeanchor,
               childnodeanchor,
               position,
               subtreetags,
-              dimensionspacepointhash,
-              contentstreamid
+              dimensionspacepointhash
             )
             SELECT
+              :targetContentStreamLayer as contentstreamlayer,
               h.parentnodeanchor,
               h.childnodeanchor,
               h.position,
               h.subtreetags,
-             :newDimensionSpacePointHash AS dimensionspacepointhash,
-              h.contentstreamid
+              :newDimensionSpacePointHash AS dimensionspacepointhash
             FROM
-                {$this->tableNames->hierarchyRelation()} h
-                WHERE h.contentstreamid = :contentStreamId
-                AND h.dimensionspacepointhash = :sourceDimensionSpacePointHash
-        SQL;
+              {$hierarchyRelationQuery->toSql()} h
+            SQL;
         try {
             $this->dbal->executeStatement($insertHierarchyRelationsStatement, [
-                'contentStreamId' => $event->contentStreamId->value,
-                'sourceDimensionSpacePointHash' => $event->source->hash,
                 'newDimensionSpacePointHash' => $event->target->hash,
+                'targetContentStreamLayer' => $contentStreamLayers->getWriteLayer()->value,
+                ...$hierarchyRelationQuery->getParameters()->toDbalValues(),
+            ], [
+                ...$hierarchyRelationQuery->getParameters()->toDbalTypes(),
             ]);
         } catch (DBALException $e) {
             throw new \RuntimeException(sprintf('Failed to insert hierarchy relations: %s', $e->getMessage()), 1716490758, $e);
@@ -339,34 +491,36 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
 
     private function whenDimensionSpacePointWasMoved(DimensionSpacePointWasMoved $event): void
     {
+        $contentStreamLayers = $this->getContentStreamLayers($event);
         $this->dimensionSpacePointsRepository->insertDimensionSpacePoint($event->target);
 
         // the ordering is important - we first update the OriginDimensionSpacePoints, as we need the
         // hierarchy relations for this query. Then, we update the Hierarchy Relations.
 
         // 1) originDimensionSpacePoint on Node
+        $hierarchyRelationQuery = $this->subqueries->forHierarchyRelation($contentStreamLayers)->withDimensionSpacePoint($event->source);
         $selectRelationsStatement = <<<SQL
             SELECT n.relationanchorpoint
             FROM {$this->tableNames->node()} n
-            INNER JOIN {$this->tableNames->hierarchyRelation()} h
+            INNER JOIN {$hierarchyRelationQuery->toSql()} h
                 ON h.childnodeanchor = n.relationanchorpoint
-                AND h.contentstreamid = :contentStreamId
-                AND h.dimensionspacepointhash = :dimensionSpacePointHash
                 -- find only nodes which have their ORIGIN at the source DimensionSpacePoint,
                 -- as we need to rewrite these origins (using copy on write)
                 AND n.origindimensionspacepointhash = :dimensionSpacePointHash
+            WHERE n.classification != "root"
         SQL;
         try {
             $relationAnchorPoints = $this->dbal->fetchFirstColumn($selectRelationsStatement, [
-                'dimensionSpacePointHash' => $event->source->hash,
-                'contentStreamId' => $event->contentStreamId->value
+                ...$hierarchyRelationQuery->getParameters()->toDbalValues(),
+            ], [
+                ...$hierarchyRelationQuery->getParameters()->toDbalTypes(),
             ]);
         } catch (DBALException $e) {
             throw new \RuntimeException(sprintf('Failed to load relation anchor points: %s', $e->getMessage()), 1716489628, $e);
         }
         foreach ($relationAnchorPoints as $relationAnchorPoint) {
             $this->updateNodeRecordWithCopyOnWrite(
-                $event->contentStreamId,
+                $contentStreamLayers,
                 NodeRelationAnchorPoint::fromInteger($relationAnchorPoint),
                 function (NodeRecord $nodeRecord) use ($event) {
                     $nodeRecord->originDimensionSpacePoint = $event->target->coordinates;
@@ -376,19 +530,36 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
         }
 
         // 2) hierarchy relations
+        $hierarchyRelationQuery = $this->subqueries->forHierarchyRelation($contentStreamLayers)->withDimensionSpacePoint($event->source);
         $updateHierarchyRelationsStatement = <<<SQL
-            UPDATE {$this->tableNames->hierarchyRelation()} h
-            SET
-                h.dimensionspacepointhash = :newDimensionSpacePointHash
-            WHERE
-              h.dimensionspacepointhash = :originalDimensionSpacePointHash
-              AND h.contentstreamid = :contentStreamId
-        SQL;
+            INSERT INTO {$this->tableNames->hierarchyRelation()}
+            (
+              id,
+              contentstreamlayer,
+              parentnodeanchor,
+              childnodeanchor,
+              position,
+              subtreetags,
+              dimensionspacepointhash
+            )
+            SELECT
+              h.id,
+              :targetContentStreamLayer as contentstreamlayer,
+              h.parentnodeanchor,
+              h.childnodeanchor,
+              h.position,
+              h.subtreetags,
+              :newDimensionSpacePointHash AS dimensionspacepointhash
+            FROM {$hierarchyRelationQuery->toSql()} AS h
+            ON DUPLICATE KEY UPDATE dimensionspacepointhash = VALUES(dimensionspacepointhash)
+            SQL;
         try {
             $this->dbal->executeStatement($updateHierarchyRelationsStatement, [
-                'originalDimensionSpacePointHash' => $event->source->hash,
                 'newDimensionSpacePointHash' => $event->target->hash,
-                'contentStreamId' => $event->contentStreamId->value,
+                'targetContentStreamLayer' => $contentStreamLayers->getWriteLayer()->value,
+                ...$hierarchyRelationQuery->getParameters()->toDbalValues(),
+            ], [
+                ...$hierarchyRelationQuery->getParameters()->toDbalTypes(),
             ]);
         } catch (DBALException $e) {
             throw new \RuntimeException(sprintf('Failed to update hierarchy relations: %s', $e->getMessage()), 1716489951, $e);
@@ -397,14 +568,16 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
 
     private function whenNodeAggregateNameWasChanged(NodeAggregateNameWasChanged $event, EventEnvelope $eventEnvelope): void
     {
+        $contentStreamLayers = $this->getContentStreamLayers($event);
+
         foreach (
             $this->projectionContentGraph->getAnchorPointsForNodeAggregateInContentStream(
                 $event->nodeAggregateId,
-                $event->contentStreamId,
+                $contentStreamLayers,
             ) as $anchorPoint
         ) {
             $this->updateNodeRecordWithCopyOnWrite(
-                $event->contentStreamId,
+                $contentStreamLayers,
                 $anchorPoint,
                 function (NodeRecord $node) use ($event, $eventEnvelope) {
                     $node->nodeName = $event->newNodeName;
@@ -419,10 +592,12 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
 
     private function whenNodeAggregateTypeWasChanged(NodeAggregateTypeWasChanged $event, EventEnvelope $eventEnvelope): void
     {
-        $anchorPoints = $this->projectionContentGraph->getAnchorPointsForNodeAggregateInContentStream($event->nodeAggregateId, $event->contentStreamId);
+        $contentStreamLayers = $this->getContentStreamLayers($event);
+
+        $anchorPoints = $this->projectionContentGraph->getAnchorPointsForNodeAggregateInContentStream($event->nodeAggregateId, $contentStreamLayers);
         foreach ($anchorPoints as $anchorPoint) {
             $this->updateNodeRecordWithCopyOnWrite(
-                $event->contentStreamId,
+                $contentStreamLayers,
                 $anchorPoint,
                 function (NodeRecord $node) use ($event, $eventEnvelope) {
                     $node->nodeTypeName = $event->newNodeTypeName;
@@ -437,18 +612,18 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
 
     private function whenNodeAggregateWasMoved(NodeAggregateWasMoved $event): void
     {
-        $this->moveNodeAggregate($event->contentStreamId, $event->nodeAggregateId, $event->newParentNodeAggregateId, $event->succeedingSiblingsForCoverage);
+        $this->moveNodeAggregate($this->getContentStreamLayers($event), $event->nodeAggregateId, $event->newParentNodeAggregateId, $event->succeedingSiblingsForCoverage);
     }
 
     private function whenNodeAggregateWasRemoved(NodeAggregateWasRemoved $event): void
     {
-        $this->removeNodeAggregate($event->contentStreamId, $event->nodeAggregateId, $event->affectedCoveredDimensionSpacePoints);
+        $this->removeNodeAggregate($this->getContentStreamLayers($event), $event->nodeAggregateId, $event->affectedCoveredDimensionSpacePoints);
     }
 
     private function whenNodeAggregateWithNodeWasCreated(NodeAggregateWithNodeWasCreated $event, EventEnvelope $eventEnvelope): void
     {
         $this->createNodeWithHierarchy(
-            $event->contentStreamId,
+            $this->getContentStreamLayers($event),
             $event->nodeAggregateId,
             $event->nodeTypeName,
             $event->parentNodeAggregateId,
@@ -464,21 +639,23 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
 
     private function whenNodeGeneralizationVariantWasCreated(NodeGeneralizationVariantWasCreated $event, EventEnvelope $eventEnvelope): void
     {
-        $this->createNodeGeneralizationVariant($event->contentStreamId, $event->nodeAggregateId, $event->sourceOrigin, $event->generalizationOrigin, $event->variantSucceedingSiblings, $eventEnvelope);
+        $this->createNodeGeneralizationVariant($this->getContentStreamLayers($event), $event->nodeAggregateId, $event->sourceOrigin, $event->generalizationOrigin, $event->variantSucceedingSiblings, $eventEnvelope);
     }
 
     private function whenNodePeerVariantWasCreated(NodePeerVariantWasCreated $event, EventEnvelope $eventEnvelope): void
     {
-        $this->createNodePeerVariant($event->contentStreamId, $event->nodeAggregateId, $event->sourceOrigin, $event->peerOrigin, $event->peerSucceedingSiblings, $eventEnvelope);
+        $this->createNodePeerVariant($this->getContentStreamLayers($event), $event->nodeAggregateId, $event->sourceOrigin, $event->peerOrigin, $event->peerSucceedingSiblings, $eventEnvelope);
     }
 
     private function whenNodePropertiesWereSet(NodePropertiesWereSet $event, EventEnvelope $eventEnvelope): void
     {
+        $contentStreamLayers = $this->getContentStreamLayers($event);
+
         $anchorPoint = $this->projectionContentGraph
             ->getAnchorPointForNodeAndOriginDimensionSpacePointAndContentStream(
                 $event->getNodeAggregateId(),
                 $event->getOriginDimensionSpacePoint(),
-                $event->getContentStreamId()
+                $contentStreamLayers
             );
         if (is_null($anchorPoint)) {
             throw new \InvalidArgumentException(
@@ -489,7 +666,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
             );
         }
         $this->updateNodeRecordWithCopyOnWrite(
-            $event->getContentStreamId(),
+            $contentStreamLayers,
             $anchorPoint,
             function (NodeRecord $node) use ($event, $eventEnvelope) {
                 $node->properties = $node->properties
@@ -505,12 +682,14 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
 
     private function whenNodeReferencesWereSet(NodeReferencesWereSet $event, EventEnvelope $eventEnvelope): void
     {
+        $contentStreamLayers = $this->getContentStreamLayers($event);
+
         foreach ($event->affectedSourceOriginDimensionSpacePoints as $originDimensionSpacePoint) {
             $nodeAnchorPoint = $this->projectionContentGraph
                 ->getAnchorPointForNodeAndOriginDimensionSpacePointAndContentStream(
                     $event->nodeAggregateId,
                     $originDimensionSpacePoint,
-                    $event->contentStreamId
+                    $contentStreamLayers
                 );
 
             if (is_null($nodeAnchorPoint)) {
@@ -524,7 +703,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
             }
 
             $this->updateNodeRecordWithCopyOnWrite(
-                $event->contentStreamId,
+                $contentStreamLayers,
                 $nodeAnchorPoint,
                 function (NodeRecord $node) use ($eventEnvelope) {
                     $node->timestamps = $node->timestamps->with(
@@ -538,7 +717,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
                 ->getAnchorPointForNodeAndOriginDimensionSpacePointAndContentStream(
                     $event->nodeAggregateId,
                     $originDimensionSpacePoint,
-                    $event->contentStreamId
+                    $contentStreamLayers
                 );
 
 
@@ -599,17 +778,19 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
 
     private function whenNodeSpecializationVariantWasCreated(NodeSpecializationVariantWasCreated $event, EventEnvelope $eventEnvelope): void
     {
-        $this->createNodeSpecializationVariant($event->contentStreamId, $event->nodeAggregateId, $event->sourceOrigin, $event->specializationOrigin, $event->specializationSiblings, $eventEnvelope);
+        $this->createNodeSpecializationVariant($this->getContentStreamLayers($event), $event->nodeAggregateId, $event->sourceOrigin, $event->specializationOrigin, $event->specializationSiblings, $eventEnvelope);
     }
 
     private function whenRootNodeAggregateDimensionsWereUpdated(RootNodeAggregateDimensionsWereUpdated $event): void
     {
+        $contentStreamLayers = $this->getContentStreamLayers($event);
+
         $rootNodeAnchorPoint = $this->projectionContentGraph
             ->getAnchorPointForNodeAndOriginDimensionSpacePointAndContentStream(
                 $event->nodeAggregateId,
                 /** the origin DSP of the root node is always the empty dimension ({@see whenRootNodeAggregateWithNodeWasCreated}) */
                 OriginDimensionSpacePoint::createWithoutDimensions(),
-                $event->contentStreamId
+                $contentStreamLayers
             );
         if ($rootNodeAnchorPoint === null) {
             // should never happen.
@@ -618,7 +799,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
 
         $ingoingRelations = $this->projectionContentGraph->findIngoingHierarchyRelationsForNode(
             $rootNodeAnchorPoint,
-            $event->contentStreamId
+            $contentStreamLayers
         );
 
         $currentlyCoveredDimensionSpacePoints = [];
@@ -630,7 +811,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
 
         // add hierarchy edges for newly added dimensions
         $this->connectHierarchy(
-            $event->contentStreamId,
+            $contentStreamLayers,
             NodeRelationAnchorPoint::forRootEdge(),
             $rootNodeAnchorPoint,
             $newlyCoveredDimensionSpacePoints,
@@ -640,6 +821,8 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
 
     private function whenRootNodeAggregateWithNodeWasCreated(RootNodeAggregateWithNodeWasCreated $event, EventEnvelope $eventEnvelope): void
     {
+        $contentStreamLayers = $this->getContentStreamLayers($event);
+
         $originDimensionSpacePoint = OriginDimensionSpacePoint::createWithoutDimensions();
         $node = NodeRecord::createNewInDatabase(
             $this->dbal,
@@ -655,7 +838,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
         );
 
         $this->connectHierarchy(
-            $event->contentStreamId,
+            $contentStreamLayers,
             NodeRelationAnchorPoint::forRootEdge(),
             $node->relationAnchorPoint,
             $event->coveredDimensionSpacePoints,
@@ -663,53 +846,44 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
         );
     }
 
-    private function whenRootWorkspaceWasCreated(RootWorkspaceWasCreated $event): void
+    private function whenRootWorkspaceWasCreated(RootWorkspaceWasCreated $event, EventEnvelope $eventEnvelope): void
     {
-        $this->createWorkspace($event->workspaceName, null, $event->newContentStreamId);
+        $this->createWorkspace($event->workspaceName, null, $event->newContentStreamId, $eventEnvelope->version);
     }
 
     private function whenSubtreeWasTagged(SubtreeWasTagged $event): void
     {
-        $this->addSubtreeTag($event->contentStreamId, $event->nodeAggregateId, $event->affectedDimensionSpacePoints, $event->tag);
+        $this->addSubtreeTag($this->getContentStreamLayers($event), $event->nodeAggregateId, $event->affectedDimensionSpacePoints, $event->tag);
     }
 
     private function whenSubtreeWasUntagged(SubtreeWasUntagged $event): void
     {
-        $this->removeSubtreeTag($event->contentStreamId, $event->nodeAggregateId, $event->affectedDimensionSpacePoints, $event->tag);
+        $this->removeSubtreeTag($this->getContentStreamLayers($event), $event->nodeAggregateId, $event->affectedDimensionSpacePoints, $event->tag);
     }
 
-    private function whenWorkspaceBaseWorkspaceWasChanged(WorkspaceBaseWorkspaceWasChanged $event): void
+    private function whenWorkspaceBaseWorkspaceWasChanged(WorkspaceBaseWorkspaceWasChanged $event, EventEnvelope $eventEnvelope): void
     {
-        $this->updateBaseWorkspace($event->workspaceName, $event->baseWorkspaceName, $event->newContentStreamId);
+        $this->updateBaseWorkspace($event->workspaceName, $event->baseWorkspaceName, $event->newContentStreamId, $eventEnvelope->version);
     }
 
-    private function whenWorkspaceRebaseFailed(WorkspaceRebaseFailed $event): void
+    private function whenWorkspaceWasCreated(WorkspaceWasCreated $event, EventEnvelope $eventEnvelope): void
     {
-        // legacy handling:
-        // before https://github.com/neos/neos-development-collection/pull/4965 this event was emitted and set the content stream status to `REBASE_ERROR`
-        // instead of setting the error state on replay for old events we make it almost behave like if the rebase had failed today: reopen the workspaces content stream id
-        // the candidateContentStreamId will be removed by the ContentStreamPruner
-        $this->reopenContentStream($event->sourceContentStreamId);
+        $this->createWorkspace($event->workspaceName, $event->baseWorkspaceName, $event->newContentStreamId, $eventEnvelope->version);
     }
 
-    private function whenWorkspaceWasCreated(WorkspaceWasCreated $event): void
+    private function whenWorkspaceWasDiscarded(WorkspaceWasDiscarded $event, EventEnvelope $eventEnvelope): void
     {
-        $this->createWorkspace($event->workspaceName, $event->baseWorkspaceName, $event->newContentStreamId);
+        $this->updateWorkspaceContentStreamId($event->workspaceName, $event->newContentStreamId, $eventEnvelope->version);
     }
 
-    private function whenWorkspaceWasDiscarded(WorkspaceWasDiscarded $event): void
+    private function whenWorkspaceWasPublished(WorkspaceWasPublished $event, EventEnvelope $eventEnvelope): void
     {
-        $this->updateWorkspaceContentStreamId($event->workspaceName, $event->newContentStreamId);
+        $this->updateWorkspaceContentStreamId($event->sourceWorkspaceName, $event->newSourceContentStreamId, $eventEnvelope->version);
     }
 
-    private function whenWorkspaceWasPublished(WorkspaceWasPublished $event): void
+    private function whenWorkspaceWasRebased(WorkspaceWasRebased $event, EventEnvelope $eventEnvelope): void
     {
-        $this->updateWorkspaceContentStreamId($event->sourceWorkspaceName, $event->newSourceContentStreamId);
-    }
-
-    private function whenWorkspaceWasRebased(WorkspaceWasRebased $event): void
-    {
-        $this->updateWorkspaceContentStreamId($event->workspaceName, $event->newContentStreamId);
+        $this->updateWorkspaceContentStreamId($event->workspaceName, $event->newContentStreamId, $eventEnvelope->version);
     }
 
     private function whenWorkspaceWasRemoved(WorkspaceWasRemoved $event): void
@@ -718,6 +892,11 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
     }
 
     /** --------------------------------- */
+
+    public function getContentStreamLayers(EmbedsContentStreamId $event): ContentStreamLayers
+    {
+        return $this->contentStreamLayerFinder->getContentStreamLayers($event->getContentStreamId());
+    }
 
     /**
      * @return array<string>
@@ -737,6 +916,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
             $this->dbal->executeQuery('TRUNCATE table ' . $this->tableNames->dimensionSpacePoints());
             $this->dbal->executeQuery('TRUNCATE table ' . $this->tableNames->workspace());
             $this->dbal->executeQuery('TRUNCATE table ' . $this->tableNames->contentStream());
+            $this->dbal->executeQuery('TRUNCATE table ' . $this->tableNames->contentStreamLayer());
         } catch (DBALException $e) {
             throw new \RuntimeException(sprintf('Failed to truncate database tables for projection %s: %s', self::class, $e->getMessage()), 1716478318, $e);
         }
@@ -748,12 +928,12 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
      * @template T
      */
     private function updateNodeRecordWithCopyOnWrite(
-        ContentStreamId $contentStreamIdWhereWriteOccurs,
+        ContentStreamLayers $contentStreamLayersWhereWriteOccurs,
         NodeRelationAnchorPoint $anchorPoint,
         callable $operations
     ): mixed {
-        $contentStreamIds = $this->projectionContentGraph->getAllContentStreamIdsAnchorPointIsContainedIn($anchorPoint);
-        if (count($contentStreamIds) > 1) {
+        $contentStreamLayersWithMaterializedNode = $this->projectionContentGraph->getAllContentStreamLayersAnchorPointIsContainedIn($anchorPoint);
+        if (!$contentStreamLayersWithMaterializedNode->equalsSingle($contentStreamLayersWhereWriteOccurs->getWriteLayer())) {
             // Copy on Write needed!
             // Copy on Write is a purely "Content Stream" related concept;
             // thus we do not care about different DimensionSpacePoints here (but we copy all edges)
@@ -767,27 +947,50 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
 
             // 2) reconnect all edges belonging to this content stream to the new "copied node".
             // IMPORTANT: We need to reconnect BOTH the incoming and outgoing edges.
-            $updateHierarchyRelationStatement = <<<SQL
-                UPDATE {$this->tableNames->hierarchyRelation()} h
-                SET
-                    -- if our (copied) node is the child, we update h.childNodeAnchor
-                    h.childnodeanchor = IF(h.childnodeanchor = :originalNodeAnchor, :newNodeAnchor, h.childnodeanchor),
-
-                    -- if our (copied) node is the parent, we update h.parentNodeAnchor
-                    h.parentnodeanchor = IF(h.parentnodeanchor = :originalNodeAnchor, :newNodeAnchor, h.parentnodeanchor)
+            $contentStreamHierarchyRelationQuery = $this->subqueries->forHierarchyRelation($contentStreamLayersWhereWriteOccurs);
+            $copyHierarchyRelationStatement = <<<SQL
+                INSERT INTO {$this->tableNames->hierarchyRelation()} (
+                  id,
+                  parentnodeanchor,
+                  childnodeanchor,
+                  position,
+                  subtreetags,
+                  dimensionspacepointhash,
+                  contentstreamlayer
+                )
+                SELECT
+                  h.id,
+                  -- if our (copied) node is the parent, we update h.parentNodeAnchor
+                  IF(h.parentnodeanchor = :originalNodeAnchor, :newNodeAnchor, h.parentnodeanchor) as parentnodeanchor,
+                  -- if our (copied) node is the child, we update h.childNodeAnchor
+                  IF(h.childnodeanchor = :originalNodeAnchor, :newNodeAnchor, h.childnodeanchor) as childnodeanchor,
+                  h.position,
+                  h.subtreetags,
+                  h.dimensionspacepointhash,
+                  :targetContentStreamLayer as contentstreamlayer
+                FROM
+                  -- prefilter via OR - using IN() is slower as more rows are examined
+                  {$contentStreamHierarchyRelationQuery
+                    ->withPossibleWhereCondition(StaticWhereCondition::fromString('h', 'h.childnodeanchor = :originalNodeAnchor OR h.parentnodeanchor = :originalNodeAnchor'))
+                    ->toSql()} h
                 WHERE
                   :originalNodeAnchor IN (h.childnodeanchor, h.parentnodeanchor)
-                  AND h.contentstreamid = :contentStreamId
-            SQL;
+                ON DUPLICATE KEY UPDATE parentnodeanchor = VALUES(parentnodeanchor), childnodeanchor = VALUES(childnodeanchor)
+                SQL;
+
             try {
-                $this->dbal->executeStatement($updateHierarchyRelationStatement, [
+                $this->dbal->executeStatement($copyHierarchyRelationStatement, [
                     'newNodeAnchor' => $copiedNode->relationAnchorPoint->value,
                     'originalNodeAnchor' => $anchorPoint->value,
-                    'contentStreamId' => $contentStreamIdWhereWriteOccurs->value,
+                    'targetContentStreamLayer' => $contentStreamLayersWhereWriteOccurs->getWriteLayer()->value,
+                    ...$contentStreamHierarchyRelationQuery->getParameters()->toDbalValues(),
+                ], [
+                    ...$contentStreamHierarchyRelationQuery->getParameters()->toDbalTypes(),
                 ]);
             } catch (DBALException $e) {
                 throw new \RuntimeException(sprintf('Failed to update hierarchy relation: %s', $e->getMessage()), 1716486444, $e);
             }
+
             // reference relation rows need to be copied as well!
             $this->copyReferenceRelations(
                 $anchorPoint,
@@ -850,7 +1053,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
     }
 
     private function createNodeWithHierarchy(
-        ContentStreamId $contentStreamId,
+        ContentStreamLayers $contentStreamLayers,
         NodeAggregateId $nodeAggregateId,
         NodeTypeName $nodeTypeName,
         NodeAggregateId $parentNodeAggregateId,
@@ -888,7 +1091,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
 
             foreach ($missingParentRelations as $dimensionSpacePoint) {
                 $parentNode = $this->projectionContentGraph->findNodeInAggregate(
-                    $contentStreamId,
+                    $contentStreamLayers,
                     $parentNodeAggregateId,
                     $dimensionSpacePoint
                 );
@@ -896,7 +1099,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
                 $succeedingSiblingNodeAggregateId = $coverageSucceedingSiblings->getSucceedingSiblingIdForDimensionSpacePoint($dimensionSpacePoint);
                 $succeedingSibling = $succeedingSiblingNodeAggregateId
                     ? $this->projectionContentGraph->findNodeInAggregate(
-                        $contentStreamId,
+                        $contentStreamLayers,
                         $succeedingSiblingNodeAggregateId,
                         $dimensionSpacePoint
                     )
@@ -904,7 +1107,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
 
                 if ($parentNode) {
                     $this->connectHierarchy(
-                        $contentStreamId,
+                        $contentStreamLayers,
                         $parentNode->relationAnchorPoint,
                         $node->relationAnchorPoint,
                         new DimensionSpacePointSet([$dimensionSpacePoint]),
@@ -918,7 +1121,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
     }
 
     private function connectHierarchy(
-        ContentStreamId $contentStreamId,
+        ContentStreamLayers $contentStreamLayers,
         NodeRelationAnchorPoint $parentNodeAnchorPoint,
         NodeRelationAnchorPoint $childNodeAnchorPoint,
         DimensionSpacePointSet $dimensionSpacePointSet,
@@ -929,19 +1132,19 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
                 $parentNodeAnchorPoint,
                 null,
                 $succeedingSiblingNodeAnchorPoint,
-                $contentStreamId,
+                $contentStreamLayers,
                 $dimensionSpacePoint
             );
 
-            $parentSubtreeTags = $this->subtreeTagsForHierarchyRelation($contentStreamId, $parentNodeAnchorPoint, $dimensionSpacePoint);
+            $parentSubtreeTags = $this->subtreeTagsForHierarchyRelation($contentStreamLayers, $parentNodeAnchorPoint, $dimensionSpacePoint);
             $inheritedSubtreeTags = NodeTags::create(SubtreeTags::createEmpty(), $parentSubtreeTags->all());
 
             $hierarchyRelation = new HierarchyRelation(
+                HierarchyRelationId::createAutoIncremented(),
+                $contentStreamLayers->getWriteLayer(),
                 $parentNodeAnchorPoint,
                 $childNodeAnchorPoint,
-                $contentStreamId,
                 $dimensionSpacePoint,
-                $dimensionSpacePoint->hash,
                 $position,
                 $inheritedSubtreeTags,
             );
@@ -954,14 +1157,14 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
         ?NodeRelationAnchorPoint $parentAnchorPoint,
         ?NodeRelationAnchorPoint $childAnchorPoint,
         ?NodeRelationAnchorPoint $succeedingSiblingAnchorPoint,
-        ContentStreamId $contentStreamId,
+        ContentStreamLayers $contentStreamLayers,
         DimensionSpacePoint $dimensionSpacePoint
     ): int {
         $position = $this->projectionContentGraph->determineHierarchyRelationPosition(
             $parentAnchorPoint,
             $childAnchorPoint,
             $succeedingSiblingAnchorPoint,
-            $contentStreamId,
+            $contentStreamLayers,
             $dimensionSpacePoint
         );
 
@@ -970,7 +1173,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
                 $parentAnchorPoint,
                 $childAnchorPoint,
                 $succeedingSiblingAnchorPoint,
-                $contentStreamId,
+                $contentStreamLayers,
                 $dimensionSpacePoint
             );
         }
@@ -982,7 +1185,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
         ?NodeRelationAnchorPoint $parentAnchorPoint,
         ?NodeRelationAnchorPoint $childAnchorPoint,
         ?NodeRelationAnchorPoint $succeedingSiblingAnchorPoint,
-        ContentStreamId $contentStreamId,
+        ContentStreamLayers $contentStreamLayers,
         DimensionSpacePoint $dimensionSpacePoint
     ): int {
         if (!$childAnchorPoint && !$parentAnchorPoint) {
@@ -997,12 +1200,12 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
         $hierarchyRelations = $parentAnchorPoint
             ? $this->projectionContentGraph->getOutgoingHierarchyRelationsForNodeAndSubgraph(
                 $parentAnchorPoint,
-                $contentStreamId,
+                $contentStreamLayers,
                 $dimensionSpacePoint
             )
             : $this->projectionContentGraph->getIngoingHierarchyRelationsForNodeAndSubgraph(
                 $childAnchorPoint,
-                $contentStreamId,
+                $contentStreamLayers,
                 $dimensionSpacePoint
             );
 
@@ -1028,25 +1231,25 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
 
     private function copyHierarchyRelationToDimensionSpacePoint(
         HierarchyRelation $sourceHierarchyRelation,
-        ContentStreamId $contentStreamId,
+        ContentStreamLayers $contentStreamLayers,
         DimensionSpacePoint $dimensionSpacePoint,
         NodeRelationAnchorPoint $newParent,
         NodeRelationAnchorPoint $newChild,
         ?NodeRelationAnchorPoint $newSucceedingSibling = null,
     ): HierarchyRelation {
-        $parentSubtreeTags = $this->subtreeTagsForHierarchyRelation($contentStreamId, $newParent, $dimensionSpacePoint);
+        $parentSubtreeTags = $this->subtreeTagsForHierarchyRelation($contentStreamLayers, $newParent, $dimensionSpacePoint);
         $inheritedSubtreeTags = NodeTags::create($sourceHierarchyRelation->subtreeTags->withoutInherited()->all(), $parentSubtreeTags->withoutInherited()->all());
         $copy = new HierarchyRelation(
+            HierarchyRelationId::createAutoIncremented(),
+            $contentStreamLayers->getWriteLayer(),
             $newParent,
             $newChild,
-            $contentStreamId,
             $dimensionSpacePoint,
-            $dimensionSpacePoint->hash,
             $this->getRelationPosition(
                 $newParent,
                 $newChild,
                 $newSucceedingSibling,
-                $contentStreamId,
+                $contentStreamLayers,
                 $dimensionSpacePoint
             ),
             $inheritedSubtreeTags,

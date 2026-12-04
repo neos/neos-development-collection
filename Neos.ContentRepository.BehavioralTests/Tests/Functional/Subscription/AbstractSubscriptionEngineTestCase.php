@@ -69,7 +69,7 @@ abstract class AbstractSubscriptionEngineTestCase extends TestCase // we don't u
 
     public function setUp(): void
     {
-        if ($this->getObject(Connection::class)->getDatabasePlatform() instanceof PostgreSQLPlatform) {
+        if (getenv('SKIP_CR_POSTGRESQL_TESTS')) {
             $this->markTestSkipped('TODO: The content graph is not available in postgres currently: https://github.com/neos/neos-development-collection/issues/3855');
         }
 
@@ -80,7 +80,7 @@ abstract class AbstractSubscriptionEngineTestCase extends TestCase // we don't u
         );
 
         $this->fakeProjection = $this->getMockBuilder(ProjectionInterface::class)->disableAutoReturnValueGeneration()->getMock();
-        $this->fakeProjection->method('getState')->willReturn(new class implements ProjectionStateInterface {});
+        $this->fakeProjection->method('getState')->willReturn(new class () implements ProjectionStateInterface {});
 
         FakeProjectionFactory::setProjection(
             'default',
@@ -131,15 +131,14 @@ abstract class AbstractSubscriptionEngineTestCase extends TestCase // we don't u
             $contentRepositoryId
         );
 
-        $subscriptionEngineAndEventStoreAccessor = new class implements ContentRepositoryServiceFactoryInterface {
+        $subscriptionEngineAndEventStoreAccessor = new class () implements ContentRepositoryServiceFactoryInterface {
             public EventStoreInterface|null $eventStore;
             public SubscriptionEngine|null $subscriptionEngine;
             public function build(ContentRepositoryServiceFactoryDependencies $serviceFactoryDependencies): ContentRepositoryServiceInterface
             {
                 $this->eventStore = $serviceFactoryDependencies->eventStore;
                 $this->subscriptionEngine = $serviceFactoryDependencies->subscriptionEngine;
-                return new class implements ContentRepositoryServiceInterface
-                {
+                return new class () implements ContentRepositoryServiceInterface {
                 };
             }
         };
@@ -150,6 +149,10 @@ abstract class AbstractSubscriptionEngineTestCase extends TestCase // we don't u
 
     final protected function resetDatabase(Connection $connection, ContentRepositoryId $contentRepositoryId, bool $keepSchema): void
     {
+        // TODO use php api to reset when $keepSchema=true, but the subscriptions are not deleted from the database and just set to 0 and BOOTING
+        // $this->eventStore->reset();
+        // $this->subscriptionEngine->reset();
+
         $preDeleteStatement = match (true) {
             $connection->getDatabasePlatform() instanceof AbstractMySQLPlatform => 'SET FOREIGN_KEY_CHECKS = 0;',
             default => '',
@@ -159,10 +162,17 @@ abstract class AbstractSubscriptionEngineTestCase extends TestCase // we don't u
             $connection->prepare($preDeleteStatement)->executeStatement();
         }
 
-        $truncateOrDropStatement = match (true) {
-            $connection->getDatabasePlatform() instanceof PostgreSQLPlatform => '%s TABLE `%s` CASCADE',
-            default => '%s TABLE `%s`',
-        };
+        if ($connection->getDatabasePlatform() instanceof PostgreSQLPlatform) {
+            if ($keepSchema) {
+                $cascade = ' RESTART IDENTITY CASCADE';
+            } else {
+                $cascade = ' CASCADE';
+            }
+        } else {
+            $cascade = '';
+        }
+
+        $action = $keepSchema ? 'TRUNCATE' : 'DROP';
 
         foreach ($connection->createSchemaManager()->listTableNames() as $tableName) {
             if (!str_starts_with($tableName, sprintf('cr_%s_', $contentRepositoryId->value))) {
@@ -170,7 +180,7 @@ abstract class AbstractSubscriptionEngineTestCase extends TestCase // we don't u
                 continue;
             }
             // truncate is faster
-            $sql = sprintf($truncateOrDropStatement, $keepSchema ? 'TRUNCATE' : 'DROP', $tableName);
+            $sql = $action . ' TABLE ' . $connection->quoteIdentifier($tableName) . $cascade;
             $connection->prepare($sql)->executeStatement();
         }
 

@@ -14,7 +14,6 @@ declare(strict_types=1);
 
 namespace Neos\ContentRepository\TestSuite\Behavior\Features\Bootstrap;
 
-use Behat\Behat\Hook\Scope\BeforeScenarioScope;
 use Behat\Gherkin\Node\PyStringNode;
 use Behat\Gherkin\Node\TableNode;
 use Neos\ContentRepository\Core\Factory\ContentRepositoryServiceFactoryDependencies;
@@ -26,14 +25,12 @@ use Neos\ContentRepository\Core\Projection\ContentGraph\ContentGraphReadModelInt
 use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\FindSubtreeFilter;
 use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\NodeType\NodeTypeCriteria;
 use Neos\ContentRepository\Core\Projection\ContentGraph\Subtree;
-use Neos\ContentRepository\Core\Projection\ContentGraph\VisibilityConstraints;
 use Neos\ContentRepository\Core\Service\ContentRepositoryMaintainerFactory;
 use Neos\ContentRepository\Core\Service\ContentStreamPrunerFactory;
 use Neos\ContentRepository\Core\SharedModel\Node\NodeAggregateId;
 use Neos\ContentRepository\Core\SharedModel\Workspace\ContentStreamId;
 use Neos\ContentRepository\Core\SharedModel\Workspace\WorkspaceName;
 use Neos\ContentRepository\Core\Subscription\SubscriptionId;
-use Neos\ContentRepository\TestSuite\Behavior\Features\Bootstrap\Features\ContentStreamClosing;
 use Neos\ContentRepository\TestSuite\Behavior\Features\Bootstrap\Features\NodeCreation;
 use Neos\ContentRepository\TestSuite\Behavior\Features\Bootstrap\Features\NodeModification;
 use Neos\ContentRepository\TestSuite\Behavior\Features\Bootstrap\Features\NodeMove;
@@ -56,9 +53,8 @@ trait CRTestSuiteTrait
     use NodeTraversalTrait;
     use ProjectedNodeAggregateTrait;
     use ProjectedNodeTrait;
+    use GraphStateTrait;
     use GenericCommandExecutionAndEventPublication;
-
-    use ContentStreamClosing;
 
     use NodeCreation;
     use SubtreeTagging;
@@ -70,17 +66,27 @@ trait CRTestSuiteTrait
 
     use WorkspaceCreation;
 
+    use ProjectionIntegrityViolationDetectionTrait;
+
+    /**
+     * Hack PHPUnit assertion support, see https://github.com/Behat/Behat/issues/1618
+     * @BeforeSuite
+     */
+    public static function initPhpunit(): void
+    {
+        (new \PHPUnit\TextUI\Configuration\Builder())->build([]);
+    }
+
     /**
      * @BeforeScenario
      * @throws \Exception
      */
-    public function beforeEventSourcedScenarioDispatcher(BeforeScenarioScope $scope): void
+    public function beforeEventSourcedScenarioDispatcher(): void
     {
         if (isset($this->contentRepositories)) {
             $this->contentRepositories = [];
         }
         $this->currentContentRepository = null;
-        $this->currentVisibilityConstraints = VisibilityConstraints::default();
         $this->currentDimensionSpacePoint = null;
         $this->currentRootNodeAggregateId = null;
         $this->currentWorkspaceName = null;
@@ -145,7 +151,17 @@ trait CRTestSuiteTrait
                 'publishable changes' => $workspace->hasPublishableChanges()
             ]);
         }
-        Assert::assertSame($payloadTable->getHash(), $actualComparableHash);
+
+        $expectedWorkspaces = $payloadTable->getHash();
+
+        // assertEqualsCanonicalizing removes keys by using sort recursively that's why we sort manually
+        // sort by unique index to make rows easier comparable when diffing
+        // TODO should core findWorkspaces() return workspaces in defined order? -> Possibly by insert order?
+        $sortRows = fn ($rowA, $rowB) => strcmp($rowA['name'], $rowB['name']);
+        usort($actualComparableHash, $sortRows);
+        usort($expectedWorkspaces, $sortRows);
+
+        Assert::assertSame($expectedWorkspaces, $actualComparableHash);
     }
 
     /**
@@ -268,7 +284,7 @@ trait CRTestSuiteTrait
 
     final protected function getContentGraphReadModel(): ContentGraphReadModelInterface
     {
-        return $this->getContentRepositoryService(new class implements ContentRepositoryServiceFactoryInterface {
+        return $this->getContentRepositoryService(new class () implements ContentRepositoryServiceFactoryInterface {
             public function build(ContentRepositoryServiceFactoryDependencies $serviceFactoryDependencies): ContentRepositoryServiceInterface
             {
                 $contentGraphReadModel = $serviceFactoryDependencies->contentGraphReadModel;
@@ -296,7 +312,7 @@ trait CRTestSuiteTrait
     {
         return PropertyValuesToWrite::fromArray(
             array_map(
-                static fn (mixed $value) => is_array($value) && isset($value['__type']) ? new $value['__type']($value['value']) : $value,
+                static fn (mixed $value) => is_array($value) && isset($value['__type']) ? (is_array($value['value']) ? $value['__type']::fromArray($value['value']) : new $value['__type']($value['value'])) : $value,
                 $properties
             )
         );

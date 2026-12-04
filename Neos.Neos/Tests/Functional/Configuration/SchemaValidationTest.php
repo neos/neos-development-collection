@@ -1,4 +1,5 @@
 <?php
+
 namespace Neos\Neos\Tests\Functional\Configuration;
 
 /*
@@ -11,7 +12,6 @@ namespace Neos\Neos\Tests\Functional\Configuration;
  * source code.
  */
 
-use Neos\Flow\Annotations as Flow;
 use Neos\Flow\Tests\Functional\Configuration\SchemaValidationTest as FlowSchemaValidationTest;
 
 /**
@@ -23,5 +23,5 @@ class SchemaValidationTest extends FlowSchemaValidationTest
     /**
      * @var array<string>
      */
-    protected $schemaPackageKeys = ['Neos.ContentRepository', 'Neos.Neos'];
+    protected static array $schemaPackageKeys = ['Neos.ContentRepository', 'Neos.Neos'];
 }

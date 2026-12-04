@@ -174,7 +174,7 @@ class NodeHelper implements ProtectedContextAwareInterface
                 throw new Exception(sprintf(
                     'No content collection of type %s could be found in the current node (%s) or at the path "%s".'
                     . ' You might want to adjust your node type configuration and create the missing child node'
-                    . ' through the "flow structureadjustments:fix --node-type %s" command.',
+                    . ' through the "./flow structureadjustments:fix --node-type %s" command.',
                     $contentCollectionType,
                     $nodePathOfNode->value,
                     $nodePath->serializeToString(),
@@ -195,6 +195,22 @@ class NodeHelper implements ProtectedContextAwareInterface
     public function labelForNode(Node $node): NodeLabelToken
     {
         return new NodeLabelToken($node);
+    }
+
+    /**
+     * Compares nodes for equality
+     *
+     * @param Node|null $nodeA
+     * @param Node|null $nodeB
+     * @return bool
+     */
+    public function equals(?Node $nodeA, ?Node $nodeB): bool
+    {
+        if ($nodeB === null || $nodeA === null) {
+            return $nodeA === null && $nodeB === null;
+        }
+
+        return $nodeA->equals($nodeB);
     }
 
     /**

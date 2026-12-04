@@ -1,4 +1,3 @@
-@contentrepository
 Feature: Run integrity violation detection regarding hierarchy relations and nodes
 
   As a user of the CR I want to know whether there are nodes or hierarchy relations with invalid hashes or parents / children
@@ -22,17 +21,14 @@ Feature: Run integrity violation detection regarding hierarchy relations and nod
       | Key             | Value                         |
       | nodeAggregateId | "lady-eleonode-rootford"      |
       | nodeTypeName    | "Neos.ContentRepository:Root" |
-    And the event NodeAggregateWithNodeWasCreated was published with payload:
+    And the command CreateNodeAggregateWithNode is executed with payload:
       | Key                         | Value                                                    |
       | workspaceName               | "live"                                                   |
-      | contentStreamId             | "cs-identifier"                                          |
       | nodeAggregateId             | "nody-mc-nodeface"                                       |
       | nodeTypeName                | "Neos.ContentRepository.Testing:Document"                |
       | originDimensionSpacePoint   | {"language":"de"}                                        |
-      | coveredDimensionSpacePoints | [{"language":"de"},{"language":"gsw"},{"language":"fr"}] |
       | parentNodeAggregateId       | "lady-eleonode-rootford"                                 |
       | nodeName                    | "child-document"                                         |
-      | nodeAggregateClassification | "regular"                                                |
 
   Scenario: Detach a hierarchy relation from its parent
     When I add the following hierarchy relation:
@@ -56,6 +52,26 @@ Feature: Run integrity violation detection regarding hierarchy relations and nod
     And I run integrity violation detection
     Then I expect the integrity violation detection result to contain exactly 1 error
     And I expect integrity violation detection result error number 1 to have code 1597909228
+
+  Scenario: Remove hierarchy relations for node
+    When I remove the following hierarchy relation:
+      | Key                   | Value                    |
+      | contentStreamId       | "cs-identifier"          |
+      | dimensionSpacePoint   | {"language":"de"}        |
+      | parentNodeAggregateId | "lady-eleonode-rootford" |
+      | childNodeAggregateId  | "nody-mc-nodeface"       |
+    And I remove the following hierarchy relation:
+      | Key                   | Value                    |
+      | contentStreamId       | "cs-identifier"          |
+      | dimensionSpacePoint   | {"language":"gsw"}       |
+      | parentNodeAggregateId | "lady-eleonode-rootford" |
+      | childNodeAggregateId  | "nody-mc-nodeface"       |
+    And I run integrity violation detection
+    Then I expect the integrity violation detection result to contain exactly 1 error
+    And I expect integrity violation detection result error number 1 to have code 1597909228 and message:
+    """
+    Node nody-mc-nodeface (relationanchorpoint 2) found but no hierarchy references that node.
+    """
 
   # Scenario: Change a node's origin dimension space point hash
   # This is rendundant since a node with invalid origin DSP hash will not cover its origin (see AllNodesCoverTheirOrigin)

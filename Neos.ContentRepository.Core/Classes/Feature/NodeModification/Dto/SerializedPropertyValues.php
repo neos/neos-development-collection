@@ -19,6 +19,7 @@ use Neos\ContentRepository\Core\Infrastructure\Property\PropertyType;
 use Neos\ContentRepository\Core\NodeType\NodeType;
 use Neos\ContentRepository\Core\SharedModel\Node\PropertyName;
 use Neos\ContentRepository\Core\SharedModel\Node\PropertyNames;
+use Psr\Clock\ClockInterface;
 
 /**
  * "Raw" property values as saved in the event log // in projections.
@@ -68,7 +69,7 @@ final readonly class SerializedPropertyValues implements \IteratorAggregate, \Co
     }
 
     /** @internal */
-    public static function defaultFromNodeType(NodeType $nodeType, PropertyConverter $propertyConverter): self
+    public static function defaultFromNodeType(NodeType $nodeType, PropertyConverter $propertyConverter, ClockInterface $clock): self
     {
         $values = [];
         foreach ($nodeType->getDefaultValuesForProperties() as $propertyName => $defaultValue) {
@@ -77,20 +78,28 @@ final readonly class SerializedPropertyValues implements \IteratorAggregate, \Co
                 PropertyName::fromString($propertyName),
                 $nodeType->name
             );
-            $deserializedDefaultValue = $propertyConverter->deserializePropertyValue(
-                SerializedPropertyValue::create($defaultValue, $propertyType->getSerializationType())
-            );
+
             // The $defaultValue and $properlySerializedDefaultValue will likely equal, but in some cases diverge.
             // For example relative date time default values like "now" will herby be serialized to the current date.
             // Also, custom value objects might serialize slightly different, but more "correct"
             // (by for example adding default values for undeclared properties)
             // Additionally due the double conversion, we guarantee that a valid property converted exists at this time.
+            if ($propertyType->isDate()) {
+                if (!is_string($defaultValue)) {
+                    throw new \RuntimeException(sprintf('Expected string as defaultValue for DateTime property of "%s" got: %s', $propertyName, get_debug_type($defaultValue)), 1783085240);
+                }
+                try {
+                    $deserializedDefaultValue = $clock->now()->modify($defaultValue);
+                } catch (\DateMalformedStringException $dateMalformedStringException) {
+                    throw new \RuntimeException(sprintf('Invalid DateTime defaultValue "%s" for property "%s": %s', $defaultValue, $propertyName, $dateMalformedStringException->getMessage()), 1783085627, $dateMalformedStringException);
+                }
+            } else {
+                $deserializedDefaultValue = $propertyConverter->deserializePropertyValue(
+                    SerializedPropertyValue::create($defaultValue, $propertyType->getSerializationType())
+                );
+            }
             $properlySerializedDefaultValue = $propertyConverter->serializePropertyValue(
-                PropertyType::fromNodeTypeDeclaration(
-                    $nodeType->getPropertyType($propertyName),
-                    PropertyName::fromString($propertyName),
-                    $nodeType->name
-                ),
+                $propertyType,
                 $deserializedDefaultValue
             );
             $values[$propertyName] = $properlySerializedDefaultValue;
@@ -101,7 +110,15 @@ final readonly class SerializedPropertyValues implements \IteratorAggregate, \Co
 
     public static function fromJsonString(string $jsonString): self
     {
-        return self::fromArray(\json_decode($jsonString, true));
+        try {
+            return self::fromArray(json_decode($jsonString, true, 512, JSON_THROW_ON_ERROR));
+        } catch (\JsonException $e) {
+            throw new \RuntimeException(
+                sprintf('Failed to JSON-decode "%s": %s', $jsonString, $e->getMessage()),
+                1782715586,
+                $e
+            );
+        }
     }
 
     public function merge(self $other): self
@@ -131,7 +148,7 @@ final readonly class SerializedPropertyValues implements \IteratorAggregate, \Co
         }
 
         return array_map(
-            fn(array $propertyValues): self => self::fromArray($propertyValues),
+            fn (array $propertyValues): self => self::fromArray($propertyValues),
             $propertyValuesByScope
         );
     }
@@ -144,6 +161,11 @@ final readonly class SerializedPropertyValues implements \IteratorAggregate, \Co
     public function getProperty(string $propertyName): ?SerializedPropertyValue
     {
         return $this->values[$propertyName] ?? null;
+    }
+
+    public function getPropertyNames(): PropertyNames
+    {
+        return PropertyNames::fromArray(array_keys($this->values));
     }
 
     public function getIterator(): \Traversable

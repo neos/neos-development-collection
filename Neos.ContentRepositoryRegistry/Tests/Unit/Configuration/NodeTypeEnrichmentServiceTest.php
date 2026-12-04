@@ -1,5 +1,7 @@
 <?php
+
 declare(strict_types=1);
+
 namespace Neos\ContentRepositoryRegistry\Tests\Unit\Configuration;
 
 /*
@@ -13,10 +15,8 @@ namespace Neos\ContentRepositoryRegistry\Tests\Unit\Configuration;
  */
 
 use Neos\ContentRepositoryRegistry\Configuration\NodeTypeEnrichmentService;
-use Neos\Flow\Core\ApplicationContext;
-use Neos\Flow\Package\FlowPackageInterface;
 use Neos\Flow\Tests\UnitTestCase;
-use Neos\Utility\Files;
+use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Yaml\Yaml;
 
 class NodeTypeEnrichmentServiceTest extends UnitTestCase
@@ -29,9 +29,7 @@ class NodeTypeEnrichmentServiceTest extends UnitTestCase
     }
 
 
-    /**
-     * @test
-     */
+    #[Test]
     public function EnrichNodeTypeLabelsConfig(): void
     {
         $nodeConfiguration = YAML::parse(<<<'YAML'
@@ -51,6 +49,10 @@ class NodeTypeEnrichmentServiceTest extends UnitTestCase
                   type: text
                   ui:
                     label: i18n
+          childNodes:
+            someChildNode:
+              type: Neos.Neos:ContentCollection
+              label: i18n
         YAML);
 
         $expectedResult = YAML::parse(<<<'YAML'
@@ -70,6 +72,10 @@ class NodeTypeEnrichmentServiceTest extends UnitTestCase
                   type: text
                   ui:
                     label: Neos.Enrichment:NodeTypes.Translation:docReference.properties.referenceProperty
+          childNodes:
+            someChildNode:
+              type: Neos.Neos:ContentCollection
+              label: Neos.Enrichment:NodeTypes.Translation:childNodes.someChildNode
         YAML);
 
         $actualResult = $this->nodeTypeEnrichmentService->enrichNodeTypeLabelsConfiguration($nodeConfiguration);

@@ -11,8 +11,6 @@ prototype(Neos.Workspace.Ui:Component.Modal.Edit) < prototype(Neos.Fusion:Compon
   workspaceHasChanges = false
   /// array<workspaceName: string, workspaceTitle: string>
   baseWorkspaceOptions = ${[]}
-  /// boolean
-  isShared = false
 
   @private {
     i18n = ${I18n.id('').source('Main').package('Neos.Workspace.Ui')}
@@ -35,22 +33,14 @@ prototype(Neos.Workspace.Ui:Component.Modal.Edit) < prototype(Neos.Fusion:Compon
   renderer = afx`
     <div popover id={private.popoverId}>
       <header>
-        <button
-          type="button"
-          class="neos-close neos-button"
-          popovertarget={private.popoverId}
-          popovertargetaction="close"
-        >
-          <Neos.Workspace.Ui:Component.Icon icon="times"/>
-        </button>
+        <Neos.Workspace.Ui:Component.Popover.CloseButton id={private.popoverId}/>
         <div class="neos-header">
-          {private.i18n.id('workspaces.editWorkspace').arguments([props.workspaceTitle])}
+          {private.i18n.id('workspaces.editWorkspace').arguments([String.htmlSpecialChars(props.workspaceTitle)])}
         </div>
       </header>
       <Neos.Fusion.Form:Form
         form.target.action="update"
         form.target.format="htmx"
-        form.data.visibility={props.isShared ? 'shared' : 'private'}
         attributes.class="neos-inline"
         attributes.hx-post={form.getTarget()}
         attributes.hx-disabled-elt="find button"
@@ -104,7 +94,7 @@ prototype(Neos.Workspace.Ui:Component.Modal.Edit) < prototype(Neos.Fusion:Compon
                     option.value={workspaceName}
                     attributes.selected={workspaceName == props.baseWorkspaceName}
                   >
-                    {workspaceTitle}
+                    {String.htmlSpecialChars(workspaceTitle)}
                   </Neos.Fusion.Form:Select.Option>
                 </Neos.Fusion:Loop>
               </Neos.Fusion.Form:Select>
@@ -113,26 +103,6 @@ prototype(Neos.Workspace.Ui:Component.Modal.Edit) < prototype(Neos.Fusion:Compon
                 <Neos.Workspace.Ui:Component.Icon icon="exclamation-triangle" style={{ color: 'var(--warningText)' }}/>
                 {' '}
                 {private.i18n.id('workspaces.cantChangeBaseWorkspaceBecauseWorkspaceContainsChanges')}
-              </p>
-            </Neos.Fusion.Form:Neos.BackendModule.FieldContainer>
-
-            <Neos.Fusion.Form:Neos.BackendModule.FieldContainer
-              label="workspaces.workspace.visibility"
-              class="neos-control-group"
-              field.name="visibility"
-            >
-              <Neos.Fusion.Form:Radio field.value="shared">
-                {private.i18n.id('workspaces.workspace.visibility.shared')}
-              </Neos.Fusion.Form:Radio>
-              <p>
-                {private.i18n.id('workspaces.workspace.visibility.shared.help')}
-              </p>
-              <br/>
-              <Neos.Fusion.Form:Radio field.value="private">
-                {private.i18n.id('workspaces.workspace.visibility.private')}
-              </Neos.Fusion.Form:Radio>
-              <p>
-                {private.i18n.id('workspaces.workspace.visibility.private.help')}
               </p>
             </Neos.Fusion.Form:Neos.BackendModule.FieldContainer>
           </fieldset>
@@ -147,7 +117,7 @@ prototype(Neos.Workspace.Ui:Component.Modal.Edit) < prototype(Neos.Fusion:Compon
             {private.i18n.id('cancel')}
           </button>
           <Neos.Fusion.Form:Button attributes.class="neos-button neos-button-primary">
-            {private.i18n.id('applyChanges')}
+            {private.i18n.id('applyChanges').translate()}
           </Neos.Fusion.Form:Button>
         </footer>
       </Neos.Fusion.Form:Form>

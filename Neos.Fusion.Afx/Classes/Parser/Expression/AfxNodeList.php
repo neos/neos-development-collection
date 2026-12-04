@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Neos\Fusion\Afx\Parser\Expression;
@@ -69,7 +70,9 @@ class AfxNodeList
 
                 $contents[] = [
                     'type' => 'expression',
-                    'payload' => Expression::parse($lexer)
+                    'from' => $lexer->getCharacterPosition() + 1,
+                    'payload' => Expression::parse($lexer),
+                    'to' => $lexer->getCharacterPosition() - ($lexer->isEnd() ? 1 : 2),
                 ];
                 $currentText = '';
                 continue;

@@ -1,4 +1,5 @@
 <?php
+
 namespace Neos\Fusion\Tests\Functional\FusionObjects;
 
 /*
@@ -10,16 +11,17 @@ namespace Neos\Fusion\Tests\Functional\FusionObjects;
  * information, please view the LICENSE file which was distributed with this
  * source code.
  */
-
-use Neos\Flow\Cache\CacheManager;
 use Neos\Cache\Frontend\FrontendInterface;
+use Neos\Flow\Cache\CacheManager;
 use Neos\Fusion\Core\Cache\ContentCache;
 use Neos\Fusion\Tests\Functional\FusionObjects\Fixtures\Model\TestModel;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Test case for the Fusion ContentCache
  */
-class ContentCacheTest extends AbstractFusionObjectTest
+class ContentCacheTest extends AbstractFusionObjectTestCase
 {
     /**
      * @var ContentCache
@@ -41,9 +43,7 @@ class ContentCacheTest extends AbstractFusionObjectTest
         $this->inject($this->contentCache, 'cache', $cacheFrontend);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function renderCachedSegmentTwiceYieldsSameResult()
     {
         $object = new TestModel(42, 'Object value 1');
@@ -65,9 +65,7 @@ class ContentCacheTest extends AbstractFusionObjectTest
         self::assertSame($firstRenderResult, $secondRenderResult);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function nestedCacheSegmentsAreFetchedFromCache()
     {
         $object = new TestModel(42, 'Object value 1');
@@ -91,9 +89,7 @@ class ContentCacheTest extends AbstractFusionObjectTest
         self::assertSame('Outer segment|site=site2|Inner segment|object=Object value 1|End inner|End outer', $secondRenderResult);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function uncachedSegmentOnTopLevelIsProcessedWithoutChanges()
     {
         $object = new TestModel(42, 'Object value 1');
@@ -111,9 +107,7 @@ class ContentCacheTest extends AbstractFusionObjectTest
         self::assertSame('Uncached segment|counter=2|End uncached', $secondRenderResult);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function uncachedSegmentWithWrongContextConfigurationWillTriggerErrorOnFirstHit()
     {
         $object = new TestModel(42, 'Object value 1');
@@ -133,9 +127,7 @@ class ContentCacheTest extends AbstractFusionObjectTest
         self::assertSame('Uncached segment|counter=|End uncached', $secondRenderResult);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function uncachedSegmentInCachedSegmentIsEvaluatedFromSerializedContext()
     {
         $object = new TestModel(42, 'Object value 1');
@@ -156,9 +148,7 @@ class ContentCacheTest extends AbstractFusionObjectTest
         self::assertSame('Outer segment|object=Object value 1|Uncached segment|counter=2|End uncached|End outer', $secondRenderResult);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function uncachedSegmentInUpdatedCachedSegmentIsEvaluatedFromContextValue()
     {
         $object = new TestModel(42, 'Object value 1');
@@ -183,9 +173,7 @@ class ContentCacheTest extends AbstractFusionObjectTest
         self::assertSame('Outer segment|object=New object value|Uncached segment|counter=2|End uncached|End outer', $secondRenderResult);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function flushByTagFlushesCacheEntriesWithSpecificEntryTagsAndRerenderCreatesOuterSegment()
     {
         $object = new TestModel(42, 'Object value 1');
@@ -213,9 +201,7 @@ class ContentCacheTest extends AbstractFusionObjectTest
         self::assertSame('Outer segment|counter=2|Inner segment 1|object=Object value 2|End innerInner segment 2|object=Object value 1|End inner|End outer', $secondRenderResult);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function entryTagsUseSanitizedTagValue()
     {
         $object = new TestModel(42, 'Object value 1');
@@ -247,9 +233,7 @@ class ContentCacheTest extends AbstractFusionObjectTest
         self::assertSame('Outer segment|counter=3|Inner segment 1|object=Object value 2|End innerInner segment 2|object=Object value 2|End inner|End outer', $secondRenderResult);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function processorsAreAppliedBeforeCachingASegment()
     {
         $object = new TestModel(42, 'Object value 1');
@@ -267,9 +251,7 @@ class ContentCacheTest extends AbstractFusionObjectTest
         self::assertSame($firstRenderResult, $secondRenderResult);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function processorsAreAppliedAfterUncachedSegments()
     {
         $object = new TestModel(42, 'Object value 1');
@@ -287,9 +269,7 @@ class ContentCacheTest extends AbstractFusionObjectTest
         self::assertSame('Cached segment|Processor start|counter=2|Uncached segment|object=Object value 1|End cached|Processor end|End segment', $secondRenderResult);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function conditionsAreAppliedAfterGettingCachedSegment()
     {
         $object = new TestModel(42, 'Object value 1');
@@ -315,9 +295,7 @@ class ContentCacheTest extends AbstractFusionObjectTest
         self::assertSame('', $updatedRenderResult);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function conditionsAreAppliedForUncachedSegment()
     {
         $object = new TestModel(42, 'Object value 1');
@@ -347,9 +325,7 @@ class ContentCacheTest extends AbstractFusionObjectTest
         self::assertSame('Cached segment||End segment', $updatedRenderResult);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function handlingInnerRenderingExceptionsDisablesTheContentCache()
     {
         $object = new TestModel(42, 'Object value 1');
@@ -367,9 +343,7 @@ class ContentCacheTest extends AbstractFusionObjectTest
         self::assertStringStartsWith('Cached segment|counter=2|Exception', $secondRenderResult);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function exceptionInAlreadyCachedSegmentShouldNotLeaveSegmentMarkersInOutput()
     {
         $object = new TestModel(42, 'Object value 1');
@@ -391,28 +365,26 @@ class ContentCacheTest extends AbstractFusionObjectTest
         self::assertStringStartsWith('Cached segment|counter=1|Exception', $secondRenderResult);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function maximumLifetimeForCachedSegmentWillBeMinimumOfNestedEmbedSegmentsAndSelf()
     {
         $view = $this->buildView();
         $view->setOption('enableContentCache', true);
         $view->setFusionPath('contentCache/maximumLifetimeInNestedEmbedAndCachedSegments');
 
-        $mockCache = $this->createMock(\Neos\Cache\Frontend\FrontendInterface::class);
+        $mockCache = $this->createMock(FrontendInterface::class);
         $this->inject($this->contentCache, 'cache', $mockCache);
 
-        $mockCache->expects(self::any())->method('get')->will(self::returnValue(false));
-        $mockCache->expects(self::any())->method('has')->will(self::returnValue(false));
+        $mockCache->expects(self::any())->method('get')->willReturn(false);
+        $mockCache->expects(self::any())->method('has')->willReturn(false);
 
         $entriesWritten = [];
 
-        $mockCache->expects(self::atLeastOnce())->method('set')->will(self::returnCallback(function ($entryIdentifier, $data, $tags, $lifetime) use (&$entriesWritten) {
+        $mockCache->expects(self::atLeastOnce())->method('set')->willReturnCallback(function ($entryIdentifier, $data, $tags, $lifetime) use (&$entriesWritten) {
             $entriesWritten[$entryIdentifier] = [
                 'lifetime' => $lifetime
             ];
-        }));
+        });
 
         $firstRenderResult = $view->render();
         self::assertEquals('Foo|Bar|Baz|Qux', $firstRenderResult);
@@ -438,20 +410,18 @@ class ContentCacheTest extends AbstractFusionObjectTest
         ], $entriesWritten);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function cacheUsesGlobalCacheIdentifiersAsDefaultPrototypeForEntryIdentifier()
     {
         $entriesWritten = [];
-        $mockCache = $this->createMock(\Neos\Cache\Frontend\FrontendInterface::class);
-        $mockCache->expects(self::any())->method('get')->will(self::returnValue(false));
-        $mockCache->expects(self::any())->method('has')->will(self::returnValue(false));
-        $mockCache->expects(self::atLeastOnce())->method('set')->will(self::returnCallback(function ($entryIdentifier, $data, $tags, $lifetime) use (&$entriesWritten) {
+        $mockCache = $this->createMock(FrontendInterface::class);
+        $mockCache->expects(self::any())->method('get')->willReturn(false);
+        $mockCache->expects(self::any())->method('has')->willReturn(false);
+        $mockCache->expects(self::atLeastOnce())->method('set')->willReturnCallback(function ($entryIdentifier, $data, $tags, $lifetime) use (&$entriesWritten) {
             $entriesWritten[$entryIdentifier] = [
                 'tags' => $tags
             ];
-        }));
+        });
         $this->inject($this->contentCache, 'cache', $mockCache);
 
         $object = new TestModel(42, 'Object value 1');
@@ -482,20 +452,18 @@ class ContentCacheTest extends AbstractFusionObjectTest
         ], $entriesWritten);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function globalIdentifiersAreUsedWithBlankEntryIdentifiers()
     {
         $entriesWritten = [];
-        $mockCache = $this->createMock(\Neos\Cache\Frontend\FrontendInterface::class);
-        $mockCache->expects(self::any())->method('get')->will(self::returnValue(false));
-        $mockCache->expects(self::any())->method('has')->will(self::returnValue(false));
-        $mockCache->expects(self::atLeastOnce())->method('set')->will(self::returnCallback(function ($entryIdentifier, $data, $tags, $lifetime) use (&$entriesWritten) {
+        $mockCache = $this->createMock(FrontendInterface::class);
+        $mockCache->expects(self::any())->method('get')->willReturn(false);
+        $mockCache->expects(self::any())->method('has')->willReturn(false);
+        $mockCache->expects(self::atLeastOnce())->method('set')->willReturnCallback(function ($entryIdentifier, $data, $tags, $lifetime) use (&$entriesWritten) {
             $entriesWritten[$entryIdentifier] = [
                 'tags' => $tags
             ];
-        }));
+        });
         $this->inject($this->contentCache, 'cache', $mockCache);
 
         $view = $this->buildView();
@@ -520,35 +488,33 @@ class ContentCacheTest extends AbstractFusionObjectTest
         ], $entriesWritten);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function cacheIdentifierPrototypeCanBeOverwritten()
     {
         $entriesWritten = [];
         $mockCache = $this->createMock(FrontendInterface::class);
-        $mockCache->expects(self::any())->method('get')->will(self::returnCallback(function ($entryIdentifier) use ($entriesWritten) {
+        $mockCache->expects(self::any())->method('get')->willReturnCallback(function ($entryIdentifier) use ($entriesWritten) {
             if (isset($entriesWritten[$entryIdentifier])) {
                 return $entriesWritten[$entryIdentifier]['data'];
             } else {
                 return false;
             }
-        }));
-        $mockCache->expects(self::any())->method('has')->will(self::returnCallback(function ($entryIdentifier) use ($entriesWritten) {
+        });
+        $mockCache->expects(self::any())->method('has')->willReturnCallback(function ($entryIdentifier) use ($entriesWritten) {
             if (isset($entriesWritten[$entryIdentifier])) {
                 return true;
             } else {
                 return false;
             }
-        }));
-        $mockCache->expects(self::atLeastOnce())->method('set')->will(self::returnCallback(function ($entryIdentifier, $data, $tags, $lifetime) use (&$entriesWritten) {
+        });
+        $mockCache->expects(self::atLeastOnce())->method('set')->willReturnCallback(function ($entryIdentifier, $data, $tags, $lifetime) use (&$entriesWritten) {
             if (!isset($entriesWritten[$entryIdentifier])) {
                 $entriesWritten[$entryIdentifier] = [
                     'tags' => $tags,
                     'data' => $data
                 ];
             }
-        }));
+        });
         $this->inject($this->contentCache, 'cache', $mockCache);
 
         $object = new TestModel(42, 'Object value 1');
@@ -578,9 +544,7 @@ class ContentCacheTest extends AbstractFusionObjectTest
     }
 
 
-    /**
-     * @test
-     */
+    #[Test]
     public function uncachedSegmentInCachedSegmentCanOverrideContextVariables()
     {
         $object = new TestModel(42, 'Object value 1');
@@ -601,9 +565,7 @@ class ContentCacheTest extends AbstractFusionObjectTest
         self::assertSame('Outer segment|object=Object value 1|Uncached segment|counter=2|End uncached|End outer', $secondRenderResult);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function dynamicSegmentIsCachedIfDiscriminatorIsNotChanged()
     {
         $renderObject = new TestModel(42, 'Render object');
@@ -625,9 +587,7 @@ class ContentCacheTest extends AbstractFusionObjectTest
         self::assertSame($firstRenderResult, $secondRenderResult);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function dynamicSegmentCacheIsFlushedIfDiscriminatorIsChanged()
     {
         $renderObject = new TestModel(42, 'Render object');
@@ -649,9 +609,7 @@ class ContentCacheTest extends AbstractFusionObjectTest
         self::assertNotSame($firstRenderResult, $secondRenderResult);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function dynamicSegmentCacheBehavesLikeUncachedIfDiscriminatorIsDisabled()
     {
         $renderObject = new TestModel(42, 'Render object');
@@ -677,9 +635,7 @@ class ContentCacheTest extends AbstractFusionObjectTest
         self::assertSame('Dynamic segment|counter=3', $fourthRenderResult);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function cachedSegmentsCanBeNestedWithinDynamicSegments()
     {
         $renderObject = new TestModel(42, 'Render object');
@@ -696,9 +652,7 @@ class ContentCacheTest extends AbstractFusionObjectTest
         self::assertSame($firstRenderResult, $secondRenderResult);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function cachedSegmentWithNestedDynamicSegmentCanReRenderWithCacheEntryFlushTest()
     {
         $view = $this->buildView();
@@ -717,9 +671,7 @@ class ContentCacheTest extends AbstractFusionObjectTest
         self::assertSame('prettyUnused', $secondRenderResult);
         self::assertSame('prettyUnused', $thirdRenderResult);
     }
-    /**
-     * @test
-     */
+    #[Test]
     public function contextIsCorrectlyEvaluated()
     {
         $view = $this->buildView();
@@ -746,5 +698,130 @@ class ContentCacheTest extends AbstractFusionObjectTest
         self::assertSame('2', $secondRenderResult);
         self::assertSame('3', $thirdRenderResult);
         self::assertSame('4', $fourthRenderResult);
+    }
+
+    public static function nestedCachedSegmentsWithDynamicSegmentsDataProvider(): array
+    {
+        return [
+            'cached outer, cached segments containing dynamic segments' => ['cachedOuterWithCachedSegmentsContainingDynamicSegments'],
+            'dynamic outer, cached segments containing dynamic segments' => ['dynamicOuterWithCachedSegmentsContainingDynamicSegments'],
+            'cached outer, cached segment containing dynamic segment followed by dynamic segment' => ['cachedOuterWithCachedSegmentContainingDynamicSegmentAndDynamicSibling'],
+            'cached outer, cached segment containing dynamic segment with disabled discriminator' => ['cachedOuterWithCachedSegmentContainingDisabledDynamicSegment'],
+            'cached outer, cached segment containing uncached segment' => ['cachedOuterWithCachedSegmentContainingUncachedSegment'],
+        ];
+    }
+
+    /**
+     * An outer cached or dynamic segment is re-rendered while its nested cached segments are still cached.
+     * Resolving a dynamic segment inside the first nested segment must not cause the following nested segments
+     * to be embedded into the outer cache entry without cache segment markers. Otherwise they could not be
+     * flushed by their own tags anymore and would stay outdated until the outer segment is flushed.
+     */
+    #[Test]
+    #[DataProvider('nestedCachedSegmentsWithDynamicSegmentsDataProvider')]
+    public function nestedSegmentsAreStillFlushableAfterOuterSegmentWasRerendered(string $fusionPath)
+    {
+        $view = $this->buildView();
+        $view->setOption('enableContentCache', true);
+        $view->assign('someContextVariable', 'prettyUnused');
+        $view->setFusionPath('contentCache/nesting/' . $fusionPath);
+
+        /** @var ActionRequest $actionRequest */
+        $actionRequest = $this->request;
+        $actionRequest->setArgument('testArgument', '1');
+        $firstRenderResult = $view->render();
+
+        $this->contentCache->flushByTag('outer');
+        $secondRenderResult = $view->render();
+
+        $actionRequest->setArgument('testArgument', '2');
+        $this->contentCache->flushByTag('leaf');
+        $thirdRenderResult = $view->render();
+        $fourthRenderResult = $view->render();
+
+        self::assertSame('First|1|Second|1', $firstRenderResult);
+        self::assertSame('First|1|Second|1', $secondRenderResult);
+        self::assertSame('First|2|Second|2', $thirdRenderResult);
+        self::assertSame('First|2|Second|2', $fourthRenderResult);
+    }
+
+    /**
+     * An outer cached segment is re-rendered while its nested cached segments are still cached.
+     * The dynamic segments inside those nested cache hits are resolved as independent entry points and
+     * must be taken from their own cache entries, as long as they were not flushed themselves.
+     */
+    #[Test]
+    public function dynamicSegmentsInNestedCacheHitsAreTakenFromCacheWhenOuterSegmentIsRerendered()
+    {
+        $view = $this->buildView();
+        $view->setOption('enableContentCache', true);
+        $view->assign('someContextVariable', 'prettyUnused');
+        $view->setFusionPath('contentCache/nesting/cachedOuterWithCachedSegmentsContainingDynamicSegments');
+
+        /** @var ActionRequest $actionRequest */
+        $actionRequest = $this->request;
+        $actionRequest->setArgument('testArgument', '1');
+        $firstRenderResult = $view->render();
+
+        $actionRequest->setArgument('testArgument', '2');
+        $this->contentCache->flushByTag('outer');
+        $secondRenderResult = $view->render();
+
+        $this->contentCache->flushByTag('leaf');
+        $thirdRenderResult = $view->render();
+
+        self::assertSame('First|1|Second|1', $firstRenderResult);
+        self::assertSame('First|1|Second|1', $secondRenderResult, 'Dynamic segments must not be re-rendered if only the outer segment was flushed');
+        self::assertSame('First|2|Second|2', $thirdRenderResult);
+    }
+
+    /**
+     * From an editor, or stored by a version without signatures: without and with a wrong signature
+     */
+    public static function forgedValues(): array
+    {
+        return [
+            'uncached, unsigned' => ['Value with ' . "\x02CONTENT_CACHEeval=contentCache/forgeryTarget\x1fCONTENT_CACHE{\"context\":{}}\x03CONTENT_CACHE" . ' and after'],
+            'uncached, wrong signature' => ['Value with ' . "\x02CONTENT_CACHEeval=contentCache/forgeryTarget\x1fCONTENT_CACHE{\"context\":{}}\x03CONTENT_CACHE" . str_repeat('0', 40) . ' and after'],
+            'dynamic, unsigned' => ['Value with ' . "\x02CONTENT_CACHEevalCached=abcdef0123\x1fCONTENT_CACHE{\"path\":\"contentCache/forgeryTarget\",\"metadata\":\"\",\"context\":{}}\x03CONTENT_CACHE" . ' and after'],
+            'dynamic, wrong signature' => ['Value with ' . "\x02CONTENT_CACHEevalCached=abcdef0123\x1fCONTENT_CACHE{\"path\":\"contentCache/forgeryTarget\",\"metadata\":\"\",\"context\":{}}\x03CONTENT_CACHE" . str_repeat('0', 40) . ' and after'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('forgedValues')]
+    public function forgedPlaceholdersInCachedContentAreNotEvaluatedOnCacheHit(string $forgedValue)
+    {
+        $object = new TestModel(42, $forgedValue);
+
+        $view = $this->buildView();
+        $view->setOption('enableContentCache', true);
+        $view->assign('object', $object);
+        $view->setFusionPath('contentCache/cachedSegment');
+
+        $firstRenderResult = $view->render();
+        $secondRenderResult = $view->render();
+
+        self::assertSame('Cached segment|' . $forgedValue, $firstRenderResult);
+        self::assertSame($firstRenderResult, $secondRenderResult);
+    }
+
+    #[Test]
+    public function forgedPlaceholdersInOutputOfUncachedSegmentsAreNotEvaluated()
+    {
+        // e.g. a form re-displaying visitor input
+        $forgedValue = "\x02CONTENT_CACHEeval=contentCache/forgeryTarget\x1fCONTENT_CACHE{\"context\":{}}\x03CONTENT_CACHE";
+        $object = new TestModel(42, $forgedValue);
+
+        $view = $this->buildView();
+        $view->setOption('enableContentCache', true);
+        $view->assign('object', $object);
+        $view->setFusionPath('contentCache/uncachedSegmentShowingObjectValueInCachedSegment');
+
+        $firstRenderResult = $view->render();
+        $secondRenderResult = $view->render();
+
+        self::assertSame('Outer segment|Uncached segment|' . $forgedValue . '|End outer', $firstRenderResult);
+        self::assertSame($firstRenderResult, $secondRenderResult);
     }
 }

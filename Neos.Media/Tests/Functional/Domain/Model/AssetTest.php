@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Neos\Media\Tests\Functional\Domain\Model;
@@ -14,19 +15,19 @@ namespace Neos\Media\Tests\Functional\Domain\Model;
  */
 use Doctrine\Common\Collections\ArrayCollection;
 use Neos\Flow\Persistence\Doctrine\PersistenceManager;
-use Neos\Flow\Persistence\Repository;
 use Neos\Flow\ResourceManagement\ResourceManager;
 use Neos\Media\Domain\Model\Asset;
 use Neos\Media\Domain\Model\AssetSource\AssetSourceInterface;
 use Neos\Media\Domain\Model\Tag;
 use Neos\Media\Domain\Repository\AssetRepository;
 use Neos\Media\Domain\Repository\TagRepository;
-use Neos\Media\Tests\Functional\AbstractTest;
+use Neos\Media\Tests\Functional\AbstractTestCase;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Testcase for an asset model
  */
-class AssetTest extends AbstractTest
+class AssetTest extends AbstractTestCase
 {
     /**
      * @var boolean
@@ -63,9 +64,7 @@ class AssetTest extends AbstractTest
         $this->tagRepository = $this->objectManager->get(TagRepository::class);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function setTags()
     {
         $tagLabels = ['foo', 'bar'];
@@ -88,9 +87,7 @@ class AssetTest extends AbstractTest
         $this->assertAssetHasTags($asset, $tagLabels);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function addTag()
     {
         $asset = $this->buildAssetObject();
@@ -124,9 +121,7 @@ class AssetTest extends AbstractTest
         self::assertCount(0, $expectedTagLabels);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function getAssetProxyReturnsAssetProxyForLocalAssets()
     {
         $asset = $this->buildAssetObject();
@@ -134,9 +129,7 @@ class AssetTest extends AbstractTest
         $this->assertNotNull($asset->getAssetProxy());
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function getAssetProxyReturnsNullIfAssetSourceIdentifierPointsToNonExistingAssetSource()
     {
         $asset = $this->buildAssetObject();
@@ -144,9 +137,7 @@ class AssetTest extends AbstractTest
         self::assertNull($asset->getAssetProxy());
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function getAssetProxyReturnsNullIfNoCorrespondingImportedAssetExists()
     {
         $asset = $this->buildAssetObject();
@@ -155,11 +146,20 @@ class AssetTest extends AbstractTest
         $mockExternalAssetSource = $this->getMockBuilder(AssetSourceInterface::class)->disableOriginalConstructor()->getMock();
         $this->inject($asset, 'assetSources', ['test-source' => $mockExternalAssetSource]);
 
-        $mockImportedAssetRepository = $this->getMockBuilder(Repository::class)->disableOriginalConstructor()->setMethods(['findOneByLocalAssetIdentifier'])->getMock();
-        $this->inject($asset, 'importedAssetRepository', $mockImportedAssetRepository);
+        // ImportedAssetRepository is final and cannot be doubled, so this records the lookup itself.
+        $importedAssetRepository = new class () {
+            public array $lookedUpIdentifiers = [];
 
-        $mockImportedAssetRepository->expects(self::atLeastOnce())->method('findOneByLocalAssetIdentifier')->with($asset->getIdentifier())->willReturn(null);
+            public function findOneByLocalAssetIdentifier(string $localAssetIdentifier)
+            {
+                $this->lookedUpIdentifiers[] = $localAssetIdentifier;
+                return null;
+            }
+        };
+        $this->inject($asset, 'importedAssetRepository', $importedAssetRepository);
+
         self::assertNull($asset->getAssetProxy());
+        self::assertSame([$asset->getIdentifier()], $importedAssetRepository->lookedUpIdentifiers);
     }
 
     /**

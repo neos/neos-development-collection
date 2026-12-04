@@ -17,7 +17,6 @@ namespace Neos\ContentRepository\TestSuite\Behavior\Features\Bootstrap;
 use Behat\Gherkin\Node\PyStringNode;
 use Behat\Gherkin\Node\TableNode;
 use Neos\ContentRepository\Core\CommandHandler\CommandInterface;
-use Neos\ContentRepository\Core\DimensionSpace\DimensionSpacePoint;
 use Neos\ContentRepository\Core\DimensionSpace\DimensionSpacePointSet;
 use Neos\ContentRepository\Core\DimensionSpace\OriginDimensionSpacePoint;
 use Neos\ContentRepository\Core\Factory\ContentRepositoryServiceFactoryDependencies;
@@ -66,6 +65,7 @@ use Neos\EventStore\Model\Events;
 use Neos\EventStore\Model\EventStream\ExpectedVersion;
 use Neos\EventStore\Model\EventStream\VirtualStreamName;
 use Neos\Utility\Arrays;
+use Neos\Utility\ObjectAccess;
 use PHPUnit\Framework\Assert;
 
 /**
@@ -381,9 +381,7 @@ trait GenericCommandExecutionAndEventPublication
             $commandArguments['coveredDimensionSpacePoint'] = \json_decode($commandArguments['coveredDimensionSpacePoint'], true, 512, JSON_THROW_ON_ERROR);
         }
         $commandArguments['dimensionSpacePoint'] = $commandArguments['dimensionSpacePoint'] ?? $this->currentDimensionSpacePoint?->coordinates;
-        if (is_string($commandArguments['nodeAggregateId'] ?? null) && str_starts_with($commandArguments['nodeAggregateId'], '$')) {
-            $commandArguments['nodeAggregateId'] = $this->rememberedNodeAggregateIds[substr($commandArguments['nodeAggregateId'], 1)]?->value;
-        } elseif (!isset($commandArguments['nodeAggregateId'])) {
+        if (!isset($commandArguments['nodeAggregateId'])) {
             $commandArguments['nodeAggregateId'] = $this->getCurrentNodeAggregateId()?->value;
         }
         if ($commandClassName === CreateNodeAggregateWithNode::class) {
@@ -394,9 +392,6 @@ trait GenericCommandExecutionAndEventPublication
             }
             if (isset($commandArguments['succeedingSiblingNodeAggregateId']) && $commandArguments['succeedingSiblingNodeAggregateId'] === '') {
                 unset($commandArguments['succeedingSiblingNodeAggregateId']);
-            }
-            if (is_string($commandArguments['parentNodeAggregateId'] ?? null) && str_starts_with($commandArguments['parentNodeAggregateId'], '$')) {
-                $commandArguments['parentNodeAggregateId'] = $this->rememberedNodeAggregateIds[substr($commandArguments['parentNodeAggregateId'], 1)]?->value;
             }
             if (empty($commandArguments['nodeName'])) {
                 unset($commandArguments['nodeName']);
@@ -429,9 +424,7 @@ trait GenericCommandExecutionAndEventPublication
             } elseif (!isset($commandArguments['sourceOriginDimensionSpacePoint'])) {
                 $commandArguments['sourceOriginDimensionSpacePoint'] = $this->currentDimensionSpacePoint?->coordinates;
             }
-            if (is_string($commandArguments['sourceNodeAggregateId'] ?? null) && str_starts_with($commandArguments['sourceNodeAggregateId'], '$')) {
-                $commandArguments['sourceNodeAggregateId'] = $this->rememberedNodeAggregateIds[substr($commandArguments['sourceNodeAggregateId'], 1)]?->value;
-            } elseif (!isset($commandArguments['sourceNodeAggregateId'])) {
+            if (!isset($commandArguments['sourceNodeAggregateId'])) {
                 $commandArguments['sourceNodeAggregateId'] = $this->currentNodeAggregate?->nodeAggregateId->value;
             }
         }
@@ -515,21 +508,24 @@ trait GenericCommandExecutionAndEventPublication
         );
 
         // HACK can be replaced, once https://github.com/neos/neos-development-collection/pull/5341 is merged
-        $eventStoreAndSubscriptionEngine = new class implements ContentRepositoryServiceFactoryInterface {
+        $eventStoreAndSubscriptionEngine = new class () implements ContentRepositoryServiceFactoryInterface {
             public EventStoreInterface|null $eventStore;
             public SubscriptionEngine|null $subscriptionEngine;
             public function build(ContentRepositoryServiceFactoryDependencies $serviceFactoryDependencies): ContentRepositoryServiceInterface
             {
                 $this->eventStore = $serviceFactoryDependencies->eventStore;
                 $this->subscriptionEngine = $serviceFactoryDependencies->subscriptionEngine;
-                return new class implements ContentRepositoryServiceInterface
-                {
+                return new class () implements ContentRepositoryServiceInterface {
                 };
             }
         };
         $this->getContentRepositoryService($eventStoreAndSubscriptionEngine);
         $eventStoreAndSubscriptionEngine->eventStore->commit($streamName, Events::with($artificiallyConstructedEvent), ExpectedVersion::ANY());
-        $eventStoreAndSubscriptionEngine->subscriptionEngine->catchUpActive();
+        $result = $eventStoreAndSubscriptionEngine->subscriptionEngine->catchUpActive();
+        Assert::assertFalse(
+            $result->hadErrors(),
+            'Catch-up had errors: ' . $result->errors?->getClampedMessage()
+        );
     }
 
     /**
@@ -657,7 +653,7 @@ trait GenericCommandExecutionAndEventPublication
             $key = $assertionTableRow['Key'];
             $actualValue = Arrays::getValueByPath($actualEventPayload, $key);
 
-            if ($key === 'affectedDimensionSpacePoints') {
+            if ($key === 'affectedDimensionSpacePoints' || $key === 'affectedCoveredDimensionSpacePoints') {
                 $expected = DimensionSpacePointSet::fromJsonString($assertionTableRow['Expected']);
                 $actual = DimensionSpacePointSet::fromArray($actualValue);
                 Assert::assertTrue($expected->equals($actual), 'Actual Dimension Space Point set "' . json_encode($actualValue) . '" does not match expected Dimension Space Point set "' . $assertionTableRow['Expected'] . '"');
@@ -668,11 +664,11 @@ trait GenericCommandExecutionAndEventPublication
     }
 
     /**
-     * @Then /^event metadata at index (\d+) is:/
+     * @Then /^event data at index (\d+) is:/
      * @param int $eventNumber
-     * @param TableNode $metadataTable
+     * @param TableNode $eventData
      */
-    public function eventMetadataAtNumberIs(int $eventNumber, TableNode $metadataTable)
+    public function eventDataAtNumberIs(int $eventNumber, TableNode $eventData)
     {
         if ($this->currentEventStreamAsArray === null) {
             Assert::fail('Step \'I expect exactly ? events to be published on stream "?"\' was not executed');
@@ -685,11 +681,21 @@ trait GenericCommandExecutionAndEventPublication
 
         Assert::assertNotNull($actualEvent, sprintf('Event with number %d not found', $eventNumber));
 
-        $actualEventMetadata = $actualEvent->event->metadata->value;
-        foreach ($metadataTable->getHash() as $assertionTableRow) {
+        foreach ($eventData->getHash() as $assertionTableRow) {
             $key = $assertionTableRow['Key'];
-            $actualValue = Arrays::getValueByPath($actualEventMetadata, $key);
-            Assert::assertJsonStringEqualsJsonString($assertionTableRow['Expected'], json_encode($actualValue));
+            if ($key === 'recordedAt') {
+                Assert::assertJsonStringEqualsJsonString(
+                    $assertionTableRow['Expected'],
+                    json_encode($actualEvent->recordedAt->format(\DateTimeImmutable::ATOM))
+                );
+                continue;
+            }
+            if (str_starts_with($key, 'metadata.')) {
+                $actualValue = ObjectAccess::getPropertyPath(['metadata' => $actualEvent->event->metadata?->value], $key);
+                Assert::assertJsonStringEqualsJsonString($assertionTableRow['Expected'], json_encode($actualValue));
+                continue;
+            }
+            throw new \RuntimeException(sprintf('Not supported key %s', $key), 1781765557);
         }
     }
 }

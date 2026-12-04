@@ -22,14 +22,7 @@ prototype(Neos.Workspace.Ui:Component.Modal.Create) < prototype(Neos.Fusion:Comp
   renderer = afx`
     <div popover id={private.popoverId}>
       <header>
-        <button
-          type="button"
-          class="neos-close neos-button"
-          popovertarget={private.popoverId}
-          popovertargetaction="close"
-        >
-          <Neos.Workspace.Ui:Component.Icon icon="times"/>
-        </button>
+        <Neos.Workspace.Ui:Component.Popover.CloseButton id={private.popoverId}/>
         <div class="neos-header">
           {private.i18n.id('workspaces.createNewWorkspace')}
         </div>
@@ -77,7 +70,7 @@ prototype(Neos.Workspace.Ui:Component.Modal.Create) < prototype(Neos.Fusion:Comp
               <Neos.Fusion.Form:Select>
                 <Neos.Fusion:Loop items={props.baseWorkspaceOptions} itemName="workspaceTitle" itemKey="workspaceName">
                   <Neos.Fusion.Form:Select.Option
-                    option.value={workspaceName}>{workspaceTitle}</Neos.Fusion.Form:Select.Option>
+                    option.value={workspaceName}>{String.htmlSpecialChars(workspaceTitle)}</Neos.Fusion.Form:Select.Option>
                 </Neos.Fusion:Loop>
               </Neos.Fusion.Form:Select>
             </Neos.Fusion.Form:Neos.BackendModule.FieldContainer>
@@ -91,21 +84,21 @@ prototype(Neos.Workspace.Ui:Component.Modal.Create) < prototype(Neos.Fusion:Comp
                 field.name="visibility"
                 field.value="shared"
               >
-                {private.i18n.id('workspaces.workspace.visibility.shared')}
+                {private.i18n.id('workspaces.workspace.visibility.shared').translate()}
+                <p class="radio-extended-label">
+                  {private.i18n.id('workspaces.workspace.visibility.shared.help').translate()}
+                </p>
               </Neos.Fusion.Form:Radio>
-              <p>
-                {private.i18n.id('workspaces.workspace.visibility.shared.help')}
-              </p>
               <br/>
               <Neos.Fusion.Form:Radio
                 field.name="visibility"
                 field.value="private"
               >
-                {private.i18n.id('workspaces.workspace.visibility.private')}
+                {private.i18n.id('workspaces.workspace.visibility.private').translate()}
+                <p class="radio-extended-label">
+                  {private.i18n.id('workspaces.workspace.visibility.private.help').translate()}
+                </p>
               </Neos.Fusion.Form:Radio>
-              <p>
-                {private.i18n.id('workspaces.workspace.visibility.private.help')}
-              </p>
             </Neos.Fusion.Form:Neos.BackendModule.FieldContainer>
           </fieldset>
         </section>
@@ -119,7 +112,7 @@ prototype(Neos.Workspace.Ui:Component.Modal.Create) < prototype(Neos.Fusion:Comp
             {private.i18n.id('cancel')}
           </button>
           <Neos.Fusion.Form:Button attributes.class="neos-button neos-button-primary">
-            {private.i18n.id('workspaces.createWorkspace')}
+            {private.i18n.id('workspaces.createWorkspace').translate()}
           </Neos.Fusion.Form:Button>
         </footer>
       </Neos.Fusion.Form:Form>

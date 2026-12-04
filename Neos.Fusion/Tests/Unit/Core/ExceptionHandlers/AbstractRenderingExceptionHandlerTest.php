@@ -1,4 +1,5 @@
 <?php
+
 namespace Neos\Fusion\Tests\Unit\Core\ExceptionHandlers;
 
 /*
@@ -10,7 +11,6 @@ namespace Neos\Fusion\Tests\Unit\Core\ExceptionHandlers;
  * information, please view the LICENSE file which was distributed with this
  * source code.
  */
-
 use GuzzleHttp\Psr7\Response;
 use Neos\Flow\Exception;
 use Neos\Flow\Mvc\Exception\StopActionException;
@@ -18,6 +18,7 @@ use Neos\Flow\Tests\UnitTestCase;
 use Neos\Fusion\Core\Runtime;
 use Neos\Fusion\Exception\RuntimeException;
 use Neos\Fusion\Fixtures\AbstractRenderingExceptionHandler;
+use PHPUnit\Framework\Attributes\Test;
 
 require_once(__DIR__ . '/../../Fixtures/AbstractRenderingExceptionHandler.php');
 
@@ -45,9 +46,8 @@ class AbstractRenderingExceptionHandlerTest extends UnitTestCase
 
     /**
      * exceptions are handled and transformed to a message
-     *
-     * @test
      */
+    #[Test]
     public function handleExceptions()
     {
         $exception = new \Exception();
@@ -61,9 +61,8 @@ class AbstractRenderingExceptionHandlerTest extends UnitTestCase
 
     /**
      * exceptions are handled and transformed to a message
-     *
-     * @test
      */
+    #[Test]
     public function useReferenceCodes()
     {
         $exception = new Exception();
@@ -78,9 +77,8 @@ class AbstractRenderingExceptionHandlerTest extends UnitTestCase
     /**
      * runtime exceptions are unpacked,
      * meaning that the inner fusion path an the inner exception is used to generate the message
-     *
-     * @test
      */
+    #[Test]
     public function unpackRuntimeException()
     {
         $exception = new Exception();
@@ -94,9 +92,8 @@ class AbstractRenderingExceptionHandlerTest extends UnitTestCase
 
     /**
      * StopActionException are rethrown
-     *
-     * @test
      */
+    #[Test]
     public function neverHandleStopActionException()
     {
         $this->expectException(StopActionException::class);
@@ -106,9 +103,8 @@ class AbstractRenderingExceptionHandlerTest extends UnitTestCase
 
     /**
      * SecurityException are rethrown
-     *
-     * @test
      */
+    #[Test]
     public function neverHandleSecurityException()
     {
         $this->expectException(\Neos\Flow\Security\Exception::class);

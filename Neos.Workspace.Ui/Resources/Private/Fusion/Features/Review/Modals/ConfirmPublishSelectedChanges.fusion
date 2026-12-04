@@ -18,16 +18,9 @@ prototype(Neos.Workspace.Ui:Component.Modal.ConfirmPublishSelectedChanges) < pro
   renderer = afx`
     <div popover id={private.popoverId} hx-indicator="#indicator">
       <header>
-        <button
-          type="button"
-          class="neos-close neos-button"
-          popovertarget={private.popoverId}
-          popovertargetaction="close"
-        >
-          <Neos.Workspace.Ui:Component.Icon icon="times"/>
-        </button>
+        <Neos.Workspace.Ui:Component.Popover.CloseButton id={private.popoverId}/>
         <div class="neos-header">
-          {private.i18n.id('workspaces.publishSelectedChangesTo').arguments([props.baseWorkspaceTitle])}
+          {private.i18n.id('workspaces.publishSelectedChangesTo').arguments([String.htmlSpecialChars(props.baseWorkspaceTitle)])}
         </div>
       </header>
       <section>
@@ -40,13 +33,14 @@ prototype(Neos.Workspace.Ui:Component.Modal.ConfirmPublishSelectedChanges) < pro
           <Neos.Workspace.Ui:Component.Button
             isSuccess
             autofocus
-            label={"publish"}
+            label={private.i18n.id('workspaces.publishChanges')}
             icon="fas fa-check-double icon-white"
             attributes.form="publishOrDiscardNodes"
             attributes.name="moduleArguments[action]"
             attributes.value="publish"
             attributes.type="submit"
-            attributes.hx-target='table'
+            attributes.hx-select='#workspace-module-content'
+            attributes.hx-target='#workspace-module-content'
             attributes.hx-include="#publishOrDiscardNodesForm"
             attributes.hx-swap='outerHTML'
             attributes.hx-on--after-request={'document.getElementById("' + private.popoverId + '").hidePopover()'}

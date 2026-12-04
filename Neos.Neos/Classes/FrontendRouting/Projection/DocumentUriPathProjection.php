@@ -24,13 +24,13 @@ use Neos\ContentRepository\Core\Feature\RootNodeCreation\Event\RootNodeAggregate
 use Neos\ContentRepository\Core\Feature\RootNodeCreation\Event\RootNodeAggregateWithNodeWasCreated;
 use Neos\ContentRepository\Core\Feature\SubtreeTagging\Event\SubtreeWasTagged;
 use Neos\ContentRepository\Core\Feature\SubtreeTagging\Event\SubtreeWasUntagged;
-use Neos\ContentRepository\Core\Infrastructure\DbalSchemaDiff;
 use Neos\ContentRepository\Core\NodeType\NodeTypeManager;
 use Neos\ContentRepository\Core\NodeType\NodeTypeName;
 use Neos\ContentRepository\Core\Projection\ProjectionInterface;
 use Neos\ContentRepository\Core\Projection\ProjectionStatus;
 use Neos\ContentRepository\Core\SharedModel\Node\NodeAggregateId;
 use Neos\ContentRepository\Core\SharedModel\Node\PropertyName;
+use Neos\ContentRepository\Dbal\DbalSchemaDiff;
 use Neos\EventStore\Model\EventEnvelope;
 use Neos\Neos\Domain\Model\SiteNodeName;
 use Neos\Neos\Domain\SubtreeTagging\NeosSubtreeTag;
@@ -334,7 +334,8 @@ final class DocumentUriPathProjection implements ProjectionInterface
             $event->nodeAggregateId,
             $event->sourceOrigin,
             $event->peerOrigin,
-            $event->peerSucceedingSiblings
+            $event->peerSucceedingSiblings,
+            false
         );
     }
 
@@ -347,7 +348,8 @@ final class DocumentUriPathProjection implements ProjectionInterface
             $event->nodeAggregateId,
             $event->sourceOrigin,
             $event->generalizationOrigin,
-            $event->variantSucceedingSiblings
+            $event->variantSucceedingSiblings,
+            true
         );
     }
 
@@ -360,7 +362,8 @@ final class DocumentUriPathProjection implements ProjectionInterface
             $event->nodeAggregateId,
             $event->sourceOrigin,
             $event->specializationOrigin,
-            $event->specializationSiblings
+            $event->specializationSiblings,
+            true
         );
     }
 
@@ -369,6 +372,7 @@ final class DocumentUriPathProjection implements ProjectionInterface
         OriginDimensionSpacePoint $sourceOrigin,
         OriginDimensionSpacePoint $targetOrigin,
         InterdimensionalSiblings $interdimensionalSiblings,
+        bool $transferDeletedAndRemovedLevels
     ): void {
         $sourceNode = $this->tryGetNode(fn () => $this->documentUriPathFinder->getByIdAndDimensionSpacePointHash(
             $nodeAggregateId,
@@ -376,6 +380,14 @@ final class DocumentUriPathProjection implements ProjectionInterface
         ));
         if ($sourceNode === null) {
             // Probably not a document node
+            return;
+        }
+        $sourceParentNode = $this->tryGetNode(fn () => $this->documentUriPathFinder->getByIdAndDimensionSpacePointHash(
+            $sourceNode->getParentNodeAggregateId(),
+            $sourceOrigin->hash
+        ));
+        if ($sourceParentNode === null) {
+            // all nodes other than root have a parent and root cannot be varied
             return;
         }
         foreach ($interdimensionalSiblings as $interdimensionalSibling) {
@@ -394,6 +406,23 @@ final class DocumentUriPathProjection implements ProjectionInterface
                 $sourceNode->getParentNodeAggregateId(),
                 $interdimensionalSibling->dimensionSpacePoint->hash
             ));
+
+            // deleted and removed level are defined from the parent node values
+            // if subtree tags are to be transferred (as in createSpecialization)
+            // the parent values are raised for all tags set for the handled node
+            if ($transferDeletedAndRemovedLevels) {
+                $isSourceNodeExplicitlyDisabled = $this->isNodeExplicitlyDisabled($sourceNode, $sourceParentNode);
+                $isSourceNodeExplicitlyRemoved = $this->isNodeExplicitlyRemoved($sourceNode, $sourceParentNode);
+                // transfer disabled- and removed-level from parent and combine with source
+                $targetNode = $targetNode
+                    ->withDisabledLevel(($parentNode?->getDisableLevel() ?: 0) + ($isSourceNodeExplicitlyDisabled ? 1 : 0))
+                    ->withRemovedLevel(($parentNode?->getRemovedLevel() ?: 0) + ($isSourceNodeExplicitlyRemoved ? 1 : 0));
+            } else {
+                $targetNode = $targetNode
+                    ->withDisabledLevel($parentNode?->getDisableLevel() ?: 0)
+                    ->withRemovedLevel($parentNode?->getRemovedLevel() ?: 0);
+            }
+
             if ($parentNode !== null) {
                 $uriPathSegments = explode('/', $sourceNode->getUriPath());
                 $uriPathSegment = $uriPathSegments[array_key_last($uriPathSegments)];
@@ -452,6 +481,24 @@ final class DocumentUriPathProjection implements ProjectionInterface
                 // Probably not a document node
                 continue;
             }
+
+            $parentNode = $this->tryGetNode(fn () => $this->getState()->getByIdAndDimensionSpacePointHash(
+                $node->getParentNodeAggregateId(),
+                $node->getDimensionSpacePointHash()
+            ));
+
+            // If a node was not tagged, decrementing an untagged node ($nodeTagLevel === 0) would cause an unsigned integer underflow.
+            // A node might not have been tagged in the first place and just untagged with allVariants or the variant was already untagged.
+            if (
+                /** @phpstan-ignore match.unhandled (phpstan does not understand flyweights) */
+                match ($event->tag) {
+                    NeosSubtreeTag::disabled() => !$this->isNodeExplicitlyDisabled($node, $parentNode),
+                    NeosSubtreeTag::removed() => !$this->isNodeExplicitlyRemoved($node, $parentNode),
+                }
+            ) {
+                continue;
+            }
+
             $tagColumn = $event->tag->value;
             $this->updateNodeQuery('SET ' . $tagColumn . ' = ' . $tagColumn . ' - 1
                 WHERE dimensionSpacePointHash = :dimensionSpacePointHash
@@ -501,7 +548,7 @@ final class DocumentUriPathProjection implements ProjectionInterface
             return;
         }
         $newPropertyValues = $event->propertyValues->getPlainValues();
-        $unsetPropertyNames = array_map(fn(PropertyName $propertyName) => $propertyName->value, iterator_to_array($event->propertiesToUnset->getIterator()));
+        $unsetPropertyNames = array_map(fn (PropertyName $propertyName) => $propertyName->value, iterator_to_array($event->propertiesToUnset->getIterator()));
         if (
             !isset($newPropertyValues['uriPathSegment'])
             && !in_array('uriPathSegment', $unsetPropertyNames)
@@ -548,12 +595,14 @@ final class DocumentUriPathProjection implements ProjectionInterface
             $newUriPath = implode('/', $uriPathSegments);
 
             $this->updateNodeQuery(
-                'SET uriPath = CONCAT(:newUriPath, SUBSTRING(uriPath, LENGTH(:oldUriPath) + 1))
+                <<<SQL
+                SET uriPath = {$this->concatSql(':newUriPath', 'SUBSTRING(uriPath, LENGTH(:oldUriPath) + 1)')}
                 WHERE dimensionSpacePointHash = :dimensionSpacePointHash
                     AND (
                         nodeAggregateId = :nodeAggregateId
                         OR nodeAggregateIdPath LIKE :childNodeAggregateIdPathPrefix
-                    )',
+                    )
+                SQL,
                 [
                     'newUriPath' => $newUriPath,
                     'oldUriPath' => $oldUriPath,
@@ -626,45 +675,53 @@ final class DocumentUriPathProjection implements ProjectionInterface
             $removedDelta++;
         }
 
+        $sourceNodeAggregateIdPathOffset = (int)strrpos($node->getNodeAggregateIdPath(), '/') + 1;
+        // we have to distinguish two cases here:
+        // - standard case: we want to move the nodes with URI /foo/bar into /target
+        //   -> we want to strip the common prefix of the node (and all descendants)
+        //      and then prepend the suffix with the new parent. Example:
+        //
+        //   /foo/bar     -> /target (+ /bar) => /target/bar
+        //   /foo/bar/baz => /target (+ /bar/baz) => /target/bar/baz
+        //
+        //
+        // - move directly underneath ROOT node of CR.
+        //   the 1st level underneath the root node (in Neos) is the Site node, which needs to have
+        //   an empty uriPath.
+        //
+        //   This is why we set the offset to the complete length, to create an empty string for the moved node
+        //   in the SQL query above. Example:
+        //
+        //   /foo/bar     -> / (+ /) => /
+        //   /foo/bar/baz => / (+ /baz) => /baz
+        //
+        $sourceUriPathOffset = $newParentNode->isRoot() ? strlen($node->getUriPath()) + 1 : ((int)strrpos($node->getUriPath(), '/') + 1);
         $this->updateNodeQuery(
-            /** @codingStandardsIgnoreStart */
-            'SET
-                nodeAggregateIdPath = TRIM(TRAILING "/" FROM CONCAT(:newParentNodeAggregateIdPath, "/", TRIM(LEADING "/" FROM SUBSTRING(nodeAggregateIdPath, :sourceNodeAggregateIdPathOffset)))),
-                uriPath = TRIM("/" FROM CONCAT(:newParentUriPath, "/", TRIM(LEADING "/" FROM SUBSTRING(uriPath, :sourceUriPathOffset)))),
-                disabled = disabled + ' . $disabledDelta . ',
-                removed = removed + ' . $removedDelta . '
+            <<<SQL
+            SET
+                nodeAggregateIdPath = TRIM(TRAILING '/' FROM {$this->concatSql(
+                ':newParentNodeAggregateIdPath',
+                "'/'",
+                // Inline integer offsets directly into SQL to avoid PostgreSQL interpreting
+                // string-typed parameters as regex patterns in SUBSTRING(text, text) overload
+                "TRIM(LEADING '/' FROM SUBSTRING(nodeAggregateIdPath, {$sourceNodeAggregateIdPathOffset}))"
+            )}),
+                uriPath = TRIM('/' FROM {$this->concatSql(
+                ':newParentUriPath',
+                "'/'",
+                "TRIM(LEADING '/' FROM SUBSTRING(uriPath, {$sourceUriPathOffset}))"
+            )}),
+                disabled = disabled + {$disabledDelta},
+                removed = removed + {$removedDelta}
             WHERE
                 dimensionSpacePointHash = :dimensionSpacePointHash
                     AND (nodeAggregateId = :nodeAggregateId
                     OR nodeAggregateIdPath LIKE :childNodeAggregateIdPathPrefix)
-            ',
-            /** @codingStandardsIgnoreEnd */
+            SQL,
             [
                 'nodeAggregateId' => $node->getNodeAggregateId()->value,
                 'newParentNodeAggregateIdPath' => $newParentNode->getNodeAggregateIdPath(),
-                'sourceNodeAggregateIdPathOffset'
-                    => (int)strrpos($node->getNodeAggregateIdPath(), '/') + 1,
                 'newParentUriPath' => $newParentNode->getUriPath(),
-                // we have to distinguish two cases here:
-                // - standard case: we want to move the nodes with URI /foo/bar into /target
-                //   -> we want to strip the common prefix of the node (and all descendants)
-                //      and then prepend the suffix with the new parent. Example:
-                //
-                //   /foo/bar     -> /target (+ /bar) => /target/bar
-                //   /foo/bar/baz => /target (+ /bar/baz) => /target/bar/baz
-                //
-                //
-                // - move directly underneath ROOT node of CR.
-                //   the 1st level underneath the root node (in Neos) is the Site node, which needs to have
-                //   an empty uriPath.
-                //
-                //   This is why we set the offset to the complete length, to create an empty string for the moved node
-                //   in the SQL query above. Example:
-                //
-                //   /foo/bar     -> / (+ /) => /
-                //   /foo/bar/baz => / (+ /baz) => /baz
-                //
-                'sourceUriPathOffset' => $newParentNode->isRoot() ? strlen($node->getUriPath()) + 1 : ((int)strrpos($node->getUriPath(), '/') + 1),
                 'dimensionSpacePointHash' => $node->getDimensionSpacePointHash(),
                 'childNodeAggregateIdPathPrefix' => $node->getNodeAggregateIdPath() . '/%',
             ]
@@ -726,7 +783,7 @@ final class DocumentUriPathProjection implements ProjectionInterface
         try {
             $this->dbal->insert($this->tableNamePrefix . '_uri', $data, self::COLUMN_TYPES_DOCUMENT_URIS);
         } catch (DBALException $e) {
-            throw new \RuntimeException(sprintf('Failed to insert node: %s', $e->getMessage()), 1599646694, $e);
+            throw new \RuntimeException(sprintf('Failed to insert node %s: %s', json_encode($data, JSON_PARTIAL_OUTPUT_ON_ERROR), $e->getMessage()), 1599646694, $e);
         }
     }
 
@@ -762,8 +819,9 @@ final class DocumentUriPathProjection implements ProjectionInterface
             );
         } catch (DBALException $e) {
             throw new \RuntimeException(sprintf(
-                'Failed to update node "%s": %s',
+                'Failed to update node "%s" in dimension %s: %s',
                 $nodeAggregateId->value,
+                $dimensionSpacePointHash,
                 $e->getMessage()
             ), 1599646777, $e);
         }
@@ -782,8 +840,9 @@ final class DocumentUriPathProjection implements ProjectionInterface
             );
         } catch (DBALException $e) {
             throw new \RuntimeException(sprintf(
-                'Failed to update node via custom query: %s',
-                $e->getMessage()
+                'Failed to update node via custom query: %s and parameters %s',
+                $e->getMessage(),
+                json_encode($parameters, JSON_PARTIAL_OUTPUT_ON_ERROR)
             ), 1599659170, $e);
         }
     }
@@ -803,8 +862,9 @@ final class DocumentUriPathProjection implements ProjectionInterface
             );
         } catch (DBALException $e) {
             throw new \RuntimeException(sprintf(
-                'Failed to delete node "%s": %s',
+                'Failed to delete node "%s" in dimension %s: %s',
                 $nodeAggregateId->value,
+                $dimensionSpacePointHash,
                 $e->getMessage()
             ), 1599655284, $e);
         }
@@ -823,8 +883,9 @@ final class DocumentUriPathProjection implements ProjectionInterface
             );
         } catch (DBALException $e) {
             throw new \RuntimeException(sprintf(
-                'Failed to delete node via custom query: %s',
-                $e->getMessage()
+                'Failed to delete node via custom query: %s and parameters %s',
+                $e->getMessage(),
+                json_encode($parameters, JSON_PARTIAL_OUTPUT_ON_ERROR)
             ), 1599659226, $e);
         }
     }
@@ -973,5 +1034,10 @@ final class DocumentUriPathProjection implements ProjectionInterface
                 ), 1599646608, $e);
             }
         }
+    }
+
+    private function concatSql(string ...$sqlExpressions): string
+    {
+        return $this->dbal->getDatabasePlatform()->getConcatExpression(...$sqlExpressions);
     }
 }

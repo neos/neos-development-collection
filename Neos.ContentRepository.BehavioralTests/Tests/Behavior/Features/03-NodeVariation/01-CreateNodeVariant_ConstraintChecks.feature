@@ -1,4 +1,3 @@
-@contentrepository @adapters=DoctrineDBAL,Postgres
 Feature: Create node variant
 
   As a user of the CR I want to create a copy of a node within an aggregate to another dimension space point.
@@ -50,17 +49,6 @@ Feature: Create node variant
       | sourceOrigin    | {"market":"CH", "language":"gsw"} |
       | targetOrigin    | {"market":"DE", "language":"de"}  |
     Then the last command should have thrown an exception of type "WorkspaceDoesNotExist"
-
-  Scenario: Try to create a variant in a workspace that does not exist
-    When the event ContentStreamWasClosed was published with payload:
-      | Key             | Value           |
-      | contentStreamId | "cs-identifier" |
-    And the command CreateNodeVariant is executed with payload and exceptions are caught:
-      | Key             | Value                             |
-      | nodeAggregateId | "sir-david-nodenborough"          |
-      | sourceOrigin    | {"market":"CH", "language":"gsw"} |
-      | targetOrigin    | {"market":"DE", "language":"de"}  |
-    Then the last command should have thrown an exception of type "ContentStreamIsClosed"
 
   Scenario: Try to create a variant in a node aggregate that currently does not exist
     When the command CreateNodeVariant is executed with payload and exceptions are caught:

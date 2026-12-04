@@ -1,4 +1,7 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
+
 namespace Neos\ContentRepositoryRegistry\Command;
 
 /*
@@ -11,8 +14,7 @@ namespace Neos\ContentRepositoryRegistry\Command;
  * source code.
  */
 
-use Doctrine\DBAL\Connection;
-use Neos\ContentGraph\DoctrineDbalAdapter\DoctrineDbalProjectionIntegrityViolationDetectionRunnerFactory;
+use Neos\ContentRepository\Core\Projection\ContentGraph\ProjectionIntegrityViolationDetectionRunnerFactoryInterface;
 use Neos\ContentRepository\Core\SharedModel\ContentRepository\ContentRepositoryId;
 use Neos\ContentRepositoryRegistry\ContentRepositoryRegistry;
 use Neos\Error\Messages\Result;
@@ -25,7 +27,7 @@ final class ContentGraphIntegrityCommandController extends CommandController
     private const OUTPUT_MODE_LOG = 'log';
 
     #[Flow\Inject()]
-    protected Connection $dbal;
+    protected ProjectionIntegrityViolationDetectionRunnerFactoryInterface $projectionIntegrityViolationDetectionRunnerFactory;
 
     #[Flow\Inject()]
     protected ContentRepositoryRegistry $contentRepositoryRegistry;
@@ -34,7 +36,7 @@ final class ContentGraphIntegrityCommandController extends CommandController
     {
         $detectionRunner = $this->contentRepositoryRegistry->buildService(
             ContentRepositoryId::fromString($contentRepository),
-            new DoctrineDbalProjectionIntegrityViolationDetectionRunnerFactory($this->dbal)
+            $this->projectionIntegrityViolationDetectionRunnerFactory
         );
 
         $outputMode = $this->resolveOutputMode($outputMode);
@@ -43,7 +45,7 @@ final class ContentGraphIntegrityCommandController extends CommandController
         switch ($outputMode) {
             case self::OUTPUT_MODE_CONSOLE:
                 foreach ($result->getErrors() as $error) {
-                    $this->outputLine($error->getMessage());
+                    $this->outputLine($error->render());
                 }
                 break;
             case self::OUTPUT_MODE_LOG:
@@ -58,7 +60,7 @@ final class ContentGraphIntegrityCommandController extends CommandController
                     $fileContent = 'The content graph showed no integrity violations.';
                 } else {
                     foreach ($result->getErrors() as $error) {
-                        $fileContent .= $error->getMessage() . "\n";
+                        $fileContent .= $error->render() . "\n";
                     }
                 }
 

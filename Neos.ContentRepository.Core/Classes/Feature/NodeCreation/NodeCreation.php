@@ -14,16 +14,14 @@ declare(strict_types=1);
 
 namespace Neos\ContentRepository\Core\Feature\NodeCreation;
 
-use Neos\ContentRepository\Core\CommandHandler\CommandHandlingDependencies;
 use Neos\ContentRepository\Core\DimensionSpace;
 use Neos\ContentRepository\Core\DimensionSpace\DimensionSpacePointSet;
 use Neos\ContentRepository\Core\EventStore\EventInterface;
 use Neos\ContentRepository\Core\EventStore\Events;
 use Neos\ContentRepository\Core\EventStore\EventsToPublish;
 use Neos\ContentRepository\Core\Feature\Common\InterdimensionalSiblings;
-use Neos\ContentRepository\Core\Feature\RebaseableCommand;
-use Neos\ContentRepository\Core\Feature\Common\NodeCreationInternals;
 use Neos\ContentRepository\Core\Feature\Common\NodeReferencingInternals;
+use Neos\ContentRepository\Core\Feature\Common\TargetLocationInSubgraph;
 use Neos\ContentRepository\Core\Feature\ContentStreamEventStreamName;
 use Neos\ContentRepository\Core\Feature\NodeCreation\Command\CreateNodeAggregateWithNode;
 use Neos\ContentRepository\Core\Feature\NodeCreation\Command\CreateNodeAggregateWithNodeAndSerializedProperties;
@@ -32,14 +30,17 @@ use Neos\ContentRepository\Core\Feature\NodeCreation\Event\NodeAggregateWithNode
 use Neos\ContentRepository\Core\Feature\NodeModification\Dto\PropertyValuesToWrite;
 use Neos\ContentRepository\Core\Feature\NodeModification\Dto\SerializedPropertyValues;
 use Neos\ContentRepository\Core\Feature\NodeReferencing\Dto\SerializedNodeReferences;
+use Neos\ContentRepository\Core\Feature\RebaseableCommand;
 use Neos\ContentRepository\Core\Infrastructure\Property\PropertyConverter;
 use Neos\ContentRepository\Core\Infrastructure\Property\PropertyType;
 use Neos\ContentRepository\Core\NodeType\NodeType;
 use Neos\ContentRepository\Core\NodeType\NodeTypeManager;
 use Neos\ContentRepository\Core\NodeType\NodeTypeName;
 use Neos\ContentRepository\Core\Projection\ContentGraph\ContentGraphInterface;
+use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\FindPrecedingSiblingNodesFilter;
+use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\Pagination\Pagination;
 use Neos\ContentRepository\Core\Projection\ContentGraph\NodePath;
-use Neos\ContentRepository\Core\SharedModel\Exception\ContentStreamDoesNotExistYet;
+use Neos\ContentRepository\Core\Projection\ContentGraph\VisibilityConstraints;
 use Neos\ContentRepository\Core\SharedModel\Exception\NodeTypeNotFound;
 use Neos\ContentRepository\Core\SharedModel\Exception\PropertyCannotBeSet;
 use Neos\ContentRepository\Core\SharedModel\Node\NodeAggregateClassification;
@@ -52,7 +53,6 @@ use Neos\ContentRepository\Core\SharedModel\Node\PropertyName;
  */
 trait NodeCreation
 {
-    use NodeCreationInternals;
     use NodeReferencingInternals;
 
     abstract protected function getInterDimensionalVariationGraph(): DimensionSpace\InterDimensionalVariationGraph;
@@ -75,7 +75,6 @@ trait NodeCreation
 
     private function handleCreateNodeAggregateWithNode(
         CreateNodeAggregateWithNode $command,
-        CommandHandlingDependencies $commandHandlingDependencies
     ): EventsToPublish {
         $this->requireNodeType($command->nodeTypeName);
         $this->validateProperties($command->initialPropertyValues, $command->nodeTypeName);
@@ -100,7 +99,7 @@ trait NodeCreation
             $lowLevelCommand = $lowLevelCommand->withNodeName($command->nodeName);
         }
 
-        return $this->handleCreateNodeAggregateWithNodeAndSerializedProperties($lowLevelCommand, $commandHandlingDependencies);
+        return $this->handleCreateNodeAggregateWithNodeAndSerializedProperties($lowLevelCommand);
     }
 
     private function validateProperties(?PropertyValuesToWrite $propertyValues, NodeTypeName $nodeTypeName): void
@@ -128,16 +127,13 @@ trait NodeCreation
     }
 
     /**
-     * @throws ContentStreamDoesNotExistYet
      * @throws NodeTypeNotFound
      */
     private function handleCreateNodeAggregateWithNodeAndSerializedProperties(
         CreateNodeAggregateWithNodeAndSerializedProperties $command,
-        CommandHandlingDependencies $commandHandlingDependencies
     ): EventsToPublish {
-        $this->requireContentStream($command->workspaceName, $commandHandlingDependencies);
-        $contentGraph = $commandHandlingDependencies->getContentGraph($command->workspaceName);
-        $expectedVersion = $this->getExpectedVersionOfContentStream($contentGraph->getContentStreamId(), $commandHandlingDependencies);
+        $contentGraph = $this->commandHandlingDependencies->getContentGraph($command->workspaceName);
+        $expectedVersion = $this->getExpectedVersionOfContentStream($contentGraph->getContentStreamId());
         $this->requireDimensionSpacePointToExist($command->originDimensionSpacePoint->toDimensionSpacePoint());
         $nodeType = $this->requireNodeType($command->nodeTypeName);
         $this->requireNodeTypeToNotBeAbstract($nodeType);
@@ -159,15 +155,28 @@ trait NodeCreation
             $contentGraph,
             $command->parentNodeAggregateId
         );
+        $subgraph = $contentGraph->getSubgraph(
+            $command->originDimensionSpacePoint->toDimensionSpacePoint(),
+            VisibilityConstraints::createEmpty()
+        );
         if ($command->succeedingSiblingNodeAggregateId) {
-            $this->requireProjectedNodeAggregate(
-                $contentGraph,
-                $command->succeedingSiblingNodeAggregateId
-            );
+            $precedingSiblingNodeAggregateId = $subgraph->findPrecedingSiblingNodes(
+                siblingNodeAggregateId: $command->succeedingSiblingNodeAggregateId,
+                filter: FindPrecedingSiblingNodesFilter::create(
+                    pagination: Pagination::fromLimitAndOffset(1, 0),
+                )
+            )->first()?->aggregateId;
+        } else {
+            // in this case, the node is to be created as the last child with no predefined preceding sibling
+            $precedingSiblingNodeAggregateId = null;
         }
-        $this->requireNodeAggregateToCoverDimensionSpacePoint(
-            $parentNodeAggregate,
-            $command->originDimensionSpacePoint->toDimensionSpacePoint()
+        $targetLocation = TargetLocationInSubgraph::create(
+            nodeAggregateId: $command->nodeAggregateId,
+            dimensionSpacePoint: $command->originDimensionSpacePoint->toDimensionSpacePoint(),
+            parentNodeAggregateId: $command->parentNodeAggregateId,
+            succeedingSiblingNodeAggregateId: $command->succeedingSiblingNodeAggregateId,
+            precedingSiblingNodeAggregateId: $precedingSiblingNodeAggregateId,
+            contentGraph: $contentGraph,
         );
         $specializations = $this->getInterDimensionalVariationGraph()->getSpecializationSet(
             $command->originDimensionSpacePoint->toDimensionSpacePoint()
@@ -192,23 +201,28 @@ trait NodeCreation
         // so that when rebasing the command, it stays fully deterministic.
         $command = $command->withTetheredDescendantNodeAggregateIds($descendantNodeAggregateIds);
 
-        foreach (
-            $descendantNodeAggregateIds->getNodeAggregateIds() as $descendantNodeAggregateId
-        ) {
+        foreach ($descendantNodeAggregateIds->getNodeAggregateIds() as $descendantNodeAggregateId) {
             $this->requireProjectedNodeAggregateToNotExist(
                 $contentGraph,
                 $descendantNodeAggregateId
             );
         }
 
-        $defaultPropertyValues = SerializedPropertyValues::defaultFromNodeType($nodeType, $this->getPropertyConverter());
+        $defaultPropertyValues = SerializedPropertyValues::defaultFromNodeType($nodeType, $this->getPropertyConverter(), $this->clock);
         $initialPropertyValues = $defaultPropertyValues->merge($command->initialPropertyValues);
+        $interdimensionalSiblings = InterdimensionalSiblings::fromTargetLocationForDimensionSpacePoints(
+            targetLocation: $targetLocation,
+            dimensionSpacePoints: $coveredDimensionSpacePoints,
+            sourceDimensionSpacePoint: $command->originDimensionSpacePoint->toDimensionSpacePoint(),
+            contentGraph: $contentGraph,
+            completeSet: true,
+        );
 
         $events = [
             $this->createRegularWithNode(
+                $interdimensionalSiblings,
                 $contentGraph,
                 $command,
-                $coveredDimensionSpacePoints,
                 $initialPropertyValues
             )
         ];
@@ -223,7 +237,7 @@ trait NodeCreation
             null
         ));
 
-        return new EventsToPublish(
+        return EventsToPublish::createEventsForStreamAndExpectedVersion(
             ContentStreamEventStreamName::fromContentStreamId($contentGraph->getContentStreamId())
                 ->getEventStreamName(),
             RebaseableCommand::enrichWithCommand($command, Events::fromArray($events)),
@@ -232,25 +246,18 @@ trait NodeCreation
     }
 
     private function createRegularWithNode(
+        InterdimensionalSiblings $interdimensionalSiblings,
         ContentGraphInterface $contentGraph,
         CreateNodeAggregateWithNodeAndSerializedProperties $command,
-        DimensionSpacePointSet $coveredDimensionSpacePoints,
         SerializedPropertyValues $initialPropertyValues,
     ): NodeAggregateWithNodeWasCreated {
         return new NodeAggregateWithNodeWasCreated(
-            $contentGraph->getWorkspaceName(),
+            $command->workspaceName,
             $contentGraph->getContentStreamId(),
             $command->nodeAggregateId,
             $command->nodeTypeName,
             $command->originDimensionSpacePoint,
-            $command->succeedingSiblingNodeAggregateId ?
-                $this->resolveInterdimensionalSiblingsForCreation(
-                    $contentGraph,
-                    $command->succeedingSiblingNodeAggregateId,
-                    $command->originDimensionSpacePoint,
-                    $coveredDimensionSpacePoints
-                )
-                : InterdimensionalSiblings::fromDimensionSpacePointSetWithoutSucceedingSiblings($coveredDimensionSpacePoints),
+            $interdimensionalSiblings,
             $command->parentNodeAggregateId,
             $command->nodeName,
             $initialPropertyValues,
@@ -260,7 +267,6 @@ trait NodeCreation
     }
 
     /**
-     * @throws ContentStreamDoesNotExistYet
      * @throws NodeTypeNotFound
      * @return array<EventInterface>
      */
@@ -283,7 +289,8 @@ trait NodeCreation
                 ?? NodeAggregateId::create();
             $initialPropertyValues = SerializedPropertyValues::defaultFromNodeType(
                 $childNodeType,
-                $this->getPropertyConverter()
+                $this->getPropertyConverter(),
+                $this->clock
             );
 
             $events[] = new NodeAggregateWithNodeWasCreated(

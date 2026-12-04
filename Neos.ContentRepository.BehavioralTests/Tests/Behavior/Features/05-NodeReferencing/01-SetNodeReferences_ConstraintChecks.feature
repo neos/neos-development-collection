@@ -1,4 +1,3 @@
-@contentrepository @adapters=DoctrineDBAL,Postgres
 Feature: Constraint checks on SetNodeReferences
 
   As a user of the CR I expect invalid SetNodeReferences commands to be blocked
@@ -53,16 +52,6 @@ Feature: Constraint checks on SetNodeReferences
       | source-nodandaise | Neos.ContentRepository.Testing:NodeWithReferences | lady-eleonode-rootford |
       | anthony-destinode | Neos.ContentRepository.Testing:ReferencedNode     | lady-eleonode-rootford |
       | berta-destinode   | Neos.ContentRepository.Testing:ReferencedNode     | lady-eleonode-rootford |
-
-  Scenario: Try to reference nodes in a workspace whose content stream is closed
-    When the event ContentStreamWasClosed was published with payload:
-      | Key             | Value           |
-      | contentStreamId | "cs-identifier" |
-    When the command SetNodeReferences is executed with payload and exceptions are caught:
-      | Key                   | Value                            |
-      | sourceNodeAggregateId | "source-nodandaise"              |
-      | references            | [{"referenceName": "referenceProperty", "references": [{"target":"anthony-destinode"}]}] |
-    Then the last command should have thrown an exception of type "ContentStreamIsClosed"
 
   # checks for contentStreamId
   Scenario: Try to reference nodes in a non-existent content stream

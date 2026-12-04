@@ -7,19 +7,19 @@ namespace Neos\ContentRepository\Core\CommandHandler;
 use Neos\ContentRepository\Core\EventStore\DecoratedEvent;
 use Neos\ContentRepository\Core\EventStore\EventInterface;
 use Neos\ContentRepository\Core\EventStore\EventNormalizer;
-use Neos\ContentRepository\Core\EventStore\EventsToPublish;
+use Neos\ContentRepository\Core\EventStore\EventsForStream;
 use Neos\ContentRepository\Core\Feature\RebaseableCommand;
-use Neos\ContentRepository\Core\Feature\WorkspaceRebase\ConflictingEvents;
 use Neos\ContentRepository\Core\Feature\WorkspaceRebase\ConflictingEvent;
+use Neos\ContentRepository\Core\Feature\WorkspaceRebase\ConflictingEvents;
 use Neos\ContentRepository\Core\Projection\ContentGraph\ContentGraphProjectionInterface;
 use Neos\ContentRepository\Core\SharedModel\Workspace\WorkspaceName;
-use Neos\EventStore\Helper\InMemoryEventStore;
-use Neos\EventStore\Model\Event\EventMetadata;
+use Neos\EventStore\Adapter\InMemoryEventStore;
 use Neos\EventStore\Model\Event\SequenceNumber;
 use Neos\EventStore\Model\Events;
 use Neos\EventStore\Model\EventStream\EventStreamInterface;
 use Neos\EventStore\Model\EventStream\ExpectedVersion;
 use Neos\EventStore\Model\EventStream\VirtualStreamName;
+use Psr\Clock\ClockInterface;
 
 /**
  * The CommandSimulator is used during the publishing process, for partial publishing and workspace rebasing.
@@ -55,7 +55,7 @@ final class CommandSimulator
         private readonly CommandBus $commandBus,
         private readonly WorkspaceName $workspaceNameToSimulateIn,
     ) {
-        $this->inMemoryEventStore = new InMemoryEventStore();
+        $this->inMemoryEventStore = new InMemoryEventStore(self::getFakeZeroClock());
         $this->conflictingEvents = new ConflictingEvents();
     }
 
@@ -99,13 +99,20 @@ final class CommandSimulator
             return;
         }
 
-        if (!$eventsToPublish instanceof EventsToPublish) {
-            throw new \RuntimeException(sprintf('%s expects an instance of %s to be returned. Got %s when handling %s', self::class, EventsToPublish::class, get_debug_type($eventsToPublish), $rebaseableCommand->originalCommand::class));
+        if ($eventsToPublish->eventsForStreams->count() !== 1) {
+            // limitation: the command handlers are only supposed to return events on a single stream during publishing
+            throw new \RuntimeException(sprintf(
+                'command simulations expect a single stream to be written to via EventsToPublish::createEventsForStream(). Got %d commits on streams %s when handling %s',
+                $eventsToPublish->eventsForStreams->count(),
+                join(',', $eventsToPublish->eventsForStreams->map(fn (EventsForStream $eventsForStream) => $eventsForStream->streamName->value)),
+                $rebaseableCommand->originalCommand::class
+            ));
         }
+        $eventsForSingleStream = $eventsToPublish->eventsForStreams->first();
 
         $isFirstEvent = true;
         $normalizedEvents = Events::fromArray(
-            $eventsToPublish->events->map(function (EventInterface|DecoratedEvent $event) use ($rebaseableCommand, &$isFirstEvent) {
+            $eventsForSingleStream->events->map(function (EventInterface|DecoratedEvent $event) use ($rebaseableCommand, &$isFirstEvent) {
                 $metadata = $event instanceof DecoratedEvent ? $event->eventMetadata?->value ?? [] : [];
                 if ($isFirstEvent) {
                     $metadata['debug_reason'] = sprintf('Rebased from %s', $rebaseableCommand->originalSequenceNumber->value);
@@ -123,7 +130,7 @@ final class CommandSimulator
         // concurrently.
         // HINT: We cannot use $eventsToPublish->expectedVersion, because this is based on the PERSISTENT event stream (having different numbers)
         $this->inMemoryEventStore->commit(
-            $eventsToPublish->streamName,
+            $eventsForSingleStream->streamName,
             $normalizedEvents,
             ExpectedVersion::ANY()
         );
@@ -161,5 +168,19 @@ final class CommandSimulator
     public function getConflictingEvents(): ConflictingEvents
     {
         return $this->conflictingEvents;
+    }
+
+    /**
+     * The recordedAt times generated during the simulation are not used as we upcast the events to domain events and recommit them
+     * {@see \Neos\ContentRepository\Core\Feature\WorkspaceCommandHandler::getCopiedEventsOfEventStream}
+     */
+    private static function getFakeZeroClock(): ClockInterface
+    {
+        return new class () implements ClockInterface {
+            public function now(): \DateTimeImmutable
+            {
+                return new \DateTimeImmutable('@0');
+            }
+        };
     }
 }

@@ -1,4 +1,5 @@
 <?php
+
 namespace Neos\Neos\Tests\Unit\ViewHelpers;
 
 /*
@@ -11,17 +12,18 @@ namespace Neos\Neos\Tests\Unit\ViewHelpers;
  * source code.
  */
 
+use Neos\ContentRepository\Core\NodeType\NodeType;
 use Neos\ContentRepository\Core\Projection\ContentGraph\Node;
-use Neos\FluidAdaptor\Core\ViewHelper\Exception;
-use Neos\FluidAdaptor\Tests\Unit\ViewHelpers\ViewHelperBaseTestcase;
 use Neos\Flow\Security\Authorization\PrivilegeManagerInterface;
 use Neos\FluidAdaptor\Core\ViewHelper\AbstractViewHelper;
-use Neos\Neos\ViewHelpers\ContentElement\EditableViewHelper;
-use Neos\ContentRepository\Core\NodeType\NodeType;
+use Neos\FluidAdaptor\Core\ViewHelper\Exception;
+use Neos\FluidAdaptor\Tests\Unit\ViewHelpers\ViewHelperBaseTestcase;
 use Neos\Fusion\Core\Runtime;
 use Neos\Fusion\FusionObjects\Helpers\FluidView;
 use Neos\Fusion\FusionObjects\TemplateImplementation;
 use Neos\Neos\Service\ContentElementEditableService;
+use Neos\Neos\ViewHelpers\ContentElement\EditableViewHelper;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Test for the contentElement.editable ViewHelper
@@ -106,7 +108,9 @@ class EditableViewHelperTest extends ViewHelperBaseTestcase
         $this->mockContext = ['node' => $this->mockNode];
         $this->mockRuntime->expects(self::any())->method('getCurrentContext')->willReturn($this->mockContext);
         $this->mockTemplateImplementation->expects(self::any())->method('getRuntime')->willReturn($this->mockRuntime);
-        $this->mockView = $this->getAccessibleMock(FluidView::class, [], [], '', false);
+        // onlyMethods([]) mocks nothing in PHPUnit 10+, unlike the old setMethods([]),
+        // so the method configured below has to be listed explicitly
+        $this->mockView = $this->getAccessibleMock(FluidView::class, ['getFusionObject'], [], '', false);
         $this->mockView->expects(self::any())->method('getFusionObject')->willReturn($this->mockTemplateImplementation);
     }
 
@@ -134,9 +138,7 @@ class EditableViewHelperTest extends ViewHelperBaseTestcase
         $this->viewHelperVariableContainer->expects(self::any())->method('getView')->willReturn($this->mockView);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function renderThrowsExceptionIfTheGivenPropertyIsNotAccessible(): void
     {
         $this->expectException(Exception::class);
@@ -146,9 +148,7 @@ class EditableViewHelperTest extends ViewHelperBaseTestcase
         $this->editableViewHelper->render();
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function renderThrowsExceptionIfTheTsTemplateObjectIsNotSet(): void
     {
         $this->expectException(Exception::class);
@@ -160,9 +160,7 @@ class EditableViewHelperTest extends ViewHelperBaseTestcase
         $this->editableViewHelper->render();
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function renderSetsThePropertyValueAsTagContentIfItExists(): void
     {
         $this->mockContentElementEditableService->expects(self::once())->method('wrapContentProperty')->willReturn('someWrappedContent');
@@ -176,9 +174,7 @@ class EditableViewHelperTest extends ViewHelperBaseTestcase
         $this->editableViewHelper->render();
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function renderSetsTheChildNodesAsTagContentIfTheyAreSet(): void
     {
         $this->mockContentElementEditableService->expects(self::once())->method('wrapContentProperty')->willReturn('someWrappedContent');
@@ -194,9 +190,7 @@ class EditableViewHelperTest extends ViewHelperBaseTestcase
         $this->editableViewHelper->render();
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function renderCallsContentElementEditableServiceForAugmentation(): void
     {
         $this->templateVariables = [
@@ -210,9 +204,7 @@ class EditableViewHelperTest extends ViewHelperBaseTestcase
         $this->editableViewHelper->render();
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function renderUsesTheNodeArgumentIfSet(): void
     {
         $this->mockContentElementEditableService->expects(self::once())->method('wrapContentProperty')->willReturn('someWrappedContent');

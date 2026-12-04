@@ -19,12 +19,54 @@ use Neos\ContentRepository\Core\Subscription\ProjectionSubscriptionStatus;
 use Neos\ContentRepository\Core\Subscription\SubscriptionError;
 use Neos\ContentRepository\Core\Subscription\SubscriptionId;
 use Neos\ContentRepository\Core\Subscription\SubscriptionStatus;
+use Neos\ContentRepository\Core\Subscription\SubscriptionStatusCollection;
 use Neos\EventStore\Model\Event\SequenceNumber;
 use Neos\EventStore\Model\EventEnvelope;
+use PHPUnit\Framework\Attributes\Test;
 
 final class ProjectionErrorTest extends AbstractSubscriptionEngineTestCase
 {
-    /** @test */
+    #[Test]
+    public function subscriptionErrorLogging()
+    {
+        $exception = new \RuntimeException('This projection is kaputt.', code: 1031);
+        $traceAsString = str_replace(FLOW_PATH_ROOT, '/', $exception->getTraceAsString());
+
+        $subscriptionError = SubscriptionError::fromPreviousStatusAndException(SubscriptionStatus::ACTIVE, $exception);
+
+        self::assertEquals('This projection is kaputt.', $subscriptionError->errorMessage);
+        self::assertSame(
+            <<<MSG
+            Class: RuntimeException
+            Message: This projection is kaputt.
+            Code: 1031
+            File: /Packages/Neos/Neos.ContentRepository.BehavioralTests/Tests/Functional/Subscription/ProjectionErrorTest.php
+            Line: {$exception->getLine()}
+            
+            Trace: {$traceAsString}
+            MSG,
+            str_replace(FLOW_PATH_ROOT, '/', $subscriptionError->errorTrace)
+        );
+
+        $exception = new \RuntimeException('This projection is kaputt.', previous: new \InvalidArgumentException('Infrastructure is kaputt (previous).', code: 1048));
+        $previousTraceAsString = str_replace(FLOW_PATH_ROOT, '/', $exception->getPrevious()->getTraceAsString());
+        $subscriptionError = SubscriptionError::fromPreviousStatusAndException(SubscriptionStatus::ACTIVE, $exception);
+        self::assertStringContainsString(
+            <<<MSG
+            
+            Class: InvalidArgumentException
+            Message: Infrastructure is kaputt (previous).
+            Code: 1048
+            File: /Packages/Neos/Neos.ContentRepository.BehavioralTests/Tests/Functional/Subscription/ProjectionErrorTest.php
+            Line: {$exception->getPrevious()->getLine()}
+            
+            Trace: {$previousTraceAsString}
+            MSG,
+            str_replace(FLOW_PATH_ROOT, '/', $subscriptionError->errorTrace)
+        );
+    }
+
+    #[Test]
     public function projectionWithErrorCanBeReactivated()
     {
         $this->eventStore->setup();
@@ -42,7 +84,7 @@ final class ProjectionErrorTest extends AbstractSubscriptionEngineTestCase
         // catchup active tries to apply the commited event
         $exception = new \RuntimeException('This projection is kaputt.');
         $this->fakeProjection->expects($i = self::exactly(2))->method('apply')->willReturnCallback(function ($_, EventEnvelope $eventEnvelope) use ($i, $exception) {
-            match($i->getInvocationCount()) {
+            match($i->numberOfInvocations()) {
                 1 => [
                     self::assertEquals(1, $eventEnvelope->sequenceNumber->value),
                     throw $exception
@@ -86,7 +128,7 @@ final class ProjectionErrorTest extends AbstractSubscriptionEngineTestCase
         $this->expectOkayStatus('Vendor.Package:FakeProjection', SubscriptionStatus::ACTIVE, SequenceNumber::fromInteger(1));
     }
 
-    /** @test */
+    #[Test]
     public function fixFailedProjectionViaReset()
     {
         $this->eventStore->setup();
@@ -138,7 +180,7 @@ final class ProjectionErrorTest extends AbstractSubscriptionEngineTestCase
         $this->expectOkayStatus('Vendor.Package:SecondFakeProjection', SubscriptionStatus::ACTIVE, SequenceNumber::fromInteger(1));
     }
 
-    /** @test */
+    #[Test]
     public function irreparableProjection()
     {
         // test ways NOT to fix a projection :)
@@ -189,6 +231,9 @@ final class ProjectionErrorTest extends AbstractSubscriptionEngineTestCase
         self::assertEquals(Result::success(), $result);
         self::assertEquals($expectedFailure, $this->subscriptionStatus('Vendor.Package:SecondFakeProjection'));
 
+        // status with filter would show that setup would exclude it
+        self::assertEquals(SubscriptionStatusCollection::fromArray([$expectedFailure]), $this->subscriptionEngine->subscriptionStatusOfSetupExcluded());
+
         // reactivation will attempt to retry fix this, but can only work if the projection is repaired and will lead to an error otherwise:
         $result = $this->subscriptionEngine->reactivate();
         self::assertEquals(1, $result->numberOfProcessedEvents);
@@ -227,7 +272,7 @@ final class ProjectionErrorTest extends AbstractSubscriptionEngineTestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function projectionWithError()
     {
         $this->eventStore->setup();
@@ -272,7 +317,7 @@ final class ProjectionErrorTest extends AbstractSubscriptionEngineTestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function projectionWithErrorAfterSecondEvent()
     {
         $this->eventStore->setup();
@@ -322,7 +367,7 @@ final class ProjectionErrorTest extends AbstractSubscriptionEngineTestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function projectionErrorWithMultipleProjectionsInContentRepositoryHandle()
     {
         $this->eventStore->setup();
@@ -367,7 +412,7 @@ final class ProjectionErrorTest extends AbstractSubscriptionEngineTestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function projectionError_stopsEngineAfterFirstBatch()
     {
         $this->eventStore->setup();

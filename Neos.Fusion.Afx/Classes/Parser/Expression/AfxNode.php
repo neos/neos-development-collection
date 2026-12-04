@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Neos\Fusion\Afx\Parser\Expression;
@@ -44,7 +45,9 @@ class AfxNode
                     if ($lexer->isOpeningBrace()) {
                         $attributes[] = [
                             'type' => 'spread',
-                            'payload' => Spread::parse($lexer)
+                            'from' => $lexer->getCharacterPosition() + 4,
+                            'payload' => Spread::parse($lexer),
+                            'to' => $lexer->getCharacterPosition() - 2
                         ];
                     } else {
                         $attributes[] = [

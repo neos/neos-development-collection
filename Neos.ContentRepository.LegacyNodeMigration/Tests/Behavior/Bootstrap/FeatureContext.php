@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 // @todo remove this require statement
@@ -8,7 +9,6 @@ use Behat\Behat\Context\Context;
 use Behat\Gherkin\Node\TableNode;
 use Neos\Behat\FlowBootstrapTrait;
 use Neos\ContentGraph\DoctrineDbalAdapter\Tests\Behavior\Features\Bootstrap\CrImportExportTrait;
-use Neos\ContentRepository\BehavioralTests\TestSuite\Behavior\CRBehavioralTestsSubjectProvider;
 use Neos\ContentRepository\Core\ContentRepository;
 use Neos\ContentRepository\Core\EventStore\EventNormalizer;
 use Neos\ContentRepository\Core\Factory\ContentRepositoryServiceFactoryDependencies;
@@ -27,14 +27,15 @@ use Neos\ContentRepository\LegacyNodeMigration\Processors\AssetExportProcessor;
 use Neos\ContentRepository\LegacyNodeMigration\Processors\EventExportProcessor;
 use Neos\ContentRepository\LegacyNodeMigration\Processors\SitesExportProcessor;
 use Neos\ContentRepository\LegacyNodeMigration\RootNodeTypeMapping;
+use Neos\ContentRepository\TestSuite\Behavior\Features\Bootstrap\CRBehavioralTestsSubjectProvider;
 use Neos\ContentRepository\TestSuite\Behavior\Features\Bootstrap\CRTestSuiteTrait;
-use Neos\ContentRepository\TestSuite\Fakes\FakeNodeTypeManagerFactory;
 use Neos\ContentRepository\TestSuite\Fakes\FakeContentDimensionSourceFactory;
+use Neos\ContentRepository\TestSuite\Fakes\FakeNodeTypeManagerFactory;
 use Neos\ContentRepositoryRegistry\ContentRepositoryRegistry;
 use Neos\Flow\Property\PropertyMapper;
 use Neos\Flow\ResourceManagement\PersistentResource;
 use Neos\Neos\Domain\Service\NodeTypeNameFactory;
-use PHPUnit\Framework\MockObject\Generator as MockGenerator;
+use PHPUnit\Framework\MockObject\Generator\Generator as MockGenerator;
 
 /**
  * Features context
@@ -103,15 +104,14 @@ class FeatureContext implements Context
         $propertyMapper = $this->getObject(PropertyMapper::class);
 
         // HACK to access the property converter
-        $crInternalsAccess = new class implements ContentRepositoryServiceFactoryInterface {
+        $crInternalsAccess = new class () implements ContentRepositoryServiceFactoryInterface {
             public PropertyConverter|null $propertyConverter;
             public EventNormalizer|null $eventNormalizer;
             public function build(ContentRepositoryServiceFactoryDependencies $serviceFactoryDependencies): ContentRepositoryServiceInterface
             {
                 $this->propertyConverter = $serviceFactoryDependencies->propertyConverter;
                 $this->eventNormalizer = $serviceFactoryDependencies->eventNormalizer;
-                return new class implements ContentRepositoryServiceInterface
-                {
+                return new class () implements ContentRepositoryServiceInterface {
                 };
             }
         };
@@ -136,7 +136,7 @@ class FeatureContext implements Context
     public function theFollowingPersistentResourcesExist(TableNode $resources): void
     {
         foreach ($resources->getHash() as $resourceData) {
-            $mockResource = (new MockGenerator())->getMock(PersistentResource::class, [], [], '', false);
+            $mockResource = (new MockGenerator())->testDouble(PersistentResource::class, true, true, [], [], '', false);
             $mockResource->method('getFilename')->willReturn($resourceData['filename'] ?? 'filename');
             $mockResource->method('getCollectionName')->willReturn($resourceData['collectionName'] ?? 'persistent');
             $mockResource->method('getMediaType')->willReturn($resourceData['mediaType'] ?? 'image/jpeg');
@@ -174,8 +174,7 @@ class FeatureContext implements Context
     public function iRunTheAssetMigration(): void
     {
         $nodeTypeManager = $this->currentContentRepository->getNodeTypeManager();
-        $mockResourceLoader = new class ($this->mockResources) implements ResourceLoaderInterface
-        {
+        $mockResourceLoader = new class ($this->mockResources) implements ResourceLoaderInterface {
             /**
              * @param array<PersistentResource> $mockResources
              */
@@ -223,7 +222,7 @@ class FeatureContext implements Context
     {
         $this->siteDataRows = array_map(
             fn (array $row) => array_map(
-                fn(string $value) => json_decode($value, true),
+                fn (string $value) => json_decode($value, true),
                 $row
             ),
             $siteDataRows->getHash()
@@ -237,7 +236,7 @@ class FeatureContext implements Context
     {
         $this->domainDataRows = array_map(static function (array $row) {
             return array_map(
-                fn(string $value) => json_decode($value, true),
+                fn (string $value) => json_decode($value, true),
                 $row
             );
         }, $domainDataRows->getHash());

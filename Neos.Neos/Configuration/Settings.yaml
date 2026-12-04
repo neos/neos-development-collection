@@ -236,6 +236,11 @@ Neos:
               features:
                 upload: true
                 mediaBrowser: true
+          DateTimeImmutable:
+            typeConverter: Neos\Neos\Service\Mapping\DateStringConverter
+            editor: Neos.Neos/Inspector/Editors/DateTimeEditor
+            editorOptions:
+              format: d-m-Y
           DateTime:
             typeConverter: Neos\Neos\Service\Mapping\DateStringConverter
             editor: Neos.Neos/Inspector/Editors/DateTimeEditor
@@ -309,7 +314,7 @@ Neos:
 
       backendLoginForm:
         backgroundImage: 'resource://Neos.Neos/Public/Images/Login/Wallpaper.webp'
-        backgroundImageAttribution: 'Login background photo of Haida Gwaii / Canada by Oskar Nebelung.'
+        backgroundImageAttribution: 'Login background photo of a Seagull, Cap de ses Salines by Lukas Neugebauer.'
         logoImage: 'resource://Neos.Neos/Public/Images/Login/Logo.svg'
         stylesheets:
           'Neos.Neos:DefaultStyles': 'resource://Neos.Neos/Public/Styles/Login.css'
@@ -516,6 +521,7 @@ Neos:
             'neos_asset_usage': true
             'neos_neos_workspace_metadata': true
             'neos_neos_workspace_role': true
+            'neos_neos_impending_hard_removal_conflict': true
 
   Fusion:
     rendering:

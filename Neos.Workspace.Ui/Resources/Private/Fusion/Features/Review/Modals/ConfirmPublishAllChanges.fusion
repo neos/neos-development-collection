@@ -17,16 +17,9 @@ prototype(Neos.Workspace.Ui:Component.Modal.ConfirmPublishAllChanges) < prototyp
   renderer = afx`
     <div popover id={private.popoverId} hx-indicator="#indicator">
       <header>
-        <button
-          type="button"
-          class="neos-close neos-button"
-          popovertarget={private.popoverId}
-          popovertargetaction="close"
-        >
-          <Neos.Workspace.Ui:Component.Icon icon="times"/>
-        </button>
+        <Neos.Workspace.Ui:Component.Popover.CloseButton id={private.popoverId}/>
         <div class="neos-header">
-          {private.i18n.id('workspaces.publishAllChangesInWorkspaceConfirmation').arguments([props.workspaceTitle])}
+          {private.i18n.id('workspaces.publishAllChangesInWorkspaceConfirmation').arguments([String.htmlSpecialChars(props.workspaceTitle)])}
         </div>
       </header>
       <footer>
@@ -40,7 +33,7 @@ prototype(Neos.Workspace.Ui:Component.Modal.ConfirmPublishAllChanges) < prototyp
           autofocus
           label={private.i18n.id('workspaces.publishAllChanges')}
           icon="fas fa-check-double icon-white"
-          attributes.hx-get={private.publishWorkspaceUri}
+          attributes.hx-post={private.publishWorkspaceUri}
           attributes.hx-select="#workspace-module-content"
           attributes.hx-target="#workspace-module-content"
           attributes.hx-swap="outerHTML"

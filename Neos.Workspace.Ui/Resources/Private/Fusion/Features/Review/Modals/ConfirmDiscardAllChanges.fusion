@@ -17,16 +17,9 @@ prototype(Neos.Workspace.Ui:Component.Modal.ConfirmDiscardAllChanges) < prototyp
   renderer = afx`
     <div popover id={private.popoverId} hx-indicator="#indicator">
       <header>
-        <button
-          type="button"
-          class="neos-close neos-button"
-          popovertarget={private.popoverId}
-          popovertargetaction="close"
-        >
-          <Neos.Workspace.Ui:Component.Icon icon="times"/>
-        </button>
+        <Neos.Workspace.Ui:Component.Popover.CloseButton id={private.popoverId}/>
         <div class="neos-header">
-          {private.i18n.id('workspaces.discardAllChangesInWorkspaceConfirmation').arguments([props.workspaceTitle])}
+          {private.i18n.id('workspaces.discardAllChangesInWorkspaceConfirmation').arguments([String.htmlSpecialChars(props.workspaceTitle)])}
         </div>
       </header>
       <footer>
@@ -40,7 +33,7 @@ prototype(Neos.Workspace.Ui:Component.Modal.ConfirmDiscardAllChanges) < prototyp
           label={private.i18n.id('workspaces.discardAllChanges')}
           icon="trash-alt icon-white"
           autofocus
-          attributes.hx-get={private.discardWorkspaceUri}
+          attributes.hx-post={private.discardWorkspaceUri}
           attributes.hx-select="#workspace-module-content"
           attributes.hx-target="#workspace-module-content"
           attributes.hx-swap="outerHTML"

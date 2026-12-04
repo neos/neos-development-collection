@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /*
@@ -29,11 +30,8 @@ use Neos\Flow\Mvc\Routing\Dto\RouteContext;
 use Neos\Flow\Mvc\Routing\Dto\RouteParameters;
 use Neos\Flow\Mvc\Routing\RouterInterface;
 use Neos\Flow\Persistence\PersistenceManagerInterface;
-use Neos\Flow\ResourceManagement\ResourceManager;
 use Neos\Flow\Tests\FunctionalTestRequestHandler;
 use Neos\Flow\Tests\Unit\Http\Fixtures\SpyRequestHandler;
-use Neos\Media\Domain\Model\Asset;
-use Neos\Media\Domain\Repository\AssetRepository;
 use Neos\Neos\Domain\Model\Domain;
 use Neos\Neos\Domain\Model\Site;
 use Neos\Neos\Domain\Model\SiteConfiguration;
@@ -123,7 +121,7 @@ trait RoutingTrait
         }
 
         $config = Yaml::parse($configYaml->getRaw());
-        $this->routingTraitSiteConfigurationPostLoadHook = new class($config) {
+        $this->routingTraitSiteConfigurationPostLoadHook = new class ($config) {
             public function __construct(
                 private readonly array $config
             ) {
@@ -142,27 +140,6 @@ trait RoutingTrait
     }
 
     /**
-     * @Given an asset with id :assetIdentifier and file name :fileName exists with the content :content
-     */
-    public function anAssetExists(string $assetIdentifier, string $fileName, string $content): void
-    {
-        /** @var ResourceManager $resourceManager */
-        $resourceManager = $this->getObject(ResourceManager::class);
-        /** @var AssetRepository $assetRepository */
-        $assetRepository = $this->getObject(AssetRepository::class);
-
-        $resource = $resourceManager->importResourceFromContent($content, $fileName);
-        $asset = new Asset($resource);
-        ObjectAccess::setProperty($asset, 'Persistence_Object_Identifier', $assetIdentifier, true);
-        $assetRepository->add($asset);
-
-        /** @var PersistenceManagerInterface $persistenceManager */
-        $persistenceManager = $this->getObject(PersistenceManagerInterface::class);
-        $persistenceManager->persistAll();
-        $persistenceManager->clearState();
-    }
-
-    /**
      * @When I am on URL :url
      */
     public function iAmOnUrl(string $url): void
@@ -174,26 +151,6 @@ trait RoutingTrait
         $activeRequestHandler = self::$bootstrap->getActiveRequestHandler();
         assert($activeRequestHandler instanceof FunctionalTestRequestHandler, 'wrong request handler - given ' . get_class($activeRequestHandler) . ' -> You need to include BrowserTrait in the FeatureContext!');
         $activeRequestHandler->setHttpRequest($activeRequestHandler->getHttpRequest()->withUri($this->requestUrl));
-    }
-
-    /**
-     * @Then the matched node should be :nodeAggregateId in dimension :dimensionSpacePoint
-     */
-    public function theMatchedNodeShouldBeInOriginDimension(string $nodeAggregateId, string $dimensionSpacePoint): void
-    {
-        $matchedNodeAddress = $this->match($this->requestUrl);
-        Assert::assertNotNull($matchedNodeAddress, 'Routing result does not have "node" key - this probably means that the FrontendNodeRoutePartHandler did not properly resolve the result.');
-        Assert::assertTrue($matchedNodeAddress->workspaceName->isLive(), 'Workspace should be always live.');
-        Assert::assertSame($nodeAggregateId, $matchedNodeAddress->aggregateId->value);
-        Assert::assertSame(
-            DimensionSpacePoint::fromJsonString($dimensionSpacePoint),
-            $matchedNodeAddress->dimensionSpacePoint,
-            sprintf(
-                'Dimension space point "%s" did not match the expected "%s"',
-                $matchedNodeAddress->dimensionSpacePoint->toJson(),
-                $dimensionSpacePoint
-            )
-        );
     }
 
     /**
@@ -289,6 +246,9 @@ trait RoutingTrait
         $actualResult = $dbal->fetchAllAssociative('SELECT ' . $columns . ' FROM ' . $tablePrefix . '_uri ORDER BY nodeaggregateidpath, dimensionspacepointhash');
         $expectedResult = array_map(static function (array $row) {
             return array_map(static function (string $cell) {
+                if (str_starts_with($cell, 'hash')) {
+                    return DimensionSpacePoint::fromJsonString(substr($cell, strlen('hash')))->hash;
+                }
                 return json_decode($cell, true, 512, JSON_THROW_ON_ERROR);
             }, $row);
         }, $expectedRows->getHash());
@@ -305,9 +265,7 @@ trait RoutingTrait
             $this->currentContentRepository->id,
             WorkspaceName::forLive(),
             DimensionSpacePoint::fromJsonString($dimensionSpacePoint),
-            \str_starts_with($nodeAggregateId, '$')
-                ? $this->rememberedNodeAggregateIds[\mb_substr($nodeAggregateId, 1)]
-                : NodeAggregateId::fromString($nodeAggregateId)
+            NodeAggregateId::fromString($nodeAggregateId)
         );
         $httpRequest = $this->getObject(ServerRequestFactoryInterface::class)->createServerRequest('GET', $this->requestUrl);
         $httpRequest = $this->addRoutingParameters($httpRequest);

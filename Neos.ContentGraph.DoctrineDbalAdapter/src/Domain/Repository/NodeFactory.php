@@ -167,8 +167,20 @@ final class NodeFactory
 
         foreach ($nodeRows as $nodeRow) {
             // A node can occupy exactly one DSP and cover multiple ones...
+            $coveredDimensionSpacePoint = DimensionSpacePoint::fromJsonString(
+                $nodeRow['covereddimensionspacepoint']
+            );
             $occupiedDimensionSpacePoint = $this->dimensionSpacePointRepository->getOriginDimensionSpacePointByHash($nodeRow['origindimensionspacepointhash']);
-            if (!isset($nodesByOccupiedDimensionSpacePoint[$occupiedDimensionSpacePoint->hash])) {
+            if (
+                // FIXME This condition should be exactly ONCE given for every occupation in a node aggregate
+                $coveredDimensionSpacePoint->hash === $occupiedDimensionSpacePoint->hash
+                // FIXME ... but, if poorly fetched a node aggregate does not include its occupation rows.
+                // as hack we support partial node aggregates by picking the first node row for an occupation which might not be the actual occupation
+                // The reason this is hacky is that edge information like subtree tags are not deterministic but dependent on the database returning rows.
+                // See https://github.com/neos/neos-development-collection/pull/5489
+                // This unfortunate hack condition means that the if-body is executed at most 2 times for regular cases.
+                || !isset($nodesByOccupiedDimensionSpacePoint[$occupiedDimensionSpacePoint->hash])
+            ) {
                 // ... so we handle occupation exactly once ...
                 $nodesByOccupiedDimensionSpacePoint[$occupiedDimensionSpacePoint->hash] = $this->mapNodeRowToNode(
                     $nodeRow,
@@ -176,16 +188,13 @@ final class NodeFactory
                     $occupiedDimensionSpacePoint->toDimensionSpacePoint(),
                     $visibilityConstraints
                 );
-                $occupiedDimensionSpacePoints[] = $occupiedDimensionSpacePoint;
+                $occupiedDimensionSpacePoints[$occupiedDimensionSpacePoint->hash] = $occupiedDimensionSpacePoint;
                 $rawNodeAggregateId = $rawNodeAggregateId ?: $nodeRow['nodeaggregateid'];
                 $rawNodeTypeName = $rawNodeTypeName ?: $nodeRow['nodetypename'];
                 $rawNodeName = $rawNodeName ?: $nodeRow['name'];
                 $rawNodeAggregateClassification = $rawNodeAggregateClassification ?: $nodeRow['classification'];
             }
             // ... and coverage always ...
-            $coveredDimensionSpacePoint = DimensionSpacePoint::fromJsonString(
-                $nodeRow['covereddimensionspacepoint']
-            );
             $coveredDimensionSpacePoints[$coveredDimensionSpacePoint->hash] = $coveredDimensionSpacePoint;
 
             $coverageByOccupants[$occupiedDimensionSpacePoint->hash][$coveredDimensionSpacePoint->hash]
@@ -198,7 +207,9 @@ final class NodeFactory
         ksort($coveredDimensionSpacePoints);
 
         // a nodeAggregate only exists if it at least contains one node
-        assert($nodesByOccupiedDimensionSpacePoint !== []);
+        if ($nodesByOccupiedDimensionSpacePoint === []) {
+            throw new \RuntimeException(sprintf('Fatal, no occupation found in fetched node rows for aggregate "%s"', $nodeRows[0]['nodeaggregateid'] ?? ''), 1778049288);
+        }
 
         return NodeAggregate::create(
             $this->contentRepositoryId,
@@ -284,11 +295,10 @@ final class NodeFactory
         }
 
         foreach ($nodesByOccupiedDimensionSpacePointsByNodeAggregate as $rawNodeAggregateId => $nodes) {
-            /** @var string $rawNodeAggregateId */
             $nodeAggregates[] = NodeAggregate::create(
                 $this->contentRepositoryId,
                 $workspaceName,
-                NodeAggregateId::fromString($rawNodeAggregateId),
+                NodeAggregateId::fromString((string)$rawNodeAggregateId),
                 $classificationByNodeAggregate[$rawNodeAggregateId],
                 $nodeTypeNames[$rawNodeAggregateId],
                 $nodeNames[$rawNodeAggregateId],
@@ -322,6 +332,9 @@ final class NodeFactory
             throw new \RuntimeException(sprintf('Failed to JSON-decode subtree tags from JSON string %s: %s', $subtreeTagsJson, $e->getMessage()), 1716476904, $e);
         }
         foreach ($subtreeTagsArray as $tagValue => $explicit) {
+            if (!is_string($tagValue)) {
+                throw new \RuntimeException(sprintf('Fatal: SubtreeTags are never purely numeric. Got %d', $tagValue), 1768047428);
+            }
             if ($explicit) {
                 $explicitTags[] = $tagValue;
             } else {
@@ -336,7 +349,7 @@ final class NodeFactory
 
     private static function parseDateTimeString(string $string): \DateTimeImmutable
     {
-        $result = \DateTimeImmutable::createFromFormat('Y-m-d H:i:s', $string);
+        $result = \DateTimeImmutable::createFromFormat('Y-m-d H:i:s', $string, new \DateTimeZone('UTC'));
         if ($result === false) {
             throw new \RuntimeException(sprintf('Failed to parse "%s" into a valid DateTime', $string), 1678902055);
         }

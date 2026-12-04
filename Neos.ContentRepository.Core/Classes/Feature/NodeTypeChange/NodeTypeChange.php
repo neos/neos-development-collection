@@ -14,22 +14,24 @@ declare(strict_types=1);
 
 namespace Neos\ContentRepository\Core\Feature\NodeTypeChange;
 
-use Neos\ContentRepository\Core\CommandHandler\CommandHandlingDependencies;
-use Neos\ContentRepository\Core\DimensionSpace\OriginDimensionSpacePoint;
+use Neos\ContentRepository\Core\DimensionSpace\DimensionSpacePointSet;
 use Neos\ContentRepository\Core\DimensionSpace\OriginDimensionSpacePointSet;
 use Neos\ContentRepository\Core\EventStore\EventInterface;
 use Neos\ContentRepository\Core\EventStore\Events;
 use Neos\ContentRepository\Core\EventStore\EventsToPublish;
-use Neos\ContentRepository\Core\Feature\RebaseableCommand;
 use Neos\ContentRepository\Core\Feature\Common\NodeTypeChangeInternals;
 use Neos\ContentRepository\Core\Feature\Common\TetheredNodeInternals;
 use Neos\ContentRepository\Core\Feature\ContentStreamEventStreamName;
 use Neos\ContentRepository\Core\Feature\NodeCreation\Dto\NodeAggregateIdsByNodePaths;
 use Neos\ContentRepository\Core\Feature\NodeModification\Dto\SerializedPropertyValues;
 use Neos\ContentRepository\Core\Feature\NodeModification\Event\NodePropertiesWereSet;
+use Neos\ContentRepository\Core\Feature\NodeRemoval\Event\NodeAggregateWasRemoved;
 use Neos\ContentRepository\Core\Feature\NodeTypeChange\Command\ChangeNodeAggregateType;
+use Neos\ContentRepository\Core\Feature\NodeTypeChange\Dto\NodeAggregateTypeChangeChildConstraintConflictResolutionMarkWithTagStrategy;
 use Neos\ContentRepository\Core\Feature\NodeTypeChange\Dto\NodeAggregateTypeChangeChildConstraintConflictResolutionStrategy;
 use Neos\ContentRepository\Core\Feature\NodeTypeChange\Event\NodeAggregateTypeWasChanged;
+use Neos\ContentRepository\Core\Feature\RebaseableCommand;
+use Neos\ContentRepository\Core\Feature\SubtreeTagging\Event\SubtreeWasTagged;
 use Neos\ContentRepository\Core\NodeType\NodeType;
 use Neos\ContentRepository\Core\NodeType\NodeTypeManager;
 use Neos\ContentRepository\Core\NodeType\NodeTypeName;
@@ -110,7 +112,7 @@ trait NodeTypeChange
         NodeTypeName $newNodeTypeName,
         NodeAggregateIdsByNodePaths $nodeAggregateIdsByNodePaths,
         NodePath $currentNodePath,
-        NodeAggregateTypeChangeChildConstraintConflictResolutionStrategy $conflictResolutionStrategy,
+        NodeAggregateTypeChangeChildConstraintConflictResolutionStrategy|NodeAggregateTypeChangeChildConstraintConflictResolutionMarkWithTagStrategy $conflictResolutionStrategy,
         NodeAggregateIds $alreadyRemovedNodeAggregates,
     ): Events;
 
@@ -122,15 +124,13 @@ trait NodeTypeChange
      */
     private function handleChangeNodeAggregateType(
         ChangeNodeAggregateType $command,
-        CommandHandlingDependencies $commandHandlingDependencies
     ): EventsToPublish {
         /**************
          * Constraint checks
          **************/
-        // existence of content stream, node type and node aggregate
-        $this->requireContentStream($command->workspaceName, $commandHandlingDependencies);
-        $contentGraph = $commandHandlingDependencies->getContentGraph($command->workspaceName);
-        $expectedVersion = $this->getExpectedVersionOfContentStream($contentGraph->getContentStreamId(), $commandHandlingDependencies);
+        // existence of workspace, node type and node aggregate
+        $contentGraph = $this->commandHandlingDependencies->getContentGraph($command->workspaceName);
+        $expectedVersion = $this->getExpectedVersionOfContentStream($contentGraph->getContentStreamId());
         $newNodeType = $this->requireNodeType($command->newNodeTypeName);
         $nodeAggregate = $this->requireProjectedNodeAggregate(
             $contentGraph,
@@ -160,17 +160,21 @@ trait NodeTypeChange
         }
 
         match ($command->strategy) {
-            NodeAggregateTypeChangeChildConstraintConflictResolutionStrategy::STRATEGY_HAPPY_PATH,
-            NodeAggregateTypeChangeChildConstraintConflictResolutionStrategy::STRATEGY_PROMISED_CASCADE,
+            NodeAggregateTypeChangeChildConstraintConflictResolutionStrategy::STRATEGY_HAPPY_PATH
                 => $this->requireConstraintsImposedByHappyPathStrategyAreMet(
                     $contentGraph,
                     $nodeAggregate,
                     $newNodeType,
-                    $command->strategy === NodeAggregateTypeChangeChildConstraintConflictResolutionStrategy::STRATEGY_PROMISED_CASCADE
-                        ? $nodeAggregate->nodeTypeName
-                        : null,
+                    null,
                 ),
-            NodeAggregateTypeChangeChildConstraintConflictResolutionStrategy::STRATEGY_DELETE => null
+            NodeAggregateTypeChangeChildConstraintConflictResolutionStrategy::STRATEGY_PROMISED_CASCADE
+                => $this->requireConstraintsImposedByHappyPathStrategyAreMet(
+                    $contentGraph,
+                    $nodeAggregate,
+                    $newNodeType,
+                    $nodeAggregate->nodeTypeName,
+                ),
+            default => null,
         };
 
         /**************
@@ -183,6 +187,13 @@ trait NodeTypeChange
         // Write the auto-created descendant node aggregate ids back to the command;
         // so that when rebasing the command, it stays fully deterministic.
         $command = $command->withTetheredDescendantNodeAggregateIds($descendantNodeAggregateIds);
+
+        foreach ($descendantNodeAggregateIds->getNodeAggregateIds() as $descendantNodeAggregateId) {
+            $this->requireProjectedNodeAggregateToNotExist(
+                $contentGraph,
+                $descendantNodeAggregateId
+            );
+        }
 
         /**************
          * Creating the events
@@ -198,11 +209,16 @@ trait NodeTypeChange
 
         # Handle property adjustments
         $newNodeType = $this->requireNodeType($command->newNodeTypeName);
-        foreach ($nodeAggregate->getNodes() as $node) {
+        // NodeTypeChange is not allowed on root, thus we don't handle the empty dimension case
+        $orderedOccupiedDimensionSpacePoints = $this->requireOrderedOriginDimensionSpacePoints($nodeAggregate->occupiedDimensionSpacePoints);
+        foreach ($orderedOccupiedDimensionSpacePoints as $originDimensionSpacePoint) {
+            $node = $nodeAggregate->getNodeByOccupiedDimensionSpacePoint($originDimensionSpacePoint);
+
             $presentPropertyKeys = array_keys(iterator_to_array($node->properties->serialized()));
             $complementaryPropertyValues = SerializedPropertyValues::defaultFromNodeType(
                 $newNodeType,
-                $this->propertyConverter
+                $this->propertyConverter,
+                $this->clock
             )
                 ->unsetProperties(PropertyNames::fromArray($presentPropertyKeys));
             $obsoletePropertyNames = PropertyNames::fromArray(
@@ -217,29 +233,36 @@ trait NodeTypeChange
                     $contentGraph->getWorkspaceName(),
                     $contentGraph->getContentStreamId(),
                     $nodeAggregate->nodeAggregateId,
-                    $node->originDimensionSpacePoint,
-                    $nodeAggregate->getCoverageByOccupant($node->originDimensionSpacePoint),
+                    $originDimensionSpacePoint,
+                    $nodeAggregate->getCoverageByOccupant($originDimensionSpacePoint),
                     $complementaryPropertyValues,
                     $obsoletePropertyNames
                 );
             }
         }
 
-        // remove disallowed nodes
+        // remove or tag disallowed nodes
         $alreadyRemovedNodeAggregateIds = NodeAggregateIds::createEmpty();
         if ($command->strategy === NodeAggregateTypeChangeChildConstraintConflictResolutionStrategy::STRATEGY_DELETE) {
-            array_push($events, ...$this->deleteDisallowedNodesWhenChangingNodeType(
-                $contentGraph,
-                $nodeAggregate,
-                $newNodeType,
-                $alreadyRemovedNodeAggregateIds,
-            ));
-            array_push($events, ...$this->deleteObsoleteTetheredNodesWhenChangingNodeType(
-                $contentGraph,
-                $nodeAggregate,
-                $newNodeType,
-                $alreadyRemovedNodeAggregateIds
-            ));
+            $handleNode = fn (NodeAggregate $nodeAggregateToDelete, DimensionSpacePointSet $points) => new NodeAggregateWasRemoved(
+                $contentGraph->getWorkspaceName(),
+                $contentGraph->getContentStreamId(),
+                $nodeAggregateToDelete->nodeAggregateId,
+                $points,
+            );
+
+            array_push($events, ...$this->handleDisallowedNodesWhenChangingNodeType($contentGraph, $nodeAggregate, $newNodeType, $alreadyRemovedNodeAggregateIds, $handleNode));
+            array_push($events, ...$this->handleObsoleteTetheredNodesWhenChangingNodeType($contentGraph, $nodeAggregate, $newNodeType, $alreadyRemovedNodeAggregateIds, $handleNode));
+        } elseif ($command->strategy instanceof NodeAggregateTypeChangeChildConstraintConflictResolutionMarkWithTagStrategy) {
+            $handleNode = fn (NodeAggregate $aggregateToTag, DimensionSpacePointSet $points) => new SubtreeWasTagged(
+                $contentGraph->getWorkspaceName(),
+                $contentGraph->getContentStreamId(),
+                $aggregateToTag->nodeAggregateId,
+                $points,
+                $command->strategy->subtreeTag,
+            );
+            array_push($events, ...$this->handleDisallowedNodesWhenChangingNodeType($contentGraph, $nodeAggregate, $newNodeType, $alreadyRemovedNodeAggregateIds, $handleNode));
+            array_push($events, ...$this->handleObsoleteTetheredNodesWhenChangingNodeType($contentGraph, $nodeAggregate, $newNodeType, $alreadyRemovedNodeAggregateIds, $handleNode));
         }
 
         // handle (missing) tethered node aggregates
@@ -275,7 +298,7 @@ trait NodeTypeChange
             }
         }
 
-        return new EventsToPublish(
+        return EventsToPublish::createEventsForStreamAndExpectedVersion(
             ContentStreamEventStreamName::fromContentStreamId($contentGraph->getContentStreamId())->getEventStreamName(),
             RebaseableCommand::enrichWithCommand(
                 $command,
@@ -286,8 +309,8 @@ trait NodeTypeChange
     }
 
     /**
-     * NOTE: when changing this method, {@see NodeTypeChange::deleteDisallowedNodesWhenChangingNodeType}
-     * needs to be modified as well (as they are structurally the same)
+     * NOTE: when changing this method, also check {@see NodeTypeChangeInternals::handleDisallowedNodesWhenChangingNodeType}
+     * which applies the same traversal pattern to produce events.
      * @throws NodeConstraintException|NodeTypeNotFound
      */
     private function requireConstraintsImposedByHappyPathStrategyAreMet(
@@ -313,10 +336,20 @@ trait NodeTypeChange
             } else {
                 $childNodeTypeForConstraintChecks = $this->requireNodeType($childNodeAggregate->nodeTypeName);
             }
-            $this->requireNodeTypeConstraintsImposedByParentToBeMet(
-                $newNodeType,
-                $childNodeTypeForConstraintChecks
-            );
+            if (
+                $childNodeAggregate->classification->isTethered()
+                && $childNodeAggregate->nodeName
+                && $newNodeType->tetheredNodeTypeDefinitions->get($childNodeAggregate->nodeName)?->nodeTypeName
+                    === $childNodeAggregate->nodeTypeName
+            ) {
+                // this tethered child node aggregate matches the tethered node declaration of the new node type
+                // and thus can stay the same and will simply be ignored
+            } else {
+                $this->requireNodeTypeConstraintsImposedByParentToBeMet(
+                    $newNodeType,
+                    $childNodeTypeForConstraintChecks
+                );
+            }
 
             // we do not need to test for grandparents here, as we did not modify the grandparents.
             // Thus, if it was allowed before, it is allowed now.
@@ -339,11 +372,21 @@ trait NodeTypeChange
                 } else {
                     $grandChildNodeTypeForConstraintChecks = $this->requireNodeType($grandchildNodeAggregate->nodeTypeName);
                 }
-                $this->requireNodeTypeConstraintsImposedByGrandparentToBeMet(
-                    $newNodeType, // the grandparent node type changes
-                    $childNodeAggregate->nodeName,
-                    $grandChildNodeTypeForConstraintChecks
-                );
+                if (
+                    $grandchildNodeAggregate->classification->isTethered()
+                    && $grandchildNodeAggregate->nodeName
+                    && $childNodeTypeForConstraintChecks->tetheredNodeTypeDefinitions->get($grandchildNodeAggregate->nodeName)?->nodeTypeName
+                        === $grandChildNodeTypeForConstraintChecks->name
+                ) {
+                    // this tethered grandchild node aggregate matches the tethered node declaration of the child's potentially new node type
+                    // and thus can stay the same and will simply be ignored
+                } else {
+                    $this->requireNodeTypeConstraintsImposedByGrandparentToBeMet(
+                        $newNodeType, // the grandparent node type changes
+                        $childNodeAggregate->nodeName,
+                        $grandChildNodeTypeForConstraintChecks
+                    );
+                }
             }
 
             foreach ($newNodeType->tetheredNodeTypeDefinitions as $tetheredNodeTypeDefinition) {

@@ -1,4 +1,3 @@
-@contentrepository @adapters=DoctrineDBAL
 Feature: Change node aggregate type - basic error cases
 
   As a user of the CR I want to change the type of a node aggregate.
@@ -76,18 +75,6 @@ Feature: Change node aggregate type - basic error cases
       | newNodeTypeName | "Neos.ContentRepository.Testing:ChildOfNodeTypeA" |
       | strategy        | "happypath"                                       |
     Then the last command should have thrown an exception of type "WorkspaceDoesNotExist"
-
-  Scenario: Try to change the node aggregate type in a workspace whose content stream is closed
-    When the event ContentStreamWasClosed was published with payload:
-      | Key             | Value           |
-      | contentStreamId | "cs-identifier" |
-    And the command ChangeNodeAggregateType is executed with payload and exceptions are caught:
-      | Key             | Value                                             |
-      | workspaceName   | "live"                                            |
-      | nodeAggregateId | "sir-david-nodenborough"                          |
-      | newNodeTypeName | "Neos.ContentRepository.Testing:ChildOfNodeTypeA" |
-      | strategy        | "happypath"                                       |
-    Then the last command should have thrown an exception of type "ContentStreamIsClosed"
 
   Scenario: Try to change the type on a non-existing node aggregate
     When the command ChangeNodeAggregateType is executed with payload and exceptions are caught:
@@ -205,3 +192,45 @@ Feature: Change node aggregate type - basic error cases
       | newNodeTypeName | "Neos.ContentRepository.Testing:GrandParentNodeType" |
       | strategy        | "happypath"                                          |
     Then the last command should have thrown an exception of type "NodeAggregateIsUntethered"
+
+  Scenario: Try to change a node to a type with a descendant tethered node declaration and specify a tethered descendant id which is already occupied
+    When the following CreateNodeAggregateWithNode commands are executed:
+      | nodeAggregateId   | parentNodeAggregateId  | nodeTypeName                          |
+      | oddnode-tetherton | lady-eleonode-rootford | Neos.ContentRepository.Testing:Simple |
+
+    And the command ChangeNodeAggregateType is executed with payload and exceptions are caught:
+      | Key                                | Value                                                |
+      | nodeAggregateId                    | "sir-david-nodenborough"                             |
+      | newNodeTypeName                    | "Neos.ContentRepository.Testing:GrandParentNodeType" |
+      | strategy                           | "happypath"                                          |
+      | tetheredDescendantNodeAggregateIds | { "child-of-type-b": "oddnode-tetherton"}             |
+    Then the last command should have thrown an exception of type "NodeAggregateCurrentlyExists"
+
+    # "nodewyn-tetherton" is already occupied by its current tethered node
+    And the command ChangeNodeAggregateType is executed with payload and exceptions are caught:
+      | Key                                | Value                                                                                      |
+      | nodeAggregateId                    | "sir-david-nodenborough"                                                                   |
+      | newNodeTypeName                    | "Neos.ContentRepository.Testing:GrandParentNodeType"                                       |
+      | strategy                           | "happypath"                                                                                |
+      | tetheredDescendantNodeAggregateIds | { "child-of-type-b": "nodimer-tetherton", "child-of-type-b/tethered": "nodewyn-tetherton"} |
+    Then the last command should have thrown an exception of type "NodeAggregateCurrentlyExists"
+
+  Scenario: Try to change a node to a type while the dimension configuration was also changed
+    And the command CreateNodeVariant is executed with payload:
+      | Key             | Value                    |
+      | nodeAggregateId | "sir-david-nodenborough" |
+      | sourceOrigin    | {"language": "de"}       |
+      | targetOrigin    | {"language": "gsw"}      |
+
+    And I change the content dimensions in content repository "default" to:
+      | Identifier | Values | Generalizations |
+      | language   | de, ch | ch->de          |
+
+    # If we are not migrated to the new configuration we cannot ensure that the variation events are issued correctly.
+    And the command ChangeNodeAggregateType is executed with payload and exceptions are caught:
+      | Key                                | Value                                      |
+      | nodeAggregateId                    | "sir-david-nodenborough"                   |
+      | newNodeTypeName                    | "Neos.ContentRepository.Testing:NodeTypeA" |
+      | strategy                           | "delete"                                   |
+      | tetheredDescendantNodeAggregateIds | { "childoftypea": "new-tethered"}          |
+    Then the last command should have thrown an exception of type "DimensionSpacePointNotFound"

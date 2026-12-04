@@ -1,4 +1,5 @@
 <?php
+
 namespace Neos\Media\Tests\Unit\Domain\Model\Adjustment;
 
 /*
@@ -10,24 +11,23 @@ namespace Neos\Media\Tests\Unit\Domain\Model\Adjustment;
  * information, please view the LICENSE file which was distributed with this
  * source code.
  */
-
-use Neos\Media\Imagine\Box;
 use Neos\Flow\Tests\UnitTestCase;
 use Neos\Media\Domain\Model\Adjustment\ResizeImageAdjustment;
 use Neos\Media\Domain\Model\ImageInterface;
+use Neos\Media\Imagine\Box;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Test case for the Resize Image Adjustment
  */
 class ResizeImageAdjustmentTest extends UnitTestCase
 {
-    /**
-     * @test
-     */
+    #[Test]
     public function widthAndHeightDeterminedByExplicitlySetWidthAndHeightWithInsetMode()
     {
         /** @var ResizeImageAdjustment $adjustment */
-        $adjustment = $this->getAccessibleMock(ResizeImageAdjustment::class, ['dummy']);
+        $adjustment = $this->getAccessibleMock(ResizeImageAdjustment::class, []);
 
         $originalDimensions = new Box(400, 300);
         $expectedDimensions = new Box(110, 83);
@@ -40,13 +40,11 @@ class ResizeImageAdjustmentTest extends UnitTestCase
     }
 
 
-    /**
-     * @test
-     */
+    #[Test]
     public function widthAndHeightDeterminedByExplicitlySetWidthAndHeightWithOutboundMode()
     {
         /** @var ResizeImageAdjustment $adjustment */
-        $adjustment = $this->getAccessibleMock(ResizeImageAdjustment::class, ['dummy']);
+        $adjustment = $this->getAccessibleMock(ResizeImageAdjustment::class, []);
 
         $originalDimensions = new Box(400, 300);
         $expectedDimensions = new Box(110, 110);
@@ -58,13 +56,11 @@ class ResizeImageAdjustmentTest extends UnitTestCase
         self::assertEquals($expectedDimensions, $adjustment->_call('calculateDimensions', $originalDimensions));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function ifWidthIsSetHeightIsDeterminedByTheOriginalAspectRatio()
     {
         /** @var ResizeImageAdjustment $adjustment */
-        $adjustment = $this->getAccessibleMock(ResizeImageAdjustment::class, ['dummy']);
+        $adjustment = $this->getAccessibleMock(ResizeImageAdjustment::class, []);
 
         $originalDimensions = new Box(400, 300);
         $expectedDimensions = new Box(110, 83);
@@ -74,13 +70,11 @@ class ResizeImageAdjustmentTest extends UnitTestCase
         self::assertEquals($expectedDimensions, $adjustment->_call('calculateDimensions', $originalDimensions));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function ifHeightIsSetWidthIsDeterminedByTheOriginalAspectRatio()
     {
         /** @var ResizeImageAdjustment $adjustment */
-        $adjustment = $this->getAccessibleMock(ResizeImageAdjustment::class, ['dummy']);
+        $adjustment = $this->getAccessibleMock(ResizeImageAdjustment::class, []);
 
         $originalDimensions = new Box(400, 300);
         $expectedDimensions = new Box(127, 95);
@@ -90,13 +84,11 @@ class ResizeImageAdjustmentTest extends UnitTestCase
         self::assertEquals($expectedDimensions, $adjustment->_call('calculateDimensions', $originalDimensions));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function minimumHeightIsGreaterZero()
     {
         /** @var ResizeImageAdjustment $adjustment */
-        $adjustment = $this->getAccessibleMock(ResizeImageAdjustment::class, ['dummy'], [
+        $adjustment = $this->getAccessibleMock(ResizeImageAdjustment::class, [], [
             [
                 'maximumWidth' => 250,
                 'maximumHeight' => 250,
@@ -110,13 +102,11 @@ class ResizeImageAdjustmentTest extends UnitTestCase
         self::assertEquals($expectedDimensions, $adjustment->_call('calculateDimensions', $originalDimensions));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function minimumWidthIsGreaterZero()
     {
         /** @var ResizeImageAdjustment $adjustment */
-        $adjustment = $this->getAccessibleMock(ResizeImageAdjustment::class, ['dummy'], [
+        $adjustment = $this->getAccessibleMock(ResizeImageAdjustment::class, [], [
             [
                 'maximumWidth' => 250,
                 'maximumHeight' => 250,
@@ -135,7 +125,7 @@ class ResizeImageAdjustmentTest extends UnitTestCase
      *
      * @return array
      */
-    public function minimumAndMaximumDimensions()
+    public static function minimumAndMaximumDimensions()
     {
         return [
             [null, 110, null, null, 110, 83, ImageInterface::RATIOMODE_INSET, false], # maximum width respects aspect ratio
@@ -152,10 +142,8 @@ class ResizeImageAdjustmentTest extends UnitTestCase
         ];
     }
 
-    /**
-     * @dataProvider minimumAndMaximumDimensions()
-     * @test
-     */
+    #[DataProvider('minimumAndMaximumDimensions')]
+    #[Test]
     public function combinationsOfMaximumAndMinimumWidthAndHeightAreCalculatedCorrectly($width, $maximumWidth, $height, $maximumHeight, $expectedWidth, $expectedHeight, $ratioMode, $allowUpScaling)
     {
         $options = [
@@ -168,7 +156,7 @@ class ResizeImageAdjustmentTest extends UnitTestCase
         ];
 
         /** @var ResizeImageAdjustment $adjustment */
-        $adjustment = $this->getAccessibleMock(ResizeImageAdjustment::class, ['dummy'], [$options]);
+        $adjustment = $this->getAccessibleMock(ResizeImageAdjustment::class, [], [$options]);
 
         $originalDimensions = new Box(400, 300);
         $expectedDimensions = new Box($expectedWidth, $expectedHeight);

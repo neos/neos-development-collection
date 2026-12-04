@@ -1,4 +1,5 @@
 <?php
+
 namespace Neos\Neos\Tests\Functional\Domain\Service;
 
 /*
@@ -11,12 +12,13 @@ namespace Neos\Neos\Tests\Functional\Domain\Service;
  * source code.
  */
 
+use Neos\ContentRepository\Domain\Service\NodeTypeManager;
+use Neos\Flow\Tests\FunctionalTestCase;
 use Neos\Neos\Domain\Exception;
 use Neos\Neos\Domain\Service\FusionSourceCodeFactory;
-use Symfony\Component\Yaml\Parser as YamlParser;
-use Neos\Flow\Tests\FunctionalTestCase;
 use Neos\Neos\Tests\Functional\Domain\Service\Fixtures\TestablePrototypeGenerator;
-use Neos\ContentRepository\Domain\Service\NodeTypeManager;
+use PHPUnit\Framework\Attributes\Test;
+use Symfony\Component\Yaml\Parser as YamlParser;
 
 /**
  * Tests for the TypoFusionService
@@ -60,13 +62,17 @@ class FusionSourceCodeFactoryPrototypeGeneratorTest extends FunctionalTestCase
 
     public function tearDown(): void
     {
-        $this->objectManager->setInstance(NodeTypeManager::class, $this->originalNodeTypeManager);
+        // setUp() skips this test before the property is set, and PHPUnit 10+ calls
+        // tearDown() even for tests skipped during setUp().
+        if (isset($this->originalNodeTypeManager)) {
+            $this->objectManager->setInstance(NodeTypeManager::class, $this->originalNodeTypeManager);
+        }
         $this->objectManager->forgetInstance(FusionSourceCodeFactory::class);
         $this->objectManager->forgetInstance(TestablePrototypeGenerator::class);
         parent::tearDown();
     }
 
-    /** @test */
+    #[Test]
     public function generateFusionForNodeThrowsExceptionForInvalidFusionPrototypeGenerator()
     {
         $this->expectException(Exception::class);
@@ -74,7 +80,7 @@ class FusionSourceCodeFactoryPrototypeGeneratorTest extends FunctionalTestCase
         $this->factory->createFromNodeTypeDefinitions();
     }
 
-    /** @test */
+    #[Test]
     public function generateFusionForNodeDoesNotUseFusionPrototypeGeneratorWithoutConfiguration()
     {
         $this->mockNodeTypeManagerToOnlyReturnNodeType('Neos.Neos:NodeTypeWithoutFusionPrototypeGenerator');
@@ -82,7 +88,7 @@ class FusionSourceCodeFactoryPrototypeGeneratorTest extends FunctionalTestCase
         self::assertSame(0, $this->testablePrototypeGenerator->getCallCount());
     }
 
-    /** @test */
+    #[Test]
     public function generateFusionForNodeUsesDirectlyConfiguredFusionPrototypeGenerator()
     {
         $this->mockNodeTypeManagerToOnlyReturnNodeType('Neos.Neos:NodeTypeWithPrototypeGenerator');
@@ -90,7 +96,7 @@ class FusionSourceCodeFactoryPrototypeGeneratorTest extends FunctionalTestCase
         self::assertSame(1, $this->testablePrototypeGenerator->getCallCount());
     }
 
-    /** @test */
+    #[Test]
     public function generateFusionForNodeUsesInheritedFusionPrototypeGenerator()
     {
         $this->mockNodeTypeManagerToOnlyReturnNodeType('Neos.Neos:NodeTypeWithInheritedPrototypeGenerator');

@@ -11,10 +11,10 @@ namespace Neos\ContentRepository\Core\Tests\Unit\NodeType;
  * information, please view the LICENSE file which was distributed with this
  * source code.
  */
-
 use Neos\ContentRepository\Core\NodeType\NodeType;
 use Neos\ContentRepository\Core\NodeType\NodeTypeName;
 use Neos\ContentRepository\Core\SharedModel\Exception\NodeConfigurationException;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -123,18 +123,14 @@ class NodeTypeTest extends TestCase
         ]
     ];
 
-    /**
-     * @test
-     */
+    #[Test]
     public function aNodeTypeHasAName()
     {
         $nodeType = new NodeType(NodeTypeName::fromString('Neos.ContentRepository.Testing:Text'), [], []);
         self::assertSame('Neos.ContentRepository.Testing:Text', $nodeType->name->value);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function aNodeTypeMustHaveDistinctNamesForPropertiesReferences()
     {
         $nodeType = new NodeType(NodeTypeName::fromString('ContentRepository:Invalid'), [], [
@@ -153,9 +149,7 @@ class NodeTypeTest extends TestCase
         $nodeType->getFullConfiguration();
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function aNodeTypeMustHaveDistinctNamesForPropertiesReferencesInInheritance()
     {
         $superNodeType = new NodeType(NodeTypeName::fromString('ContentRepository:Super'), [], [
@@ -165,29 +159,30 @@ class NodeTypeTest extends TestCase
                 ]
             ]
         ]);
-        $nodeType = new NodeType(NodeTypeName::fromString('ContentRepository:Invalid'),
+        $nodeType = new NodeType(
+            NodeTypeName::fromString('ContentRepository:Invalid'),
             ['ContentRepository:Super' => $superNodeType],
             [
                 'references' => [
                     'foo' => []
                 ]
-            ]);
+            ]
+        );
         $this->expectException(NodeConfigurationException::class);
         $this->expectExceptionCode(1708022344);
         // initialize the node type
         $nodeType->getFullConfiguration();
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function nodeTypesCanHaveAnyNumberOfSuperTypes()
     {
         $baseType = new NodeType(NodeTypeName::fromString('Neos.ContentRepository:Base'), [], []);
 
         $timeableNodeType = new NodeType(
             NodeTypeName::fromString('Neos.ContentRepository.Testing:TimeableContent'),
-            [], []
+            [],
+            []
         );
         $documentType = new NodeType(
             NodeTypeName::fromString('Neos.ContentRepository.Testing:Document'),
@@ -200,7 +195,8 @@ class NodeTypeTest extends TestCase
 
         $hideableNodeType = new NodeType(
             NodeTypeName::fromString('Neos.ContentRepository.Testing:HideableContent'),
-            [], []
+            [],
+            []
         );
         $pageType = new NodeType(
             NodeTypeName::fromString('Neos.ContentRepository.Testing:Page'),
@@ -229,27 +225,21 @@ class NodeTypeTest extends TestCase
         self::assertFalse($pageType->isOfType('Neos.ContentRepository.Testing:TimeableContent'));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function labelIsEmptyStringByDefault()
     {
         $baseType = new NodeType(NodeTypeName::fromString('Neos.ContentRepository:Base'), [], []);
         self::assertSame('', $baseType->getLabel());
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function propertiesAreEmptyArrayByDefault()
     {
         $baseType = new NodeType(NodeTypeName::fromString('Neos.ContentRepository:Base'), [], []);
         self::assertSame([], $baseType->getProperties());
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function hasConfigurationReturnsTrueIfSpecifiedConfigurationPathExists()
     {
         $nodeType = new NodeType(NodeTypeName::fromString('Neos.ContentRepository:Base'), [], [
@@ -260,18 +250,14 @@ class NodeTypeTest extends TestCase
         self::assertTrue($nodeType->hasConfiguration('someKey.someSubKey'));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function hasConfigurationReturnsFalseIfSpecifiedConfigurationPathDoesNotExist()
     {
         $nodeType = new NodeType(NodeTypeName::fromString('Neos.ContentRepository:Base'), [], []);
         self::assertFalse($nodeType->hasConfiguration('some.nonExisting.path'));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function getConfigurationReturnsTheConfigurationWithTheSpecifiedPath()
     {
         $nodeType = new NodeType(NodeTypeName::fromString('Neos.ContentRepository:Base'), [], [
@@ -282,18 +268,14 @@ class NodeTypeTest extends TestCase
         self::assertSame('someValue', $nodeType->getConfiguration('someKey.someSubKey'));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function getConfigurationReturnsNullIfTheSpecifiedPathDoesNotExist()
     {
         $nodeType = new NodeType(NodeTypeName::fromString('Neos.ContentRepository:Base'), [], []);
         self::assertNull($nodeType->getConfiguration('some.nonExisting.path'));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function nodeTypeConfigurationIsMergedTogether()
     {
         $nodeType = $this->getNodeType('Neos.ContentRepository.Testing:Text');
@@ -320,8 +302,8 @@ class NodeTypeTest extends TestCase
 
     /**
      * This test asserts that a supertype that has been inherited can be removed on a specific type again.
-     * @test
      */
+    #[Test]
     public function inheritedSuperTypesCanBeRemoved()
     {
         $nodeType = $this->getNodeType('Neos.ContentRepository.Testing:Shortcut');
@@ -335,18 +317,14 @@ class NodeTypeTest extends TestCase
         self::assertSame($expectedProperties, $nodeType->getProperties());
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function isOfTypeReturnsFalseForDirectlyDisabledSuperTypes()
     {
         $nodeType = $this->getNodeType('Neos.ContentRepository.Testing:Shortcut');
         self::assertFalse($nodeType->isOfType('Neos.ContentRepository.Testing:SomeMixin'));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function isOfTypeReturnsFalseForIndirectlyDisabledSuperTypes()
     {
         $nodeType = $this->getNodeType('Neos.ContentRepository.Testing:SubShortcut');
@@ -355,8 +333,8 @@ class NodeTypeTest extends TestCase
 
     /**
      * This test asserts that a supertype that has been inherited can be removed by a supertype again.
-     * @test
      */
+    #[Test]
     public function inheritedSuperSuperTypesCanBeRemoved()
     {
         $nodeType = $this->getNodeType('Neos.ContentRepository.Testing:SubShortcut');
@@ -372,8 +350,8 @@ class NodeTypeTest extends TestCase
 
     /**
      * This test asserts that a supertype that has been inherited can be removed by a supertype again.
-     * @test
      */
+    #[Test]
     public function superTypesRemovedByInheritanceCanBeAddedAgain()
     {
         $nodeType = $this->getNodeType('Neos.ContentRepository.Testing:SubSubSubShortcut');
@@ -391,9 +369,7 @@ class NodeTypeTest extends TestCase
         self::assertSame($expectedProperties, $nodeType->getProperties());
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function propertyDeclaration()
     {
         $nodeType = new NodeType(NodeTypeName::fromString('ContentRepository:Node'), [], [
@@ -422,9 +398,7 @@ class NodeTypeTest extends TestCase
         );
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function getPropertyTypeThrowsOnInvalidProperty()
     {
         $this->expectException(\InvalidArgumentException::class);
@@ -434,9 +408,7 @@ class NodeTypeTest extends TestCase
         self::assertSame('string', $nodeType->getPropertyType('nonExistent'));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function getPropertyTypeFallback()
     {
         $nodeType = new NodeType(NodeTypeName::fromString('ContentRepository:Node'), [], [
@@ -447,9 +419,7 @@ class NodeTypeTest extends TestCase
         self::assertSame('string', $nodeType->getPropertyType('someProperty'));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function getDefaultValuesForPropertiesIgnoresNullAndUnset()
     {
         $nodeType = new NodeType(NodeTypeName::fromString('ContentRepository:Node'), [], [
@@ -470,9 +440,7 @@ class NodeTypeTest extends TestCase
         self::assertSame(['someProperty' => 'lol'], $nodeType->getDefaultValuesForProperties());
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function referencesDeclaration()
     {
         $nodeType = new NodeType(NodeTypeName::fromString('ContentRepository:Node'), [], [
@@ -482,7 +450,7 @@ class NodeTypeTest extends TestCase
         ]);
         self::assertFalse($nodeType->hasProperty('someReferences'));
         self::assertTrue($nodeType->hasReference('someReferences'));
-        self::assertThrows(fn() => $nodeType->getPropertyType('someReferences'), \InvalidArgumentException::class);
+        self::assertThrows(fn () => $nodeType->getPropertyType('someReferences'), \InvalidArgumentException::class);
         self::assertEmpty($nodeType->getProperties());
         self::assertEmpty($nodeType->getDefaultValuesForProperties());
         self::assertNull($nodeType->getConfiguration('properties.someReferences'));
@@ -495,9 +463,7 @@ class NodeTypeTest extends TestCase
         );
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function legacyPropertyReferenceDeclaration()
     {
         $nodeType = new NodeType(NodeTypeName::fromString('ContentRepository:Node'), [], [
@@ -510,7 +476,7 @@ class NodeTypeTest extends TestCase
         // will be available as _real_ reference
         self::assertFalse($nodeType->hasProperty('referenceProperty'));
         self::assertTrue($nodeType->hasReference('referenceProperty'));
-        self::assertThrows(fn() => $nodeType->getPropertyType('referenceProperty'), \InvalidArgumentException::class);
+        self::assertThrows(fn () => $nodeType->getPropertyType('referenceProperty'), \InvalidArgumentException::class);
         self::assertEmpty($nodeType->getProperties());
         self::assertEmpty($nodeType->getDefaultValuesForProperties());
         self::assertNull($nodeType->getConfiguration('properties.referenceProperty'));
@@ -527,9 +493,7 @@ class NodeTypeTest extends TestCase
         );
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function legacyPropertyReferencesDeclaration()
     {
         $nodeType = new NodeType(NodeTypeName::fromString('ContentRepository:Node'), [], [
@@ -542,7 +506,7 @@ class NodeTypeTest extends TestCase
         // will be available as _real_ reference
         self::assertFalse($nodeType->hasProperty('referencesProperty'));
         self::assertTrue($nodeType->hasReference('referencesProperty'));
-        self::assertThrows(fn() => $nodeType->getPropertyType('referencesProperty'), \InvalidArgumentException::class);
+        self::assertThrows(fn () => $nodeType->getPropertyType('referencesProperty'), \InvalidArgumentException::class);
         self::assertEmpty($nodeType->getProperties());
         self::assertEmpty($nodeType->getDefaultValuesForProperties());
         self::assertNull($nodeType->getConfiguration('properties.referencesProperty'));
@@ -555,9 +519,7 @@ class NodeTypeTest extends TestCase
         );
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function legacyPropertyReferencesDeclarationMustNotUseConstraintFeatures()
     {
         $nodeType = new NodeType(NodeTypeName::fromString('ContentRepository:Node'), [], [
@@ -575,9 +537,7 @@ class NodeTypeTest extends TestCase
         $nodeType->getReferences();
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function legacyPropertyReferencesDeclarationMustNotUsePropertiesFeatures()
     {
         $nodeType = new NodeType(NodeTypeName::fromString('ContentRepository:Node'), [], [

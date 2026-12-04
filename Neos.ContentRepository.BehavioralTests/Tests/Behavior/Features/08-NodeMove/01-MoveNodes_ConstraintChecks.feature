@@ -1,4 +1,3 @@
-@contentrepository @adapters=DoctrineDBAL
 Feature: Move node to a new parent / within the current parent before a sibling / to the end of the sibling list
 
   As a user of the CR I want to move a node to a new parent / within the current parent before a sibling / to the end of the sibling list,
@@ -57,17 +56,6 @@ Feature: Move node to a new parent / within the current parent before a sibling 
       | dimensionSpacePoint          | {"example": "source"}    |
       | relationDistributionStrategy | "scatter"                |
     Then the last command should have thrown an exception of type "WorkspaceDoesNotExist"
-
-  Scenario: Try to move a node in a workspace whose content stream is closed:
-    When the event ContentStreamWasClosed was published with payload:
-      | Key             | Value           |
-      | contentStreamId | "cs-identifier" |
-    When the command MoveNodeAggregate is executed with payload and exceptions are caught:
-      | Key                          | Value                    |
-      | nodeAggregateId              | "sir-david-nodenborough" |
-      | dimensionSpacePoint          | {"example": "source"}    |
-      | relationDistributionStrategy | "scatter"                |
-    Then the last command should have thrown an exception of type "ContentStreamIsClosed"
 
   Scenario: Try to move a non-existing node aggregate:
     When the command MoveNodeAggregate is executed with payload and exceptions are caught:
@@ -206,7 +194,7 @@ Feature: Move node to a new parent / within the current parent before a sibling 
       | relationDistributionStrategy | "scatter"                |
     Then the last command should have thrown an exception of type "NodeNameIsAlreadyCovered"
 
-  Scenario: Using the gatherSpecializations strategy, try to move a node to a parent that already has a child node of the same name in a specialization
+  Scenario: Using the gatherSpecializations strategy, try to move a node to a parent that already has a child node of the same name and different aggregate id in a specialization
     Given the following CreateNodeAggregateWithNode commands are executed:
       | nodeAggregateId  | originDimensionSpacePoint | nodeTypeName                            | parentNodeAggregateId      | nodeName        |
       | nody-mc-nodeface | {"example": "source"}     | Neos.ContentRepository.Testing:Document | sir-nodeward-nodington-iii | target-document |
@@ -219,7 +207,7 @@ Feature: Move node to a new parent / within the current parent before a sibling 
       | relationDistributionStrategy | "gatherSpecializations"  |
     Then the last command should have thrown an exception of type "NodeNameIsAlreadyCovered"
 
-  Scenario: Using the gatherAll strategy, try to move a node to a parent that already has a child node of the same name in a generalization
+  Scenario: Using the gatherAll strategy, try to move a node to a parent that already has a child node of the same name and different aggregate id in a generalization
     Given the following CreateNodeAggregateWithNode commands are executed:
       | nodeAggregateId  | originDimensionSpacePoint | nodeTypeName                            | parentNodeAggregateId | nodeName        |
       | rival-destinode  | {"example": "general"}    | Neos.ContentRepository.Testing:Document | general-nodesworth    | target-document |
@@ -291,7 +279,7 @@ Feature: Move node to a new parent / within the current parent before a sibling 
       | nodeAggregateId                    | "sir-david-nodenborough"    |
       | newPrecedingSiblingNodeAggregateId | "lady-abigail-nodenborough" |
       | relationDistributionStrategy       | "scatter"                   |
-    Then the last command should have thrown an exception of type "NodeAggregateIsNoSibling"
+    Then the last command should have thrown an exception of type "NodeAggregateDoesCurrentlyNotCoverDimensionSpacePoint"
 
   Scenario: Try to move existing node after a node which is not a child of the new parent
     When the command MoveNodeAggregate is executed with payload and exceptions are caught:
@@ -319,7 +307,7 @@ Feature: Move node to a new parent / within the current parent before a sibling 
       | nodeAggregateId                     | "sir-david-nodenborough"    |
       | newSucceedingSiblingNodeAggregateId | "lady-abigail-nodenborough" |
       | relationDistributionStrategy        | "scatter"                   |
-    Then the last command should have thrown an exception of type "NodeAggregateIsNoSibling"
+    Then the last command should have thrown an exception of type "NodeAggregateDoesCurrentlyNotCoverDimensionSpacePoint"
 
   Scenario: Try to move existing node before a node which is not a child of the new parent
     When the command MoveNodeAggregate is executed with payload and exceptions are caught:

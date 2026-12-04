@@ -35,11 +35,14 @@ class InternalMethodsNotAllowedOutsideContentRepositoryRule implements Rule
             $scope->getNamespace()
             && (
                 str_starts_with($scope->getNamespace(), 'Neos\ContentRepository\Core')
+                || str_starts_with($scope->getNamespace(), 'Neos\ContentRepository\Dbal')
                 || str_starts_with($scope->getNamespace(), 'Neos\ContentGraph\DoctrineDbalAdapter')
                 || str_starts_with($scope->getNamespace(), 'Neos\ContentRepository\BehavioralTests')
                 || str_starts_with($scope->getNamespace(), 'Neos\ContentRepository\Export')
                 || str_starts_with($scope->getNamespace(), 'Neos\ContentRepository\LegacyNodeMigration')
                 || str_starts_with($scope->getNamespace(), 'Neos\ContentRepository\StructureAdjustment')
+                // We don't limit ourselves to the @api in the CRUpgrades and thus violate our own internal restrictions. But this is part of the deal.
+                || str_starts_with($scope->getNamespace(), 'Neos\ContentRepositoryRegistry\Upgrade\\')
             )
         ) {
             // todo this rule was intended to enforce the internal annotations from the Neos\ContentRepository\Core from all call sites.

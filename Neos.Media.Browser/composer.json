@@ -11,7 +11,7 @@
         "GPL-3.0-or-later"
     ],
     "require": {
-        "php": "^8.2",
+        "php": "^8.4",
         "ext-libxml": "*",
         "neos/media": "self.version",
         "neos/contentrepository-core": "self.version",
@@ -23,7 +23,7 @@
         "neos/error-messages": "*",
         "doctrine/common": "^2.7 || ^3.0",
         "doctrine/orm": "^2.6",
-        "enshrined/svg-sanitize": "^0.17.0"
+        "enshrined/svg-sanitize": "~1.0.0"
     },
     "autoload": {
         "psr-4": {

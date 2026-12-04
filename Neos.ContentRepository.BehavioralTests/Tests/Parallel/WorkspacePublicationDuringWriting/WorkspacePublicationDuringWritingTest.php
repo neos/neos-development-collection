@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace Neos\ContentRepository\BehavioralTests\Tests\Parallel\WorkspacePublicationDuringWriting;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Platforms\MariaDBPlatform;
 use Neos\ContentRepository\BehavioralTests\Tests\Parallel\AbstractParallelTestCase;
 use Neos\ContentRepository\BehavioralTests\TestSuite\DebugEventProjection;
 use Neos\ContentRepository\Core\ContentRepository;
@@ -30,7 +31,6 @@ use Neos\ContentRepository\Core\Feature\WorkspacePublication\Command\PublishWork
 use Neos\ContentRepository\Core\NodeType\NodeTypeName;
 use Neos\ContentRepository\Core\Projection\ContentGraph\VisibilityConstraints;
 use Neos\ContentRepository\Core\SharedModel\ContentRepository\ContentRepositoryId;
-use Neos\ContentRepository\Core\SharedModel\Exception\ContentStreamIsClosed;
 use Neos\ContentRepository\Core\SharedModel\Node\NodeAggregateId;
 use Neos\ContentRepository\Core\SharedModel\Workspace\ContentStreamId;
 use Neos\ContentRepository\Core\SharedModel\Workspace\WorkspaceName;
@@ -40,6 +40,7 @@ use Neos\ContentRepository\TestSuite\Fakes\FakeProjectionFactory;
 use Neos\EventStore\Exception\ConcurrencyException;
 use Neos\Flow\ObjectManagement\ObjectManagerInterface;
 use PHPUnit\Framework\Assert;
+use PHPUnit\Framework\Attributes\Test;
 
 class WorkspacePublicationDuringWritingTest extends AbstractParallelTestCase
 {
@@ -75,6 +76,21 @@ class WorkspacePublicationDuringWritingTest extends AbstractParallelTestCase
                 ]
             ]
         ]);
+
+        $dbal = $this->objectManager->get(Connection::class);
+        if ($dbal->getDatabasePlatform() instanceof MariaDBPlatform) {
+            $version = $dbal->fetchOne('SELECT VERSION()');
+            if (str_starts_with($version, '12')) {
+                /**
+                 * Hack until https://github.com/neos/neos-development-collection/issues/5869 is fixed
+                 *
+                 * Mariadb 12 reports
+                 *
+                 * An exception occurred while executing a query: SQLSTATE[HY000]: General error: 1020 Record has changed since last read in table 'cr_test_parallel_p_graph_contentstream'
+                 */
+                \Neos\ContentRepository\Dbal\MysqlPlatformContentRepositoryLocker::enableForContentRepository(ContentRepositoryId::fromString('test_parallel'));
+            }
+        }
 
         $setupLockResource = fopen(self::SETUP_LOCK_PATH, 'w+');
 
@@ -118,7 +134,7 @@ class WorkspacePublicationDuringWritingTest extends AbstractParallelTestCase
             WorkspaceName::forLive(),
             ContentStreamId::fromString('user-cs-id')
         ));
-        for ($i = 0; $i <= 5000; $i++) {
+        for ($i = 0; $i <= 100; $i++) {
             $contentRepository->handle(CreateNodeAggregateWithNode::create(
                 WorkspaceName::fromString('user-test'),
                 NodeAggregateId::fromString('nody-mc-nodeface-' . $i),
@@ -139,10 +155,7 @@ class WorkspacePublicationDuringWritingTest extends AbstractParallelTestCase
         $this->log('setup finished');
     }
 
-    /**
-     * @test
-     * @group parallel
-     */
+    #[Test]
     public function whileANodesArWrittenOnLive(): void
     {
         $this->log('writing started');
@@ -175,10 +188,7 @@ class WorkspacePublicationDuringWritingTest extends AbstractParallelTestCase
         Assert::assertSame($node->getProperty('title'), 'changed-title-50');
     }
 
-    /**
-     * @test
-     * @group parallel
-     */
+    #[Test]
     public function thenConcurrentPublishLeadsToException(): void
     {
         if (!is_file(self::WRITING_IS_RUNNING_FLAG_PATH)) {
@@ -237,20 +247,16 @@ class WorkspacePublicationDuringWritingTest extends AbstractParallelTestCase
         $this->awaitFileRemoval(self::WRITING_IS_RUNNING_FLAG_PATH);
 
         // writing to user works!!!
-        try {
-            $this->contentRepository->handle(
-                SetNodeProperties::create(
-                    WorkspaceName::fromString('user-test'),
-                    NodeAggregateId::fromString('nody-mc-nodeface'),
-                    OriginDimensionSpacePoint::createWithoutDimensions(),
-                    PropertyValuesToWrite::fromArray([
-                        'title' => 'written-after-failed-publish'
-                    ])
-                )
-            );
-        } catch (ContentStreamIsClosed $exception) {
-            Assert::fail(sprintf('Workspace that failed to be publish cannot be written: %s', $exception->getMessage()));
-        }
+        $this->contentRepository->handle(
+            SetNodeProperties::create(
+                WorkspaceName::fromString('user-test'),
+                NodeAggregateId::fromString('nody-mc-nodeface'),
+                OriginDimensionSpacePoint::createWithoutDimensions(),
+                PropertyValuesToWrite::fromArray([
+                    'title' => 'written-after-failed-publish'
+                ])
+            )
+        );
 
         $node = $this->contentRepository->getContentGraph(WorkspaceName::fromString('user-test'))
             ->getSubgraph(DimensionSpacePoint::createWithoutDimensions(), VisibilityConstraints::createEmpty())

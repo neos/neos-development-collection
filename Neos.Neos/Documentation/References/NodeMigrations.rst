@@ -14,6 +14,7 @@ The Content Repository comes with a number of common transformations:
 - ``AddDimensionShineThrough``
 - ``AddNewProperty``
 - ``ChangeNodeType``
+- ``ChangePropertyTypeFromScalarToBackedEnum``
 - ``ChangePropertyValue``
 - ``MoveDimensionSpacePoint``
 - ``RemoveNode``
@@ -121,6 +122,41 @@ Options Reference:
 
   Default is `false`.
 
+ChangePropertyTypeFromScalarToBackedEnum
+~~~~~~~~~~~~~~
+
+Change a node property value from a scalar to a backed enum.
+
+Since Neos 9.1, backed enums are fully supported in both the CR and Neos UI.
+This transformation changes previously stored backing values (properties of type int or string) to the actual enums
+after the property type has been changed to the enum's fully qualified classname in the node type config.
+
+Example:
+First, change
+
+.. code-block:: yaml
+
+  'Acme.Site:MyNodeType':
+    properties:
+      someValue:
+        type: string
+
+to
+
+.. code-block:: yaml
+
+  'Acme.Site:MyNodeType':
+    properties:
+      someValue:
+        type: Acme\Site\SomeStringEnum
+
+, then run the transformation with property ``someValue``.
+
+Options Reference:
+
+``property`` (string)
+  The name of the property to be transformed.
+
 ChangePropertyValue
 ~~~~~~~~~~~~~~~~~~~
 
@@ -167,7 +203,7 @@ This would prefix existing value and then apply search/replace on the result:
         search: 'something'
         replace: 'something else'
 
-And in case your value contains the magic string "{current}" and you need to leav it intact, this would prefix the existing
+And in case your value contains the magic string "{current}" and you need to leave it intact, this would prefix the existing
 value but use a different placeholder:
 
 .. code-block:: yaml

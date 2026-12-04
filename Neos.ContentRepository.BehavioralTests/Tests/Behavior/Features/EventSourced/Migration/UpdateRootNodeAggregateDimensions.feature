@@ -1,4 +1,3 @@
-@contentrepository @adapters=DoctrineDBAL
 Feature: Update root node aggregate dimensions
 
   Creates empty root node aggregate dimensions for each allowed dimension combination and removes them for all non-configured ones.
@@ -57,9 +56,6 @@ Feature: Update root node aggregate dimensions
     And I expect this node aggregate to cover dimension space points [{"language":"mul"},{"language":"de"},{"language":"en"},{"language":"ch"},{"language":"fr"}]
 
     Then I expect node aggregate identifier "lady-eleonode-rootford" to lead to node migration-cs;lady-eleonode-rootford;{}
-
-    When I run integrity violation detection
-    Then I expect the integrity violation detection result to contain exactly 0 errors
 
   Scenario: Success Case - other migrations do not block this with changes on this workspace
     When the command CreateNodeAggregateWithNode is executed with payload:
@@ -148,6 +144,3 @@ Feature: Update root node aggregate dimensions
     And I expect this node aggregate to cover dimension space points [{"language":"mul"},{"language":"de"},{"language":"ch"}]
 
     Then I expect node aggregate identifier "lady-eleonode-rootford" to lead to no node
-
-    When I run integrity violation detection
-    Then I expect the integrity violation detection result to contain exactly 0 errors
