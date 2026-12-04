@@ -33,7 +33,7 @@ prototype(Neos.Workspace.Ui:Component.Modal.ConfirmPublishAllChanges) < prototyp
           autofocus
           label={private.i18n.id('workspaces.publishAllChanges')}
           icon="fas fa-check-double icon-white"
-          attributes.hx-get={private.publishWorkspaceUri}
+          attributes.hx-post={private.publishWorkspaceUri}
           attributes.hx-select="#workspace-module-content"
           attributes.hx-target="#workspace-module-content"
           attributes.hx-swap="outerHTML"

@@ -104,7 +104,8 @@ prototype(Neos.Workspace.Ui:Component.ReviewDocumentTableRow) < prototype(Neos.F
           icon="trash-alt icon-white"
           isDanger
           disabled={!props.canPublishToWorkspace }
-          attributes.hx-get={private.discardDocumentAction}
+          attributes.hx-post={private.discardDocumentAction}
+          attributes.hx-params="none"
           attributes.hx-select="#workspace-module-content"
           attributes.hx-target="#workspace-module-content"
           attributes.hx-swap="outerHTML"
@@ -114,7 +115,8 @@ prototype(Neos.Workspace.Ui:Component.ReviewDocumentTableRow) < prototype(Neos.F
           icon="check icon-white"
           isSuccess
           disabled={!props.canPublishToBaseWorkspace}
-          attributes.hx-get={private.publishDocumentAction}
+          attributes.hx-post={private.publishDocumentAction}
+          attributes.hx-params="none"
           attributes.hx-select="#workspace-module-content"
           attributes.hx-target="#workspace-module-content"
           attributes.hx-swap="outerHTML"
