@@ -6,26 +6,24 @@ namespace Neos\Neos\AssetUsage\Service;
 
 use Doctrine\ORM\ORMException;
 use Neos\ContentRepository\Core\DimensionSpace\DimensionSpacePoint;
-use Neos\ContentRepository\Core\NodeType\NodeType;
-use Neos\ContentRepository\Core\Projection\ContentGraph\Node;
-use Neos\ContentRepository\Core\Projection\ContentGraph\PropertyCollection;
+use Neos\ContentRepository\Core\DimensionSpace\OriginDimensionSpacePoint;
+use Neos\ContentRepository\Core\Feature\NodeModification\Dto\SerializedPropertyValues;
 use Neos\ContentRepository\Core\SharedModel\ContentRepository\ContentRepositoryId;
 use Neos\ContentRepository\Core\SharedModel\Exception\WorkspaceDoesNotExist;
 use Neos\ContentRepository\Core\SharedModel\Node\NodeAggregateId;
+use Neos\ContentRepository\Core\SharedModel\Node\PropertyNames;
 use Neos\ContentRepository\Core\SharedModel\Workspace\Workspace;
 use Neos\ContentRepository\Core\SharedModel\Workspace\WorkspaceName;
 use Neos\ContentRepository\Core\SharedModel\Workspace\Workspaces;
 use Neos\Flow\Annotations\Scope;
-use Neos\Flow\Persistence\Doctrine\PersistenceManager;
 use Neos\Media\Domain\Model\AssetInterface;
 use Neos\Media\Domain\Model\AssetVariantInterface;
 use Neos\Media\Domain\Model\ResourceBasedInterface;
 use Neos\Media\Domain\Repository\AssetRepository;
+use Neos\Neos\AssetUsage\Domain\AssetUsage;
 use Neos\Neos\AssetUsage\Domain\AssetUsageRepository;
 use Neos\Neos\AssetUsage\Dto\AssetIdAndOriginalAssetId;
 use Neos\Neos\AssetUsage\Dto\AssetIdsByProperty;
-use Neos\Neos\Domain\Link\Link;
-use Neos\Utility\TypeHandling;
 
 /**
  * The package stores the usage of an asset per node and property in a dimension space point. It only stores the usage
@@ -45,24 +43,45 @@ final class AssetUsageIndexingService
     public function __construct(
         private readonly AssetUsageRepository $assetUsageRepository,
         private readonly AssetRepository $assetRepository,
-        private readonly PersistenceManager $persistenceManager,
     ) {
     }
 
-    public function updateIndex(ContentRepositoryId $contentRepositoryId, Node $node, NodeType $nodeType, Workspaces $allWorkspaces): void
-    {
-        if ($allWorkspaces->get($node->workspaceName) === null) {
-            throw WorkspaceDoesNotExist::butWasSupposedTo($node->workspaceName);
+    /**
+     * Updates the index for one node, based on its serialized property values.
+     *
+     * @param PropertyNames|null $affectedPropertyNames The properties to update; null for all properties of the node. Usages of other properties are left untouched.
+     */
+    public function updateIndex(
+        ContentRepositoryId $contentRepositoryId,
+        WorkspaceName $workspaceName,
+        NodeAggregateId $nodeAggregateId,
+        OriginDimensionSpacePoint $originDimensionSpacePoint,
+        SerializedPropertyValues $propertyValues,
+        ?PropertyNames $affectedPropertyNames,
+        Workspaces $allWorkspaces
+    ): void {
+        if ($allWorkspaces->get($workspaceName) === null) {
+            throw WorkspaceDoesNotExist::butWasSupposedTo($workspaceName);
         }
 
-        $workspaceBases = $allWorkspaces->getBaseWorkspaces($node->workspaceName)->map(fn (Workspace $workspace) => $workspace->workspaceName);
-        $workspaceDependents = $allWorkspaces->getDependantWorkspacesRecursively($node->workspaceName)->map(fn (Workspace $workspace) => $workspace->workspaceName);
+        $workspaceBases = $allWorkspaces->getBaseWorkspaces($workspaceName)->map(fn (Workspace $workspace) => $workspace->workspaceName);
+        $workspaceDependents = $allWorkspaces->getDependantWorkspacesRecursively($workspaceName)->map(fn (Workspace $workspace) => $workspace->workspaceName);
 
         // 1. Get all asset usages of given node.
-        $assetIdsByPropertyOfNode = $this->getAssetIdsByProperty($nodeType, $node->properties);
+        $assetIdsByPropertyOfNode = $this->extractAssetIdsByProperty($propertyValues);
 
-        // 2. Get all existing asset usages of ancestor workspaces.
-        $assetUsagesInAncestorWorkspaces = $this->assetUsageRepository->findUsageForNodeInWorkspaces($contentRepositoryId, $node, [$node->workspaceName, ...$workspaceBases]);
+        // 2. Get all existing asset usages of ancestor workspaces, limited to the affected properties.
+        $assetUsagesInAncestorWorkspaces = $this->assetUsageRepository->findUsageForNodeInWorkspaces($contentRepositoryId, $nodeAggregateId, $originDimensionSpacePoint, [$workspaceName, ...$workspaceBases]);
+        if ($affectedPropertyNames !== null) {
+            $affectedPropertyNamesLookup = [];
+            foreach ($affectedPropertyNames as $propertyName) {
+                $affectedPropertyNamesLookup[$propertyName->value] = true;
+            }
+            $assetUsagesInAncestorWorkspaces = array_values(array_filter(
+                $assetUsagesInAncestorWorkspaces,
+                fn (AssetUsage $assetUsage) => isset($affectedPropertyNamesLookup[$assetUsage->propertyName])
+            ));
+        }
 
         // 3a. Filter only asset usages of given node, which are NOT already in place in ancestor workspaces. This way we get new asset usages in this particular workspace.
         $propertiesAndAssetIdsNotExistingInAncestors = [];
@@ -121,12 +140,12 @@ final class AssetUsageIndexingService
             /** @var AssetIdAndOriginalAssetId $assetIdAndOriginalAssetId */
             foreach ($assetIdAndOriginalAssetIds as $assetIdAndOriginalAssetId) {
                 // Add usage to current workspace.
-                $this->assetUsageRepository->addUsagesForNodeWithAssetOnProperty($contentRepositoryId, $node, $propertyName, $assetIdAndOriginalAssetId->assetId, $assetIdAndOriginalAssetId->originalAssetId);
+                $this->assetUsageRepository->addUsagesForNodeWithAssetOnProperty($contentRepositoryId, $workspaceName, $nodeAggregateId, $originDimensionSpacePoint, $propertyName, $assetIdAndOriginalAssetId->assetId, $assetIdAndOriginalAssetId->originalAssetId);
                 // Cleanup: Remove asset usage on all dependent workspaces.
                 $this->assetUsageRepository->removeAssetUsagesForNodeAggregateIdAndDimensionSpacePointWithAssetOnPropertyInWorkspaces(
                     $contentRepositoryId,
-                    $node->aggregateId,
-                    $node->dimensionSpacePoint,
+                    $nodeAggregateId,
+                    $originDimensionSpacePoint->toDimensionSpacePoint(),
                     $propertyName,
                     $assetIdAndOriginalAssetId->assetId,
                     $workspaceDependents
@@ -140,14 +159,24 @@ final class AssetUsageIndexingService
             foreach ($assetIdAndOriginalAssetIds as $assetIdAndOriginalAssetId) {
                 $this->assetUsageRepository->removeAssetUsagesForNodeAggregateIdAndDimensionSpacePointWithAssetOnPropertyInWorkspaces(
                     $contentRepositoryId,
-                    $node->aggregateId,
-                    $node->dimensionSpacePoint,
+                    $nodeAggregateId,
+                    $originDimensionSpacePoint->toDimensionSpacePoint(),
                     $propertyName,
                     $assetIdAndOriginalAssetId->assetId,
-                    [$node->workspaceName]
+                    [$workspaceName]
                 );
             }
         }
+    }
+
+    public function hasAssetReferences(SerializedPropertyValues $propertyValues): bool
+    {
+        foreach ($propertyValues as $propertyValue) {
+            if ($this->extractAssetIds($propertyValue->value) !== []) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public function updateDimensionSpacePointInIndex(ContentRepositoryId $contentRepositoryId, WorkspaceName $workspaceName, DimensionSpacePoint $source, DimensionSpacePoint $target): void
@@ -181,26 +210,20 @@ final class AssetUsageIndexingService
         $this->assetUsageRepository->removeAll($contentRepositoryId);
     }
 
-    private function getAssetIdsByProperty(NodeType $nodeType, PropertyCollection $propertyValues): AssetIdsByProperty
+    /**
+     * Extracts the asset ids from the serialized property values, independent of the node type schema:
+     * every string is scanned for "asset://" links, and every serialized object of a ResourceBasedInterface type
+     * counts as an asset.
+     */
+    private function extractAssetIdsByProperty(SerializedPropertyValues $propertyValues): AssetIdsByProperty
     {
         /** @var array<string, array<AssetIdAndOriginalAssetId>> $assetIds */
         $assetIds = [];
-        foreach ($propertyValues->serialized() as $propertyName => $propertyValue) {
-            if (!$nodeType->hasProperty($propertyName)) {
+        foreach ($propertyValues as $propertyName => $propertyValue) {
+            $extractedAssetIds = array_values(array_unique($this->extractAssetIds($propertyValue->value)));
+            if ($extractedAssetIds === []) {
                 continue;
             }
-            $propertyType = $nodeType->getPropertyType($propertyName);
-
-            try {
-                $extractedAssetIds = $this->extractAssetIds(
-                    $propertyType,
-                    $propertyValues->offsetGet($propertyName),
-                );
-            } catch (\Exception) {
-                $extractedAssetIds = [];
-                // We can't deserialize the property, so skip.
-            }
-
             $assetIds[$propertyName] = array_map(
                 fn ($assetId) => new AssetIdAndOriginalAssetId($assetId, $this->findOriginalAssetId($assetId)),
                 $extractedAssetIds
@@ -212,44 +235,29 @@ final class AssetUsageIndexingService
     /**
      * @return array<string>
      */
-    protected function extractAssetIds(string $type, mixed $value): array
+    private function extractAssetIds(mixed $value): array
     {
-        if ($value === null) {
-            return [];
-        }
         if (is_string($value)) {
             preg_match_all('/asset:\/\/(?<assetId>[\w-]*)/i', $value, $matches, PREG_SET_ORDER);
             return array_map(static fn (array $match) => $match['assetId'], $matches);
         }
-
-        if ($value instanceof Link) {
-            if ($value->href->getScheme() === 'asset') {
-                return [$value->href->getHost() . $value->href->getPath()];
-            }
-            return [];
+        if ($value instanceof \ArrayObject) {
+            $value = $value->getArrayCopy();
         }
-
-        if (is_subclass_of($type, ResourceBasedInterface::class)) {
-            return [$this->persistenceManager->getIdentifierByObject($value)];
-        }
-
-        // Collection type?
-        /** @var array{type: string, elementType: string|null, nullable: bool} $parsedType */
-        $parsedType = TypeHandling::parseType($type);
-        if ($parsedType['elementType'] === null) {
+        if (!is_array($value)) {
             return [];
         }
         if (
-            !is_subclass_of($parsedType['elementType'], ResourceBasedInterface::class)
-            && !is_subclass_of($parsedType['elementType'], \Stringable::class)
+            isset($value['__flow_object_type'], $value['__identifier'])
+            && is_string($value['__flow_object_type'])
+            && is_string($value['__identifier'])
+            && is_a($value['__flow_object_type'], ResourceBasedInterface::class, true)
         ) {
-            return [];
+            return [$value['__identifier']];
         }
-        /** @var array<array<string>> $assetIds */
         $assetIds = [];
-        /** @var iterable<mixed> $value */
         foreach ($value as $elementValue) {
-            $assetIds[] = $this->extractAssetIds($parsedType['elementType'], $elementValue);
+            $assetIds[] = $this->extractAssetIds($elementValue);
         }
         return array_merge(...$assetIds);
     }
