@@ -13,17 +13,18 @@ namespace Neos\Neos\Tests\Unit\Controller\Module\Management;
 
 use GuzzleHttp\Psr7\ServerRequest;
 use Neos\ContentRepository\Domain\Model\NodeInterface;
+use Neos\ContentRepository\Domain\Model\NodeType;
 use Neos\ContentRepository\Domain\Model\Workspace;
 use Neos\Flow\Mvc\ActionRequest;
 use Neos\Flow\Mvc\ActionResponse;
 use Neos\Flow\Mvc\Exception\StopActionException;
 use Neos\Flow\Tests\UnitTestCase;
+use Neos\Media\Domain\Model\Asset;
 use Neos\Neos\Controller\Module\Management\WorkspacesController;
 use PHPUnit\Framework\Attributes\Test;
 
 /**
- * Asserts that state changing actions of the {@see WorkspacesController} reject safe HTTP methods,
- * because Flow only enforces CSRF protection for unsafe ones
+ * Testcase for the {@see WorkspacesController}
  */
 class WorkspacesControllerTest extends UnitTestCase
 {
@@ -115,6 +116,50 @@ class WorkspacesControllerTest extends UnitTestCase
         $this->assertActionIsRejected(fn () => $this->controller->discardWorkspaceAction(
             $this->createMock(Workspace::class)
         ));
+    }
+
+    #[Test]
+    public function renderContentChangesRendersAnAssetRemovedAsEmptyStringAsNoAsset(): void
+    {
+        $asset = $this->createMock(Asset::class);
+
+        $contentChanges = $this->renderContentChangesOfFileProperty($asset, '');
+
+        self::assertSame($asset, $contentChanges['file']['original']);
+        self::assertNull($contentChanges['file']['changed']);
+    }
+
+    #[Test]
+    public function renderContentChangesRendersAnOriginalEmptyStringAsNoAsset(): void
+    {
+        $asset = $this->createMock(Asset::class);
+
+        $contentChanges = $this->renderContentChangesOfFileProperty('', $asset);
+
+        self::assertNull($contentChanges['file']['original']);
+        self::assertSame($asset, $contentChanges['file']['changed']);
+    }
+
+    private function renderContentChangesOfFileProperty(mixed $originalValue, mixed $changedValue): array
+    {
+        $nodeType = $this->createMock(NodeType::class);
+        $nodeType->method('getDefaultValuesForProperties')->willReturn([]);
+        $nodeType->method('getProperties')->willReturn([]);
+
+        $changedNode = $this->createMock(NodeInterface::class);
+        $changedNode->method('getNodeType')->willReturn($nodeType);
+        $changedNode->method('getProperties')->willReturn(['file' => $changedValue]);
+
+        $originalNode = $this->createMock(NodeInterface::class);
+        $originalNode->method('getProperty')->with('file')->willReturn($originalValue);
+
+        $controller = $this->getAccessibleMock(WorkspacesController::class, ['getOriginalNode']);
+        $controller->method('getOriginalNode')->with($changedNode)->willReturn($originalNode);
+
+        $contentChanges = $controller->_call('renderContentChanges', $changedNode);
+        self::assertSame('asset', $contentChanges['file']['type'] ?? null);
+
+        return $contentChanges;
     }
 
     private function assertActionIsRejected(\Closure $invokeAction): void
