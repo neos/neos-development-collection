@@ -9,12 +9,14 @@ use Neos\Media\Browser\Domain\ImageMapper;
 use Neos\Media\Domain\Model\Adjustment\CropImageAdjustment;
 use Neos\Media\Domain\Model\ImageVariant;
 use Neos\Media\Domain\Repository\AssetRepository;
+use Neos\Neos\Controller\RequireUnsafeHttpMethodTrait;
 
 /**
  *
  */
 class ImageVariantController extends ActionController
 {
+    use RequireUnsafeHttpMethodTrait;
     /**
      * @Flow\Inject
      * @var AssetRepository
@@ -36,6 +38,7 @@ class ImageVariantController extends ActionController
      */
     public function updateAction(ImageVariant $imageVariant)
     {
+        $this->requireUnsafeHttpMethod();
         $this->assetRepository->update($imageVariant);
         return json_encode((new ImageMapper($imageVariant))->getMappingResult());
     }

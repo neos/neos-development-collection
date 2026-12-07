@@ -587,31 +587,119 @@
       </trans-unit>
       <trans-unit id="close" xml:space="preserve">
         <source>Close</source>
-        <target state="needs-translation" state-qualifier="leveraged-mt">Sluiten</target>
+        <target state="translated">Sluiten</target>
       </trans-unit>
       <trans-unit id="workspaces.deleteWorkspaceRoleAssignment.cancel" xml:space="preserve">
         <source>Cancel</source>
-        <target state="needs-translation" state-qualifier="leveraged-mt">Annuleren</target>
+        <target state="translated">Annuleren</target>
       </trans-unit>
       <trans-unit id="workspaces.deleteWorkspaceRoleAssignment.confirm" xml:space="preserve">
         <source>Remove</source>
-        <target state="needs-translation" state-qualifier="leveraged-mt">Verwijderen</target>
+        <target state="translated">Verwijderen</target>
       </trans-unit>
       <trans-unit id="workspaces.workspace.workspaceRoleAssignment.subjectType" xml:space="preserve">
         <source>Type</source>
-        <target state="needs-translation" state-qualifier="leveraged-mt">Type</target>
+        <target state="translated">Type</target>
       </trans-unit>
       <trans-unit id="workspaces.workspace.workspaceRoleAssignment.subjectType.label.USER" xml:space="preserve">
         <source>User</source>
-        <target state="needs-translation" state-qualifier="leveraged-mt">Gebruiker</target>
+        <target state="translated">Gebruiker</target>
       </trans-unit>
       <trans-unit id="workspaces.workspace.workspaceRoleAssignment.subject" xml:space="preserve">
         <source>Name</source>
-        <target state="needs-translation" state-qualifier="leveraged-mt">Naam</target>
+        <target state="translated">Naam</target>
       </trans-unit>
       <trans-unit id="workspaces.workspace.workspaceRoleAssignment.actions" xml:space="preserve">
         <source>Actions</source>
-        <target state="needs-translation" state-qualifier="leveraged-mt">Acties</target>
+        <target state="translated">Acties</target>
+      </trans-unit>
+      <trans-unit id="workspaces.editWorkspaceRoleAssignments" xml:space="preserve">
+        <source>Edit workspace permissions for "{workspace}"</source>
+        <target state="translated">Wijzig workspace machtigingen voor "{workspace}"</target>
+      </trans-unit>
+      <trans-unit id="workspaces.noPermissionToManageRoleAssignments" xml:space="preserve">
+        <source>You have no permission to edit the permissions of workspace "{workspace}".</source>
+        <target state="translated">U bent niet gemachtigd om de machtigingen te wijzigen van workspace "{workspace}".</target>
+      </trans-unit>
+      <trans-unit id="workspaces.createWorkspaceGroupRoleAssignment" xml:space="preserve">
+        <source>Add group permission for workspace "{workspace}"</source>
+        <target state="translated">Voeg groepsmachtigingen toe voor workspace "{workspace}"</target>
+      </trans-unit>
+      <trans-unit id="workspaces.createWorkspaceUserRoleAssignment" xml:space="preserve">
+        <source>Add user permission for workspace "{workspace}"</source>
+        <target state="translated">Voeg gebruikersmachtigingen toe voor workspace "{workspace}"</target>
+      </trans-unit>
+      <trans-unit id="workspaces.createWorkspaceRoleAssignment.confirm" xml:space="preserve">
+        <source>Add permission</source>
+        <target state="translated">Voeg machtiging toe</target>
+      </trans-unit>
+      <trans-unit id="workspaces.deleteWorkspaceRoleAssignment.header" xml:space="preserve">
+        <source>Remove permission from workspace "{workspace}"</source>
+        <target state="translated">Verwijder machtiging van workspace "{workspace}"</target>
+      </trans-unit>
+      <trans-unit id="workspaces.deleteWorkspaceRoleAssignment.action" xml:space="preserve">
+        <source>Remove the permission for "{subject}" with the role "{role}" from workspace "{workspace}"</source>
+        <target state="translated">Verwijder de machtiging voor "{subject}" met de rol "{role}" van workspace "{workspace}"</target>
+      </trans-unit>
+      <trans-unit id="workspaces.deleteWorkspaceRoleAssignment.message" xml:space="preserve">
+        <source>Do you really want to remove the permission for "{subject}" with the role "{role}" from workspace "{workspace}"?</source>
+        <target state="translated">Weet u zeker dat u de machtiging voor "{subject}" met de rol "{role}" van workspace "{workspace}" wilt verwijderen?</target>
+      </trans-unit>
+      <trans-unit id="workspaces.roleAssignmentCouldNotBeAdded" xml:space="preserve">
+        <source>The role could not be added.</source>
+        <target state="translated">De rol kon niet toegevoegd worden.</target>
+      </trans-unit>
+      <trans-unit id="workspaces.workspace.workspaceRoleAssignment.subjectType.label.GROUP" xml:space="preserve">
+        <source>Group</source>
+        <target state="translated">Groep</target>
+      </trans-unit>
+      <trans-unit id="workspaces.workspace.workspaceGroupRoleAssignment.subject" xml:space="preserve">
+        <source>Group</source>
+        <target state="translated">Groep</target>
+      </trans-unit>
+      <trans-unit id="workspaces.workspace.workspaceGroupRoleAssignment.default" xml:space="preserve">
+        <source>Select user group</source>
+        <target state="translated">Selecteer gebruikersgroep</target>
+      </trans-unit>
+      <trans-unit id="workspaces.workspace.workspaceUserRoleAssignment.subject" xml:space="preserve">
+        <source>User name</source>
+        <target state="translated">Naam van gebruiker</target>
+      </trans-unit>
+      <trans-unit id="workspaces.workspace.workspaceUserRoleAssignment.default" xml:space="preserve">
+        <source>Select user</source>
+        <target state="translated">Selecteer gebruiker</target>
+      </trans-unit>
+      <trans-unit id="workspaces.workspace.workspaceRoleAssignment.role.label.VIEWER" xml:space="preserve">
+        <source>Viewer</source>
+        <target state="translated">Bekijker</target>
+      </trans-unit>
+      <trans-unit id="workspaces.workspace.workspaceRoleAssignment.role" xml:space="preserve">
+        <source>Role</source>
+        <target state="translated">Rol</target>
+      </trans-unit>
+      <trans-unit id="workspaces.workspace.workspaceRoleAssignment.role.label.MANAGER" xml:space="preserve">
+        <source>Manager</source>
+        <target state="translated">Manager</target>
+      </trans-unit>
+      <trans-unit id="workspaces.workspace.workspaceRoleAssignment.role.label.COLLABORATOR" xml:space="preserve">
+        <source>Collaborator</source>
+        <target state="translated">Medewerker</target>
+      </trans-unit>
+      <trans-unit id="workspace.permission.user.title" xml:space="preserve">
+        <source>User permissions</source>
+        <target state="translated">Gebruikersmachtigingen</target>
+      </trans-unit>
+      <trans-unit id="workspaces.permission.noUserAssignmentsSet" xml:space="preserve">
+        <source>There are no user permissions for this workspace</source>
+        <target state="translated">Er zijn geen gebruikersmachtigingen voor deze workspace</target>
+      </trans-unit>
+      <trans-unit id="workspace.permission.group.title" xml:space="preserve">
+        <source>Group permissions</source>
+        <target state="translated">Groepsmachtigingen</target>
+      </trans-unit>
+      <trans-unit id="workspaces.permission.noGroupAssignmentsSet" xml:space="preserve">
+        <source>There are no group permissions for this workspace</source>
+        <target state="translated">Er zijn geen groepsmachtigingen voor deze workspace</target>
       </trans-unit>
     </body>
   </file>
