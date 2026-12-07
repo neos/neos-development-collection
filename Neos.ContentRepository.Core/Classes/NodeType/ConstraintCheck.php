@@ -35,6 +35,21 @@ final readonly class ConstraintCheck
         return new self($constraints);
     }
 
+    public static function fromNodeTypeFilters(NodeTypeFilters $nodeTypeFilters): self
+    {
+        $constraints = [
+            '*' => $nodeTypeFilters->isWildcardAllowed,
+        ];
+        foreach ($nodeTypeFilters->explicitlyIncludedNodeTypeNames as $nodeTypeName) {
+            $constraints[$nodeTypeName->value] = true;
+        }
+        foreach ($nodeTypeFilters->explicitlyExcludedNodeTypeNames as $nodeTypeName) {
+            $constraints[$nodeTypeName->value] = false;
+        }
+
+        return new self($constraints);
+    }
+
     public function isNodeTypeAllowed(NodeType $nodeType): bool
     {
         $directConstraintsResult = $this->isNodeTypeAllowedByDirectConstraints($nodeType);

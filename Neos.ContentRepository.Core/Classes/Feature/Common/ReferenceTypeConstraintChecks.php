@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Neos\ContentRepository\Core\Feature\Common;
 
-use Neos\ContentRepository\Core\Infrastructure\Declaration\NodeTypeFiltersDeclaration;
 use Neos\ContentRepository\Core\NodeType\ConstraintCheck;
 use Neos\ContentRepository\Core\NodeType\NodeType;
 use Neos\ContentRepository\Core\NodeType\NodeTypeName;
@@ -71,9 +70,7 @@ trait ReferenceTypeConstraintChecks
         ReferenceType $referenceType,
         ReferenceName $referenceName,
     ): void {
-        if (!ConstraintCheck::create(
-            NodeTypeFiltersDeclaration::fromNodeTypeFilters($referenceType->constraints->sourceNodeTypes)->filteredNodeTypes
-        )->isNodeTypeAllowed($sourceNodeType)) {
+        if (!ConstraintCheck::fromNodeTypeFilters($referenceType->constraints->sourceNodeTypes)->isNodeTypeAllowed($sourceNodeType)) {
             throw ReferenceCannotBeSet::becauseTheReferenceTypeDisallowsTheSourceNodeType(
                 $referenceName,
                 $sourceNodeType->name,
@@ -87,9 +84,7 @@ trait ReferenceTypeConstraintChecks
         ReferenceType $referenceType,
         ReferenceName $referenceName,
     ): void {
-        if (!ConstraintCheck::create(
-            NodeTypeFiltersDeclaration::fromNodeTypeFilters($referenceType->constraints->targetNodeTypes)->filteredNodeTypes
-        )->isNodeTypeAllowed($targetNodeType)) {
+        if (!ConstraintCheck::fromNodeTypeFilters($referenceType->constraints->targetNodeTypes)->isNodeTypeAllowed($targetNodeType)) {
             throw ReferenceCannotBeSet::becauseTheReferenceTypeDisallowsTheTargetNodeType(
                 $referenceName,
                 $targetNodeType->name,

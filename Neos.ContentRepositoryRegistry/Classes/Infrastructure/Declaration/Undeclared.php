@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Neos\ContentRepository\Core\Infrastructure\Declaration;
+namespace Neos\ContentRepositoryRegistry\Infrastructure\Declaration;
 
 /**
  * Marker artifact for undeclared members in declarations

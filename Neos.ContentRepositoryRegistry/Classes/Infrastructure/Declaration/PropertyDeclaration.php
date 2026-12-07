@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Neos\ContentRepository\Core\Infrastructure\Declaration;
+namespace Neos\ContentRepositoryRegistry\Infrastructure\Declaration;
 
 use Neos\ContentRepository\Core\Feature\NodeModification\Dto\PropertyScope;
 use Neos\ContentRepository\Core\Feature\NodeModification\Dto\SerializedPropertyValue;
-use Neos\ContentRepository\Core\Infrastructure\Declaration\Exception\PropertyDeclarationIsInvalid;
-use Neos\ContentRepository\Core\Infrastructure\Declaration\Exception\SuperTypeConflict;
+use Neos\ContentRepositoryRegistry\Infrastructure\Declaration\Exception\PropertyDeclarationIsInvalid;
+use Neos\ContentRepositoryRegistry\Infrastructure\Declaration\Exception\SuperTypeConflict;
 use Neos\ContentRepository\Core\Infrastructure\Property\PropertyConverter;
 use Neos\ContentRepository\Core\Infrastructure\Property\PropertyType;
 use Neos\ContentRepository\Core\NodeType\NodeTypeName;
@@ -46,6 +46,7 @@ final readonly class PropertyDeclaration implements \JsonSerializable
     ): self {
         if ($type !== Undeclared::INSTANCE) {
             if (class_exists($type->value) && !is_null($defaultValue) && !is_object($defaultValue)) {
+                /** @phpstan-ignore neos.cr.internal */
                 $defaultValue = $propertyConverter->deserializePropertyValue(SerializedPropertyValue::create(
                     value: $defaultValue,
                     type: $type->value,
@@ -55,6 +56,7 @@ final readonly class PropertyDeclaration implements \JsonSerializable
         if (
             $type !== Undeclared::INSTANCE
             && $defaultValue !== Undeclared::INSTANCE
+            /** @phpstan-ignore neos.cr.internal */
             && !$type->isMatchedBy($defaultValue)
         ) {
             throw PropertyDeclarationIsInvalid::becauseItsDefaultValueDoesNotMatchItsType(

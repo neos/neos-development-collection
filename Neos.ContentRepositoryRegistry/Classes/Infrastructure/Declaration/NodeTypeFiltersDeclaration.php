@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Neos\ContentRepository\Core\Infrastructure\Declaration;
+namespace Neos\ContentRepositoryRegistry\Infrastructure\Declaration;
 
 use Neos\ContentRepository\Core\NodeType\NodeTypeFilters;
 use Neos\ContentRepository\Core\NodeType\NodeTypeNames;
 use Neos\Utility\Arrays;
 
 /**
- * @api
+ * @internal
  */
 final readonly class NodeTypeFiltersDeclaration implements \JsonSerializable
 {
@@ -40,6 +40,12 @@ final readonly class NodeTypeFiltersDeclaration implements \JsonSerializable
      */
     public static function fromArray(array $values): self
     {
+        if ($values === []) {
+            return new self(
+                includeWildcard: true,
+                filteredNodeTypes: [],
+            );
+        }
         if (array_key_exists('*', $values)) {
             $includeWildcard = $values['*'];
             unset($values['*']);

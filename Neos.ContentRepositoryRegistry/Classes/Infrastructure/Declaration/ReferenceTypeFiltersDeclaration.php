@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Neos\ContentRepository\Core\Infrastructure\Declaration;
+namespace Neos\ContentRepositoryRegistry\Infrastructure\Declaration;
 
 use Neos\ContentRepository\Core\ReferenceType\ReferenceTypeFilters;
 use Neos\ContentRepository\Core\ReferenceType\ReferenceTypeNameSet;
 use Neos\Utility\Arrays;
 
 /**
- * @api
+ * @internal
  */
 final readonly class ReferenceTypeFiltersDeclaration implements \JsonSerializable
 {
@@ -40,6 +40,12 @@ final readonly class ReferenceTypeFiltersDeclaration implements \JsonSerializabl
      */
     public static function fromArray(array $values): self
     {
+        if ($values === []) {
+            return new self(
+                includeWildcard: true,
+                filteredReferenceTypes: [],
+            );
+        }
         if (array_key_exists('*', $values)) {
             $includeWildcard = $values['*'];
             unset($values['*']);

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Neos\ContentRepository\Core\Infrastructure\Declaration\ReferenceTypeDeclaration;
+namespace Neos\ContentRepositoryRegistry\Infrastructure\Declaration\ReferenceTypeDeclaration;
 
 use Neos\ContentRepository\Core\ReferenceType\ReferenceTypeName;
 

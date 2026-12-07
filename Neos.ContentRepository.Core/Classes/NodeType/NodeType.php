@@ -14,7 +14,6 @@ namespace Neos\ContentRepository\Core\NodeType;
  * source code.
  */
 
-use Neos\ContentRepository\Core\Infrastructure\Declaration\ReferenceTypeFiltersDeclaration;
 use Neos\ContentRepository\Core\ReferenceType\ReferenceTypeFilters;
 use Neos\ContentRepository\Core\ReferenceType\ReferenceTypeNameSet;
 use Neos\ContentRepository\Core\SharedModel\Exception\InvalidNodeTypePostprocessorException;
@@ -527,14 +526,41 @@ final class NodeType
             'references.' . $referenceName->value . '.constraints.referenceTypes'
         );
 
-        return is_array($declarationArray)
-            ? ReferenceTypeFiltersDeclaration::fromArray($declarationArray)->toReferenceTypeFilters()
-            : ReferenceTypeFilters::create(
+        if (!is_array($declarationArray)) {
+            return ReferenceTypeFilters::create(
                 includeWildcard: true,
-                includeAbstract: true,
+                includeAbstract: false,
                 explicitlyIncludedReferenceTypeNames: ReferenceTypeNameSet::create(),
                 explicitlyExcludedReferenceTypeNames: ReferenceTypeNameSet::create(),
             );
+        }
+
+        $includeWildcard = false;
+        if (array_key_exists('*', $declarationArray)) {
+            $wildcardValue = $declarationArray['*'];
+            if (is_bool($wildcardValue)) {
+                $includeWildcard = $wildcardValue;
+            }
+            unset($declarationArray['*']);
+        }
+
+        $includedNames = [];
+        $excludedNames = [];
+        foreach ($declarationArray as $nodeTypeName => $isIncluded) {
+            if ($isIncluded) {
+                $includedNames[] = $nodeTypeName;
+            } else {
+                $excludedNames[] = $nodeTypeName;
+            }
+        }
+
+
+        return ReferenceTypeFilters::create(
+            includeWildcard: $includeWildcard,
+            includeAbstract: false,
+            explicitlyIncludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray($includedNames),
+            explicitlyExcludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray($excludedNames),
+        );
     }
 
     public function matchesConstraints(NodeTypeFilters $constraints): bool

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Neos\ContentRepository\Core\Infrastructure\Declaration\ReferenceTypeDeclaration;
+namespace Neos\ContentRepositoryRegistry\Infrastructure\Declaration\ReferenceTypeDeclaration;
 
 use Neos\ContentRepository\Core\Feature\NodeModification\Dto\PropertyScope;
-use Neos\ContentRepository\Core\Infrastructure\Declaration\Exception\ReferenceTypeDeclarationIsInvalid;
-use Neos\ContentRepository\Core\Infrastructure\Declaration\Exception\SuperTypeConflicts;
-use Neos\ContentRepository\Core\Infrastructure\Declaration\PropertyDeclarationDictionary;
+use Neos\ContentRepositoryRegistry\Infrastructure\Declaration\Exception\ReferenceTypeDeclarationIsInvalid;
+use Neos\ContentRepositoryRegistry\Infrastructure\Declaration\Exception\SuperTypeConflicts;
+use Neos\ContentRepositoryRegistry\Infrastructure\Declaration\PropertyDeclarationDictionary;
 use Neos\ContentRepository\Core\Infrastructure\Property\PropertyConverter;
 use Neos\ContentRepository\Core\ReferenceType\ReferenceType;
 use Neos\ContentRepository\Core\ReferenceType\ReferenceTypeConstraints;

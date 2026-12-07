@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Neos\ContentRepository\Core\Tests\Unit\Infrastructure\Declaration\ReferenceTypeDeclaration;
+namespace Neos\ContentRepositoryRegistry\Tests\Unit\Infrastructure\Declaration\ReferenceTypeDeclaration;
 
 use Neos\ContentRepository\Core\Feature\NodeModification\Dto\PropertyScope;
-use Neos\ContentRepository\Core\Infrastructure\Declaration\Exception\ReferenceTypeDeclarationIsInvalid;
-use Neos\ContentRepository\Core\Infrastructure\Declaration\NodeTypeFiltersDeclaration;
-use Neos\ContentRepository\Core\Infrastructure\Declaration\PropertyDeclaration;
-use Neos\ContentRepository\Core\Infrastructure\Declaration\PropertyDeclarationDictionary;
-use Neos\ContentRepository\Core\Infrastructure\Declaration\ReferenceTypeDeclaration\ReferenceTypeConstraintsDeclaration;
-use Neos\ContentRepository\Core\Infrastructure\Declaration\ReferenceTypeDeclaration\ReferenceTypeDeclaration;
+use Neos\ContentRepositoryRegistry\Infrastructure\Declaration\Exception\ReferenceTypeDeclarationIsInvalid;
+use Neos\ContentRepositoryRegistry\Infrastructure\Declaration\NodeTypeFiltersDeclaration;
+use Neos\ContentRepositoryRegistry\Infrastructure\Declaration\PropertyDeclaration;
+use Neos\ContentRepositoryRegistry\Infrastructure\Declaration\PropertyDeclarationDictionary;
+use Neos\ContentRepositoryRegistry\Infrastructure\Declaration\ReferenceTypeDeclaration\ReferenceTypeConstraintsDeclaration;
+use Neos\ContentRepositoryRegistry\Infrastructure\Declaration\ReferenceTypeDeclaration\ReferenceTypeDeclaration;
 use Neos\ContentRepository\Core\Infrastructure\Property\Normalizer\ArrayNormalizer;
 use Neos\ContentRepository\Core\Infrastructure\Property\Normalizer\CollectionTypeDenormalizer;
 use Neos\ContentRepository\Core\Infrastructure\Property\Normalizer\ScalarNormalizer;
