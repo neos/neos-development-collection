@@ -30,7 +30,6 @@ readonly class DeclarationBasedReferenceTypeGraphFactory implements ReferenceTyp
     {
         /** @phpstan-ignore method.notFound (PHP 8.4 can do newLazyProxy) */
         return (new \ReflectionClass(ReferenceTypeGraph::class))->newLazyProxy(
-            /** @phpstan-ignore neos.cr.internal */
             fn (): ReferenceTypeGraph => ReferenceTypeDeclarationDictionary::fromArray(
                 $this->configurationManager->getConfiguration('ReferenceTypes'),
                 new PropertyConverter($this->buildPropertySerializer($contentRepositoryId, $contentRepositorySettings))

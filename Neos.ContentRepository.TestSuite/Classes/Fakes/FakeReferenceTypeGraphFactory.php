@@ -44,7 +44,6 @@ final class FakeReferenceTypeGraphFactory implements ReferenceTypeGraphFactoryIn
             $dictionary = ReferenceTypeDeclarationDictionary::create();
         }
 
-        /** @phpstan-ignore neos.cr.internal (we are the test suite) */
         return $dictionary->expandToGraph();
     }
 
@@ -54,7 +53,6 @@ final class FakeReferenceTypeGraphFactory implements ReferenceTypeGraphFactoryIn
     public static function setConfiguration(array $referenceTypesToUse, PropertyConverter $propertyConverter): void
     {
         self::$propertyConverter = $propertyConverter;
-        /** @phpstan-ignore neos.cr.internal (we are the test suite) */
         self::$referenceTypeGraph = ReferenceTypeDeclarationDictionary::fromArray(
             $referenceTypesToUse,
             self::$propertyConverter,
