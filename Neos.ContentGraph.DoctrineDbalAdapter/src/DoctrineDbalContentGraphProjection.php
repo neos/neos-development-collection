@@ -420,7 +420,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
         // Drop non-referenced nodes and reference relations (which will not have a hierarchy relation anymore)
         $deleteNodesAndReferencesStatement = <<<SQL
             DELETE n, r FROM {$this->tableNames->node()} n
-            -- using table instead of HierarchyRelationStatement because node rows can be shared for all layers 
+            -- using table instead of HierarchyRelationStatement because node rows can be shared for all layers
             INNER JOIN {$this->tableNames->hierarchyRelation()} AS hWrite
               ON hWrite.childnodeanchor = n.relationanchorpoint
               AND hWrite.contentstreamlayer = :targetContentStreamLayer
@@ -763,6 +763,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
                 try {
                     $this->dbal->insert($this->tableNames->referenceRelation(), [
                         'name' => $referencesByProperty->referenceName->value,
+                        'referencetypename' => $reference->referenceTypeName->value,
                         'position' => $position,
                         'nodeanchorpoint' => $nodeAnchorPoint->value,
                         'destinationnodeaggregateid' => $reference->targetNodeAggregateId->value,
@@ -1018,12 +1019,14 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
             INSERT INTO {$this->tableNames->referenceRelation()} (
               nodeanchorpoint,
               name,
+              referencetypename,
               position,
               destinationnodeaggregateid
             )
             SELECT
               :destinationRelationAnchorPoint AS nodeanchorpoint,
               ref.name,
+              ref.referencetypename,
               ref.position,
               ref.destinationnodeaggregateid
             FROM

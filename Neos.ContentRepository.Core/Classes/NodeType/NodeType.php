@@ -14,9 +14,12 @@ namespace Neos\ContentRepository\Core\NodeType;
  * source code.
  */
 
+use Neos\ContentRepository\Core\ReferenceType\ReferenceTypeFilters;
+use Neos\ContentRepository\Core\ReferenceType\ReferenceTypeNameSet;
 use Neos\ContentRepository\Core\SharedModel\Exception\InvalidNodeTypePostprocessorException;
 use Neos\ContentRepository\Core\SharedModel\Exception\NodeConfigurationException;
 use Neos\ContentRepository\Core\SharedModel\Node\NodeName;
+use Neos\ContentRepository\Core\SharedModel\Node\ReferenceName;
 use Neos\Utility\Arrays;
 use Neos\Utility\ObjectAccess;
 use Neos\Utility\PositionalArraySorter;
@@ -515,6 +518,61 @@ final class NodeType
     {
         $constraints = $this->getConfiguration('constraints.nodeTypes') ?: [];
         return ConstraintCheck::create($constraints)->isNodeTypeAllowed($nodeType);
+    }
+
+    public function getReferenceTypeConstraints(ReferenceName $referenceName): ReferenceTypeFilters
+    {
+        $declarationArray = $this->getConfiguration(
+            'references.' . $referenceName->value . '.constraints.referenceTypes'
+        );
+
+        if (!is_array($declarationArray)) {
+            return ReferenceTypeFilters::create(
+                includeWildcard: true,
+                explicitlyIncludedReferenceTypeNames: ReferenceTypeNameSet::create(),
+                explicitlyExcludedReferenceTypeNames: ReferenceTypeNameSet::create(),
+            );
+        }
+
+        $includeWildcard = false;
+        if (array_key_exists('*', $declarationArray)) {
+            $wildcardValue = $declarationArray['*'];
+            if (is_bool($wildcardValue)) {
+                $includeWildcard = $wildcardValue;
+            }
+            unset($declarationArray['*']);
+        }
+
+        $includedNames = [];
+        $excludedNames = [];
+        foreach ($declarationArray as $nodeTypeName => $isIncluded) {
+            if ($isIncluded) {
+                $includedNames[] = $nodeTypeName;
+            } else {
+                $excludedNames[] = $nodeTypeName;
+            }
+        }
+
+
+        return ReferenceTypeFilters::create(
+            includeWildcard: $includeWildcard,
+            explicitlyIncludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray($includedNames),
+            explicitlyExcludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray($excludedNames),
+        );
+    }
+
+    public function matchesConstraints(NodeTypeFilters $constraints): bool
+    {
+        $constraintValues = [
+            '*' => $constraints->isWildcardAllowed,
+        ];
+        foreach ($constraints->explicitlyIncludedNodeTypeNames as $explicitlyIncludedNodeTypeName) {
+            $constraintValues[$explicitlyIncludedNodeTypeName->value] = true;
+        }
+        foreach ($constraints->explicitlyExcludedNodeTypeNames as $explicitlyExcludedNodeTypeName) {
+            $constraintValues[$explicitlyExcludedNodeTypeName->value] = true;
+        }
+        return ConstraintCheck::create($constraintValues)->isNodeTypeAllowed($this);
     }
 
     /**

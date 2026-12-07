@@ -111,7 +111,7 @@ final class ContentSubgraph implements ContentSubgraphInterface
         private readonly Connection $dbal,
         private readonly NodeFactory $nodeFactory,
         private readonly NodeTypeManager $nodeTypeManager,
-        private readonly ContentGraphTableNames $tableNames
+        private readonly ContentGraphTableNames $tableNames,
     ) {
         $this->nodeQueryBuilder = new NodeQueryBuilder($this->dbal, $tableNames);
         $this->hierarchyRelationQuery = SqlTableSubqueryFactory::for($tableNames)
@@ -523,7 +523,7 @@ final class ContentSubgraph implements ContentSubgraphInterface
         $subselectParameters = Parameters::create(...$subselectParameters);
 
         $queryBuilder = $this->createQueryBuilder()
-            ->select("dn.*, dh.subtreetags, r.name AS referencename, r.properties AS referenceproperties")
+            ->select("dn.*, dh.subtreetags, r.name AS referencename, r.referencetypename, r.properties AS referenceproperties")
             ->fromTableSubquery($this->hierarchyRelationQuery, 'dh')
             ->innerJoin('dh', $this->tableNames->node(), 'dn', 'dn.relationanchorpoint = dh.childnodeanchor')
             ->innerJoin('dn', $this->tableNames->referenceRelation(), 'r', 'r.destinationnodeaggregateid = dn.nodeaggregateid')
@@ -540,6 +540,13 @@ final class ContentSubgraph implements ContentSubgraphInterface
         $this->addSubtreeTagConstraints($queryBuilder, 'dh');
         if ($filter->nodeTypes !== null) {
             $this->nodeQueryBuilder->addNodeTypeCriteria($queryBuilder, ExpandedNodeTypeCriteria::create($filter->nodeTypes, $this->nodeTypeManager), "dn");
+        }
+        if ($filter->referenceTypes !== null) {
+            $this->nodeQueryBuilder->addReferenceTypeCriteria(
+                $queryBuilder,
+                $filter->referenceTypes,
+                "r"
+            );
         }
         if ($filter->nodeSearchTerm !== null) {
             $this->nodeQueryBuilder->addSearchTermConstraints($queryBuilder, $filter->nodeSearchTerm, "dn");
@@ -585,7 +592,7 @@ final class ContentSubgraph implements ContentSubgraphInterface
         $subselectParameters = Parameters::create(...$subselectParameters);
 
         $queryBuilder = $this->createQueryBuilder()
-            ->select("sn.*, sh.subtreetags, r.name AS referencename, r.properties AS referenceproperties")
+            ->select("sn.*, sh.subtreetags, r.name AS referencename, r.referencetypename, r.properties AS referenceproperties")
             ->fromTableSubquery($this->hierarchyRelationQuery->withPossibleChildNodeAggregateId(
                 ReferenceDestinationNodeAggregateIdCondition::forNodeAggregateId($nodeAggregateId)
             ), 'sh')
@@ -608,6 +615,13 @@ final class ContentSubgraph implements ContentSubgraphInterface
         $this->addSubtreeTagConstraints($queryBuilder, 'sh');
         if ($filter->nodeTypes !== null) {
             $this->nodeQueryBuilder->addNodeTypeCriteria($queryBuilder, ExpandedNodeTypeCriteria::create($filter->nodeTypes, $this->nodeTypeManager), "sn");
+        }
+        if ($filter->referenceTypes !== null) {
+            $this->nodeQueryBuilder->addReferenceTypeCriteria(
+                $queryBuilder,
+                $filter->referenceTypes,
+                "r"
+            );
         }
         if ($filter->nodeSearchTerm !== null) {
             $this->nodeQueryBuilder->addSearchTermConstraints($queryBuilder, $filter->nodeSearchTerm, "sn");

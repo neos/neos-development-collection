@@ -10,6 +10,7 @@ use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\Pagination\Pagina
 use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\PropertyValue\Criteria\PropertyValueCriteriaInterface;
 use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\PropertyValue\PropertyValueCriteriaParser;
 use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\SearchTerm\SearchTerm;
+use Neos\ContentRepository\Core\ReferenceType\ReferenceTypeNameSet;
 use Neos\ContentRepository\Core\SharedModel\Node\ReferenceName;
 
 /**
@@ -31,6 +32,7 @@ final readonly class FindReferencesFilter
      */
     private function __construct(
         public ?NodeTypeCriteria $nodeTypes,
+        public ?ReferenceTypeNameSet $referenceTypes,
         public ?SearchTerm $nodeSearchTerm,
         public ?PropertyValueCriteriaInterface $nodePropertyValue,
         public ?SearchTerm $referenceSearchTerm,
@@ -59,6 +61,7 @@ final readonly class FindReferencesFilter
         ReferenceName|string|null $referenceName = null,
         Ordering|array|null $ordering = null,
         Pagination|array|null $pagination = null,
+        ReferenceTypeNameSet|null $referenceTypes = null,
     ): self {
         if (is_string($nodeTypes)) {
             $nodeTypes = NodeTypeCriteria::fromFilterString($nodeTypes);
@@ -84,7 +87,7 @@ final readonly class FindReferencesFilter
         if (is_array($pagination)) {
             $pagination = Pagination::fromArray($pagination);
         }
-        return new self($nodeTypes, $nodeSearchTerm, $nodePropertyValue, $referenceSearchTerm, $referencePropertyValue, $referenceName, $ordering, $pagination);
+        return new self($nodeTypes, $referenceTypes, $nodeSearchTerm, $nodePropertyValue, $referenceSearchTerm, $referencePropertyValue, $referenceName, $ordering, $pagination);
     }
 
     /**
@@ -105,6 +108,7 @@ final readonly class FindReferencesFilter
         ReferenceName|string|null $referenceName = null,
         Ordering|array|null $ordering = null,
         Pagination|array|null $pagination = null,
+        ReferenceTypeNameSet|null $referenceTypes = null,
     ): self {
         return self::create(
             $nodeTypes ?? $this->nodeTypes,
@@ -115,6 +119,7 @@ final readonly class FindReferencesFilter
             $referenceName ?? $this->referenceName,
             $ordering ?? $this->ordering,
             $pagination ?? $this->pagination,
+            $referenceTypes ?? $this->referenceTypes,
         );
     }
 }

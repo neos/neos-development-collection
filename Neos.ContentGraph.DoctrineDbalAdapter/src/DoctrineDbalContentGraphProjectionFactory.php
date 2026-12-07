@@ -51,7 +51,7 @@ final class DoctrineDbalContentGraphProjectionFactory implements ContentGraphPro
             $nodeFactory,
             $projectionFactoryDependencies->contentRepositoryId,
             $projectionFactoryDependencies->nodeTypeManager,
-            $tableNames
+            $tableNames,
         );
 
         return new DoctrineDbalContentGraphProjection(

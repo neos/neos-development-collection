@@ -114,7 +114,7 @@ final class ContentGraph implements ContentGraphInterface
             $this->dbal,
             $this->nodeFactory,
             $this->nodeTypeManager,
-            $this->tableNames
+            $this->tableNames,
         );
     }
 
