@@ -40,39 +40,24 @@ class ReferenceTypeGraphTest extends TestCase
      */
     public static function constraintProvider(): iterable
     {
-        yield 'unconstrained' => [
-            'constraints' => ReferenceTypeFilters::create(
-                includeWildcard: true,
-                includeAbstract: true,
-                explicitlyIncludedReferenceTypeNames: ReferenceTypeNameSet::create(),
-                explicitlyExcludedReferenceTypeNames: ReferenceTypeNameSet::create(),
-            ),
-            'expectedResult' => ReferenceTypeNameSet::fromStringArray([
-                'Acme.Site:Reference',
-                'Acme.Site:AbstractIntermediary',
-                'Acme.Site:Root',
-            ]),
-        ];
-
         yield 'forbidden' => [
             'constraints' => ReferenceTypeFilters::create(
                 includeWildcard: false,
-                includeAbstract: true,
                 explicitlyIncludedReferenceTypeNames: ReferenceTypeNameSet::create(),
                 explicitlyExcludedReferenceTypeNames: ReferenceTypeNameSet::create(),
             ),
             'expectedResult' => ReferenceTypeNameSet::create(),
         ];
 
-        yield 'excludingAbstract' => [
+        yield 'unconstrained' => [
             'constraints' => ReferenceTypeFilters::create(
                 includeWildcard: true,
-                includeAbstract: false,
                 explicitlyIncludedReferenceTypeNames: ReferenceTypeNameSet::create(),
                 explicitlyExcludedReferenceTypeNames: ReferenceTypeNameSet::create(),
             ),
             'expectedResult' => ReferenceTypeNameSet::fromStringArray([
                 'Acme.Site:Reference',
+                'Acme.Site:ConcreteIntermediary',
                 'Acme.Site:Root',
             ]),
         ];
@@ -80,7 +65,6 @@ class ReferenceTypeGraphTest extends TestCase
         yield 'everythingAndThenSome' => [
             'constraints' => ReferenceTypeFilters::create(
                 includeWildcard: true,
-                includeAbstract: true,
                 explicitlyIncludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray([
                     'Acme.Site:Reference',
                 ]),
@@ -88,7 +72,7 @@ class ReferenceTypeGraphTest extends TestCase
             ),
             'expectedResult' => ReferenceTypeNameSet::fromStringArray([
                 'Acme.Site:Reference',
-                'Acme.Site:AbstractIntermediary',
+                'Acme.Site:ConcreteIntermediary',
                 'Acme.Site:Root',
             ]),
         ];
@@ -96,7 +80,6 @@ class ReferenceTypeGraphTest extends TestCase
         yield 'onlyUndefined' => [
             'constraints' => ReferenceTypeFilters::create(
                 includeWildcard: false,
-                includeAbstract: true,
                 explicitlyIncludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray([
                     'Acme.Site:Undefined',
                 ]),
@@ -108,7 +91,6 @@ class ReferenceTypeGraphTest extends TestCase
         yield 'onlyLeaf' => [
             'constraints' => ReferenceTypeFilters::create(
                 includeWildcard: false,
-                includeAbstract: true,
                 explicitlyIncludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray([
                     'Acme.Site:Reference',
                 ]),
@@ -122,22 +104,20 @@ class ReferenceTypeGraphTest extends TestCase
         yield 'onlyIntermediary' => [
             'constraints' => ReferenceTypeFilters::create(
                 includeWildcard: false,
-                includeAbstract: true,
                 explicitlyIncludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray([
-                    'Acme.Site:AbstractIntermediary',
+                    'Acme.Site:ConcreteIntermediary',
                 ]),
                 explicitlyExcludedReferenceTypeNames: ReferenceTypeNameSet::create(),
             ),
             'expectedResult' => ReferenceTypeNameSet::fromStringArray([
                 'Acme.Site:Reference',
-                'Acme.Site:AbstractIntermediary',
+                'Acme.Site:ConcreteIntermediary',
             ]),
         ];
 
-        yield 'onlyIntermediaryButNoAbstract' => [
+        yield 'onlyAbstractIntermediary' => [
             'constraints' => ReferenceTypeFilters::create(
                 includeWildcard: false,
-                includeAbstract: false,
                 explicitlyIncludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray([
                     'Acme.Site:AbstractIntermediary',
                 ]),
@@ -151,28 +131,13 @@ class ReferenceTypeGraphTest extends TestCase
         yield 'everythingButTheLeaf' => [
             'constraints' => ReferenceTypeFilters::create(
                 includeWildcard: true,
-                includeAbstract: true,
                 explicitlyIncludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray([]),
                 explicitlyExcludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray([
                     'Acme.Site:Reference',
                 ]),
             ),
             'expectedResult' => ReferenceTypeNameSet::fromStringArray([
-                'Acme.Site:AbstractIntermediary',
-                'Acme.Site:Root',
-            ]),
-        ];
-
-        yield 'everythingButTheLeafButNoAbstract' => [
-            'constraints' => ReferenceTypeFilters::create(
-                includeWildcard: true,
-                includeAbstract: false,
-                explicitlyIncludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray([]),
-                explicitlyExcludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray([
-                    'Acme.Site:Reference',
-                ]),
-            ),
-            'expectedResult' => ReferenceTypeNameSet::fromStringArray([
+                'Acme.Site:ConcreteIntermediary',
                 'Acme.Site:Root',
             ]),
         ];
@@ -180,10 +145,9 @@ class ReferenceTypeGraphTest extends TestCase
         yield 'everythingButTheIntermediary' => [
             'constraints' => ReferenceTypeFilters::create(
                 includeWildcard: true,
-                includeAbstract: true,
                 explicitlyIncludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray([]),
                 explicitlyExcludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray([
-                    'Acme.Site:AbstractIntermediary',
+                    'Acme.Site:ConcreteIntermediary',
                 ]),
             ),
             'expectedResult' => ReferenceTypeNameSet::fromStringArray([
@@ -194,12 +158,11 @@ class ReferenceTypeGraphTest extends TestCase
         yield 'bothExplicitWithWildcard' => [
             'constraints' => ReferenceTypeFilters::create(
                 includeWildcard: true,
-                includeAbstract: true,
                 explicitlyIncludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray([
                     'Acme.Site:Reference',
                 ]),
                 explicitlyExcludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray([
-                    'Acme.Site:AbstractIntermediary',
+                    'Acme.Site:ConcreteIntermediary',
                 ]),
             ),
             'expectedResult' => ReferenceTypeNameSet::fromStringArray([
@@ -211,12 +174,11 @@ class ReferenceTypeGraphTest extends TestCase
         yield 'bothExplicitWithoutWildcard' => [
             'constraints' => ReferenceTypeFilters::create(
                 includeWildcard: false,
-                includeAbstract: true,
                 explicitlyIncludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray([
                     'Acme.Site:Reference',
                 ]),
                 explicitlyExcludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray([
-                    'Acme.Site:AbstractIntermediary',
+                    'Acme.Site:ConcreteIntermediary',
                 ]),
             ),
             'expectedResult' => ReferenceTypeNameSet::fromStringArray([
@@ -227,32 +189,30 @@ class ReferenceTypeGraphTest extends TestCase
         yield 'conflictingSuperTypesWithWildcard' => [
             'constraints' => ReferenceTypeFilters::create(
                 includeWildcard: true,
-                includeAbstract: true,
                 explicitlyIncludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray([
-                    'Acme.Site:AbstractIntermediary',
+                    'Acme.Site:ConcreteIntermediary',
                 ]),
                 explicitlyExcludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray([
                     'Acme.Site:Root',
                 ]),
             ),
             'expectedResult' => ReferenceTypeNameSet::fromStringArray([
-                'Acme.Site:AbstractIntermediary',
+                'Acme.Site:ConcreteIntermediary',
             ]),
         ];
 
         yield 'conflictingSuperTypesWithoutWildcard' => [
             'constraints' => ReferenceTypeFilters::create(
                 includeWildcard: false,
-                includeAbstract: true,
                 explicitlyIncludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray([
-                    'Acme.Site:AbstractIntermediary',
+                    'Acme.Site:ConcreteIntermediary',
                 ]),
                 explicitlyExcludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray([
                     'Acme.Site:Root',
                 ]),
             ),
             'expectedResult' => ReferenceTypeNameSet::fromStringArray([
-                'Acme.Site:AbstractIntermediary',
+                'Acme.Site:ConcreteIntermediary',
             ]),
         ];
     }
@@ -263,23 +223,34 @@ class ReferenceTypeGraphTest extends TestCase
             declaredSuperTypeNames: [
                 'Acme.Site:Reference' => ReferenceTypeNameList::fromStringArray([
                     'Acme.Site:AbstractIntermediary',
+                    'Acme.Site:ConcreteIntermediary',
                     'Acme.Site:Root',
                 ]),
                 'Acme.Site:AbstractIntermediary' => ReferenceTypeNameList::fromStringArray([
+                    'Acme.Site:Root',
+                ]),
+                'Acme.Site:ConcreteIntermediary' => ReferenceTypeNameList::fromStringArray([
                     'Acme.Site:Root',
                 ]),
             ],
             superTypeDistances: [
                 'Acme.Site:Reference' => ReferenceTypeDistances::create([
                     'Acme.Site:AbstractIntermediary' => 1,
+                    'Acme.Site:ConcreteIntermediary' => 1,
                     'Acme.Site:Root' => 1,
                 ]),
                 'Acme.Site:AbstractIntermediary' => ReferenceTypeDistances::create([
                     'Acme.Site:Root' => 1,
                 ]),
+                'Acme.Site:ConcreteIntermediary' => ReferenceTypeDistances::create([
+                    'Acme.Site:Root' => 1,
+                ]),
             ],
             declaredSubTypesNames: [
                 'Acme.Site:AbstractIntermediary' => ReferenceTypeNameList::fromStringArray([
+                    'Acme.Site:Reference',
+                ]),
+                'Acme.Site:ConcreteIntermediary' => ReferenceTypeNameList::fromStringArray([
                     'Acme.Site:Reference',
                 ]),
                 'Acme.Site:Root' => ReferenceTypeNameList::fromStringArray([
@@ -289,15 +260,20 @@ class ReferenceTypeGraphTest extends TestCase
             subTypeDistances: [
                 'Acme.Site:Root' => ReferenceTypeDistances::create([
                     'Acme.Site:AbstractIntermediary' => 1,
+                    'Acme.Site:ConcreteIntermediary' => 1,
                     'Acme.Site:Reference' => 1,
                 ]),
                 'Acme.Site:AbstractIntermediary' => ReferenceTypeDistances::create([
+                    'Acme.Site:Reference' => 1,
+                ]),
+                'Acme.Site:ConcreteIntermediary' => ReferenceTypeDistances::create([
                     'Acme.Site:Reference' => 1,
                 ]),
             ],
             referenceTypes: self::createConstraintCheckSubjectReferenceTypes([
                 'Acme.Site:Reference' => false,
                 'Acme.Site:AbstractIntermediary' => true,
+                'Acme.Site:ConcreteIntermediary' => false,
                 'Acme.Site:Root' => false,
             ]),
         );

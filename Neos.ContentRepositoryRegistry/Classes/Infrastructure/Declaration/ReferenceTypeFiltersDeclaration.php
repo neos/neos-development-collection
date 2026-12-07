@@ -103,7 +103,6 @@ final readonly class ReferenceTypeFiltersDeclaration implements \JsonSerializabl
         }
         return ReferenceTypeFilters::create(
             includeWildcard: $this->includeWildcard,
-            includeAbstract: true,
             explicitlyIncludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray($explicitlyIncludedReferenceTypeNames),
             explicitlyExcludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray($explicitlyExcludedReferenceTypeNames),
         );

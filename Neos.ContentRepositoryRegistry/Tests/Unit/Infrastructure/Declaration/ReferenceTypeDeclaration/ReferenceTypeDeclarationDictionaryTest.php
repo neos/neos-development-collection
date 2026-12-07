@@ -1031,13 +1031,11 @@ class ReferenceTypeDeclarationDictionaryTest extends TestCase
         yield 'unconstrained' => [
             'constraints' => ReferenceTypeFilters::create(
                 includeWildcard: true,
-                includeAbstract: true,
                 explicitlyIncludedReferenceTypeNames: ReferenceTypeNameSet::create(),
                 explicitlyExcludedReferenceTypeNames: ReferenceTypeNameSet::create(),
             ),
             'expectedResult' => ReferenceTypeNameSet::fromStringArray([
                 'Acme.Site:Reference',
-                'Acme.Site:AbstractIntermediary',
                 'Acme.Site:Root',
             ]),
         ];
@@ -1045,7 +1043,6 @@ class ReferenceTypeDeclarationDictionaryTest extends TestCase
         yield 'forbidden' => [
             'constraints' => ReferenceTypeFilters::create(
                 includeWildcard: false,
-                includeAbstract: true,
                 explicitlyIncludedReferenceTypeNames: ReferenceTypeNameSet::create(),
                 explicitlyExcludedReferenceTypeNames: ReferenceTypeNameSet::create(),
             ),
@@ -1055,7 +1052,6 @@ class ReferenceTypeDeclarationDictionaryTest extends TestCase
         yield 'excludingAbstract' => [
             'constraints' => ReferenceTypeFilters::create(
                 includeWildcard: true,
-                includeAbstract: false,
                 explicitlyIncludedReferenceTypeNames: ReferenceTypeNameSet::create(),
                 explicitlyExcludedReferenceTypeNames: ReferenceTypeNameSet::create(),
             ),
@@ -1068,7 +1064,6 @@ class ReferenceTypeDeclarationDictionaryTest extends TestCase
         yield 'everythingAndThenSome' => [
             'constraints' => ReferenceTypeFilters::create(
                 includeWildcard: true,
-                includeAbstract: true,
                 explicitlyIncludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray([
                     'Acme.Site:Reference',
                 ]),
@@ -1076,7 +1071,6 @@ class ReferenceTypeDeclarationDictionaryTest extends TestCase
             ),
             'expectedResult' => ReferenceTypeNameSet::fromStringArray([
                 'Acme.Site:Reference',
-                'Acme.Site:AbstractIntermediary',
                 'Acme.Site:Root',
             ]),
         ];
@@ -1084,7 +1078,6 @@ class ReferenceTypeDeclarationDictionaryTest extends TestCase
         yield 'onlyUndefined' => [
             'constraints' => ReferenceTypeFilters::create(
                 includeWildcard: false,
-                includeAbstract: true,
                 explicitlyIncludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray([
                     'Acme.Site:Undefined',
                 ]),
@@ -1096,7 +1089,6 @@ class ReferenceTypeDeclarationDictionaryTest extends TestCase
         yield 'onlyLeaf' => [
             'constraints' => ReferenceTypeFilters::create(
                 includeWildcard: false,
-                includeAbstract: true,
                 explicitlyIncludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray([
                     'Acme.Site:Reference',
                 ]),
@@ -1110,7 +1102,6 @@ class ReferenceTypeDeclarationDictionaryTest extends TestCase
         yield 'onlyIntermediary' => [
             'constraints' => ReferenceTypeFilters::create(
                 includeWildcard: false,
-                includeAbstract: true,
                 explicitlyIncludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray([
                     'Acme.Site:AbstractIntermediary',
                 ]),
@@ -1118,14 +1109,12 @@ class ReferenceTypeDeclarationDictionaryTest extends TestCase
             ),
             'expectedResult' => ReferenceTypeNameSet::fromStringArray([
                 'Acme.Site:Reference',
-                'Acme.Site:AbstractIntermediary',
             ]),
         ];
 
         yield 'onlyIntermediaryButNoAbstract' => [
             'constraints' => ReferenceTypeFilters::create(
                 includeWildcard: false,
-                includeAbstract: false,
                 explicitlyIncludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray([
                     'Acme.Site:AbstractIntermediary',
                 ]),
@@ -1139,14 +1128,12 @@ class ReferenceTypeDeclarationDictionaryTest extends TestCase
         yield 'everythingButTheLeaf' => [
             'constraints' => ReferenceTypeFilters::create(
                 includeWildcard: true,
-                includeAbstract: true,
                 explicitlyIncludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray([]),
                 explicitlyExcludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray([
                     'Acme.Site:Reference',
                 ]),
             ),
             'expectedResult' => ReferenceTypeNameSet::fromStringArray([
-                'Acme.Site:AbstractIntermediary',
                 'Acme.Site:Root',
             ]),
         ];
@@ -1154,7 +1141,6 @@ class ReferenceTypeDeclarationDictionaryTest extends TestCase
         yield 'everythingButTheLeafButNoAbstract' => [
             'constraints' => ReferenceTypeFilters::create(
                 includeWildcard: true,
-                includeAbstract: false,
                 explicitlyIncludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray([]),
                 explicitlyExcludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray([
                     'Acme.Site:Reference',
@@ -1168,7 +1154,6 @@ class ReferenceTypeDeclarationDictionaryTest extends TestCase
         yield 'everythingButTheIntermediary' => [
             'constraints' => ReferenceTypeFilters::create(
                 includeWildcard: true,
-                includeAbstract: true,
                 explicitlyIncludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray([]),
                 explicitlyExcludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray([
                     'Acme.Site:AbstractIntermediary',
@@ -1182,7 +1167,6 @@ class ReferenceTypeDeclarationDictionaryTest extends TestCase
         yield 'bothExplicitWithWildcard' => [
             'constraints' => ReferenceTypeFilters::create(
                 includeWildcard: true,
-                includeAbstract: true,
                 explicitlyIncludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray([
                     'Acme.Site:Reference',
                 ]),
@@ -1199,7 +1183,6 @@ class ReferenceTypeDeclarationDictionaryTest extends TestCase
         yield 'bothExplicitWithoutWildcard' => [
             'constraints' => ReferenceTypeFilters::create(
                 includeWildcard: false,
-                includeAbstract: true,
                 explicitlyIncludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray([
                     'Acme.Site:Reference',
                 ]),
@@ -1215,7 +1198,6 @@ class ReferenceTypeDeclarationDictionaryTest extends TestCase
         yield 'conflictingSuperTypesWithWildcard' => [
             'constraints' => ReferenceTypeFilters::create(
                 includeWildcard: true,
-                includeAbstract: true,
                 explicitlyIncludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray([
                     'Acme.Site:AbstractIntermediary',
                 ]),
@@ -1224,7 +1206,6 @@ class ReferenceTypeDeclarationDictionaryTest extends TestCase
                 ]),
             ),
             'expectedResult' => ReferenceTypeNameSet::fromStringArray([
-                'Acme.Site:AbstractIntermediary',
                 'Acme.Site:Reference',
             ]),
         ];
@@ -1232,7 +1213,6 @@ class ReferenceTypeDeclarationDictionaryTest extends TestCase
         yield 'conflictingSuperTypesWithoutWildcard' => [
             'constraints' => ReferenceTypeFilters::create(
                 includeWildcard: false,
-                includeAbstract: true,
                 explicitlyIncludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray([
                     'Acme.Site:AbstractIntermediary',
                 ]),
@@ -1241,7 +1221,6 @@ class ReferenceTypeDeclarationDictionaryTest extends TestCase
                 ]),
             ),
             'expectedResult' => ReferenceTypeNameSet::fromStringArray([
-                'Acme.Site:AbstractIntermediary',
                 'Acme.Site:Reference',
             ]),
         ];

@@ -15,7 +15,6 @@ final readonly class ReferenceTypeFilters
 {
     private function __construct(
         public bool $includeWildcard,
-        public bool $includeAbstract,
         public ReferenceTypeNameSet $explicitlyIncludedReferenceTypeNames,
         public ReferenceTypeNameSet $explicitlyExcludedReferenceTypeNames,
     ) {
@@ -23,13 +22,11 @@ final readonly class ReferenceTypeFilters
 
     public static function create(
         bool $includeWildcard,
-        bool $includeAbstract,
         ReferenceTypeNameSet $explicitlyIncludedReferenceTypeNames,
         ReferenceTypeNameSet $explicitlyExcludedReferenceTypeNames,
     ): self {
         return new self(
             includeWildcard: $includeWildcard,
-            includeAbstract: $includeAbstract,
             explicitlyIncludedReferenceTypeNames: $explicitlyIncludedReferenceTypeNames,
             explicitlyExcludedReferenceTypeNames: $explicitlyExcludedReferenceTypeNames,
         );
@@ -58,7 +55,6 @@ final readonly class ReferenceTypeFilters
 
         return new self(
             includeWildcard: false,
-            includeAbstract: false,
             explicitlyIncludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray($explicitlyAllowedReferenceTypeNames),
             explicitlyExcludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray($explicitlyDisallowedReferenceTypeNames),
         );

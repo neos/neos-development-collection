@@ -81,19 +81,20 @@ final readonly class ReferenceTypeGraph
         ReferenceTypeFilters $filters,
     ): ReferenceTypeSet {
         if ($filters->includeWildcard) {
-            $candidateReferenceTypes = $filters->includeAbstract
-                ? $this->referenceTypes
-                : array_filter($this->referenceTypes, fn (ReferenceType $referenceType): bool => !$referenceType->isAbstract);
+            $candidateReferenceTypes = array_filter(
+                $this->referenceTypes,
+                fn (ReferenceType $referenceType): bool => !$referenceType->isAbstract,
+            );
         } else {
             $candidateReferenceTypes = [];
             foreach ($filters->explicitlyIncludedReferenceTypeNames as $allowedReferenceTypeName) {
                 $allowedReferenceType = $this->referenceTypes[$allowedReferenceTypeName->value] ?? null;
-                if ($allowedReferenceType && ($filters->includeAbstract || !$allowedReferenceType->isAbstract)) {
+                if ($allowedReferenceType && !$allowedReferenceType->isAbstract) {
                     $candidateReferenceTypes[$allowedReferenceTypeName->value] = $allowedReferenceType;
                 }
                 foreach ($this->getSubTypeNames($allowedReferenceTypeName) as $allowedReferenceSubTypeName) {
                     $referenceSubType = $this->referenceTypes[$allowedReferenceSubTypeName->value] ?? null;
-                    if ($referenceSubType && ($filters->includeAbstract || !$referenceSubType->isAbstract)) {
+                    if ($referenceSubType && !$referenceSubType->isAbstract) {
                         $candidateReferenceTypes[$referenceSubType->name->value] = $referenceSubType;
                     }
                 }

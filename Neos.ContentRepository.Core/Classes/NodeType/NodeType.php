@@ -529,7 +529,6 @@ final class NodeType
         if (!is_array($declarationArray)) {
             return ReferenceTypeFilters::create(
                 includeWildcard: true,
-                includeAbstract: false,
                 explicitlyIncludedReferenceTypeNames: ReferenceTypeNameSet::create(),
                 explicitlyExcludedReferenceTypeNames: ReferenceTypeNameSet::create(),
             );
@@ -557,7 +556,6 @@ final class NodeType
 
         return ReferenceTypeFilters::create(
             includeWildcard: $includeWildcard,
-            includeAbstract: false,
             explicitlyIncludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray($includedNames),
             explicitlyExcludedReferenceTypeNames: ReferenceTypeNameSet::fromStringArray($excludedNames),
         );

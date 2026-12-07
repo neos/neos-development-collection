@@ -185,8 +185,8 @@ class ReferenceTypeDeclarationTest extends TestCase
                 isFinal: false,
                 superTypeNames: ReferenceTypeNameList::list(),
                 constraints: ReferenceTypeConstraintsDeclaration::create(
-                    sourceNodeTypes: NodeTypeFiltersDeclaration::create(false, []),
-                    targetNodeTypes: NodeTypeFiltersDeclaration::create(false, []),
+                    sourceNodeTypes: NodeTypeFiltersDeclaration::create(true, []),
+                    targetNodeTypes: NodeTypeFiltersDeclaration::create(true, []),
                 ),
                 properties: PropertyDeclarationDictionary::create(),
                 propertyConverter: $propertyConverter,
