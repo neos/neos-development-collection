@@ -7,8 +7,8 @@ namespace Neos\ContentRepository\Core\Projection\ContentGraph\Filter;
 use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\NodeType\NodeTypeCriteria;
 use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\PropertyValue\Criteria\PropertyValueCriteriaInterface;
 use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\PropertyValue\PropertyValueCriteriaParser;
-use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\ReferenceType\ReferenceTypeCriteria;
 use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\SearchTerm\SearchTerm;
+use Neos\ContentRepository\Core\ReferenceType\ReferenceTypeNameSet;
 use Neos\ContentRepository\Core\SharedModel\Node\ReferenceName;
 
 /**
@@ -35,7 +35,7 @@ final readonly class CountReferencesFilter
      */
     private function __construct(
         public ?NodeTypeCriteria $nodeTypes,
-        public ?ReferenceTypeCriteria $referenceTypes,
+        public ?ReferenceTypeNameSet $referenceTypes,
         public ?SearchTerm $nodeSearchTerm,
         public ?PropertyValueCriteriaInterface $nodePropertyValue,
         public ?SearchTerm $referenceSearchTerm,
@@ -57,13 +57,10 @@ final readonly class CountReferencesFilter
         SearchTerm|string|null $referenceSearchTerm = null,
         PropertyValueCriteriaInterface|string|null $referencePropertyValue = null,
         ReferenceName|string|null $referenceName = null,
-        ReferenceTypeCriteria|string|null $referenceTypes = null,
+        ReferenceTypeNameSet|null $referenceTypes = null,
     ): self {
         if (is_string($nodeTypes)) {
             $nodeTypes = NodeTypeCriteria::fromFilterString($nodeTypes);
-        }
-        if (is_string($referenceTypes)) {
-            $referenceTypes = ReferenceTypeCriteria::fromFilterString($referenceTypes);
         }
         if (is_string($nodeSearchTerm)) {
             $nodeSearchTerm = SearchTerm::fulltext($nodeSearchTerm);
@@ -101,7 +98,7 @@ final readonly class CountReferencesFilter
         SearchTerm|string|null $referenceSearchTerm = null,
         PropertyValueCriteriaInterface|string|null $referencePropertyValue = null,
         ReferenceName|string|null $referenceName = null,
-        ReferenceTypeCriteria|string|null $referenceTypes = null,
+        ReferenceTypeNameSet|null $referenceTypes = null,
     ): self {
         return self::create(
             $nodeTypes ?? $this->nodeTypes,

@@ -53,7 +53,7 @@ trait ReferenceTypeConstraintChecks
         ReferenceName $referenceName,
     ): void {
         if (
-            !$this->referenceTypeGraph->getReferenceTypesMatchingConstraints(
+            !$this->referenceTypeGraph->getReferenceTypesMatchingFilters(
                 $nodeType->getReferenceTypeConstraints($referenceName),
             )->hasElementNamed($referenceTypeName)
         ) {

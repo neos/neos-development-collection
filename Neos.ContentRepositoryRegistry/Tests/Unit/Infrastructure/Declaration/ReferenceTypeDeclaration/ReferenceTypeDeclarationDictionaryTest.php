@@ -1016,7 +1016,7 @@ class ReferenceTypeDeclarationDictionaryTest extends TestCase
     ): void {
         Assert::assertEquals(
             $expectedResult,
-            self::createConstraintCheckSubject()->expandToGraph()->getReferenceTypesMatchingConstraints($constraints)->toNames(),
+            self::createConstraintCheckSubject()->expandToGraph()->getReferenceTypesMatchingFilters($constraints)->toNames(),
         );
     }
 

@@ -42,6 +42,7 @@ use Neos\ContentRepository\Core\Projection\ContentGraph\NodePath;
 use Neos\ContentRepository\Core\Projection\ContentGraph\Reference;
 use Neos\ContentRepository\Core\Projection\ContentGraph\Subtree;
 use Neos\ContentRepository\Core\Projection\ContentGraph\VisibilityConstraints;
+use Neos\ContentRepository\Core\ReferenceType\ReferenceTypeFilters;
 use Neos\ContentRepository\Core\SharedModel\Node\NodeAggregateId;
 use Neos\ContentRepository\Core\SharedModel\Node\NodeAggregateIds;
 use Neos\ContentRepository\Core\SharedModel\Node\NodeName;
@@ -117,6 +118,11 @@ trait NodeTraversalTrait
         $nodeAggregateId = NodeAggregateId::fromString($nodeIdSerialized);
         $expectedReferences = $referencesSerialized !== null ? json_decode($referencesSerialized, true, 512, JSON_THROW_ON_ERROR) : [];
         $filterValues = !empty($filterSerialized) ? json_decode($filterSerialized, true, 512, JSON_THROW_ON_ERROR) : [];
+        if (array_key_exists('referenceTypes', $filterValues)) {
+            $filterValues['referenceTypes'] = $this->currentContentRepository->getReferenceTypeGraph()
+                ->getReferenceTypesMatchingFilters(ReferenceTypeFilters::fromFilterString($filterValues['referenceTypes']))
+                ->toNames();
+        }
         $filter = FindReferencesFilter::create(...$filterValues);
         $subgraph = $this->getCurrentSubgraphForQueries();
 
@@ -138,6 +144,11 @@ trait NodeTraversalTrait
         $nodeAggregateId = NodeAggregateId::fromString($nodeIdSerialized);
         $expectedReferences = $referencesSerialized !== null ? json_decode($referencesSerialized, true, 512, JSON_THROW_ON_ERROR) : [];
         $filterValues = !empty($filterSerialized) ? json_decode($filterSerialized, true, 512, JSON_THROW_ON_ERROR) : [];
+        if (array_key_exists('referenceTypes', $filterValues)) {
+            $filterValues['referenceTypes'] = $this->currentContentRepository->getReferenceTypeGraph()
+                ->getReferenceTypesMatchingFilters(ReferenceTypeFilters::fromFilterString($filterValues['referenceTypes']))
+                ->toNames();
+        }
         $filter = FindBackReferencesFilter::create(...$filterValues);
         $subgraph = $this->getCurrentSubgraphForQueries();
         $actualReferences = array_map(static fn (Reference $reference) => [

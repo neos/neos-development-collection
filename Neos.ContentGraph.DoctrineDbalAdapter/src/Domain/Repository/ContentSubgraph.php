@@ -56,7 +56,6 @@ use Neos\ContentRepository\Core\Projection\ContentGraph\References;
 use Neos\ContentRepository\Core\Projection\ContentGraph\Subtree;
 use Neos\ContentRepository\Core\Projection\ContentGraph\Subtrees;
 use Neos\ContentRepository\Core\Projection\ContentGraph\VisibilityConstraints;
-use Neos\ContentRepository\Core\ReferenceType\ReferenceTypeGraph;
 use Neos\ContentRepository\Core\SharedModel\ContentRepository\ContentRepositoryId;
 use Neos\ContentRepository\Core\SharedModel\Node\NodeAggregateId;
 use Neos\ContentRepository\Core\SharedModel\Node\NodeAggregateIds;
@@ -112,8 +111,7 @@ final class ContentSubgraph implements ContentSubgraphInterface
         private readonly Connection $dbal,
         private readonly NodeFactory $nodeFactory,
         private readonly NodeTypeManager $nodeTypeManager,
-        private readonly ReferenceTypeGraph $referenceTypeGraph,
-        private readonly ContentGraphTableNames $tableNames
+        private readonly ContentGraphTableNames $tableNames,
     ) {
         $this->nodeQueryBuilder = new NodeQueryBuilder($this->dbal, $tableNames);
         $this->hierarchyRelationQuery = SqlTableSubqueryFactory::for($tableNames)
@@ -546,7 +544,7 @@ final class ContentSubgraph implements ContentSubgraphInterface
         if ($filter->referenceTypes !== null) {
             $this->nodeQueryBuilder->addReferenceTypeCriteria(
                 $queryBuilder,
-                $this->referenceTypeGraph->getReferenceTypesMatchingConstraints($filter->referenceTypes->toReferenceTypeFilters())->toNames(),
+                $filter->referenceTypes,
                 "r"
             );
         }
@@ -621,7 +619,7 @@ final class ContentSubgraph implements ContentSubgraphInterface
         if ($filter->referenceTypes !== null) {
             $this->nodeQueryBuilder->addReferenceTypeCriteria(
                 $queryBuilder,
-                $this->referenceTypeGraph->getReferenceTypesMatchingConstraints($filter->referenceTypes->toReferenceTypeFilters())->toNames(),
+                $filter->referenceTypes,
                 "r"
             );
         }

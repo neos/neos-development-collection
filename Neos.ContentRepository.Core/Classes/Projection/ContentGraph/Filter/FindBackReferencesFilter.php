@@ -9,8 +9,9 @@ use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\Ordering\Ordering
 use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\Pagination\Pagination;
 use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\PropertyValue\Criteria\PropertyValueCriteriaInterface;
 use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\PropertyValue\PropertyValueCriteriaParser;
-use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\ReferenceType\ReferenceTypeCriteria;
 use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\SearchTerm\SearchTerm;
+use Neos\ContentRepository\Core\ReferenceType\ReferenceTypeGraph;
+use Neos\ContentRepository\Core\ReferenceType\ReferenceTypeNameSet;
 use Neos\ContentRepository\Core\SharedModel\Node\ReferenceName;
 
 /**
@@ -33,7 +34,7 @@ final readonly class FindBackReferencesFilter
      */
     private function __construct(
         public ?NodeTypeCriteria $nodeTypes,
-        public ?ReferenceTypeCriteria $referenceTypes,
+        public ?ReferenceTypeNameSet $referenceTypes,
         public ?SearchTerm $nodeSearchTerm,
         public ?PropertyValueCriteriaInterface $nodePropertyValue,
         public ?SearchTerm $referenceSearchTerm,
@@ -52,6 +53,8 @@ final readonly class FindBackReferencesFilter
      *
      * @param Ordering|array<string, mixed>|null $ordering
      * @param Pagination|array<string, mixed>|null $pagination
+     * @param ReferenceTypeNameSet|null $referenceTypes The _exact_ set of reference types to match against.
+     *      Supertypes must be resolved beforehand, e.g. using {@see ReferenceTypeGraph::getReferenceTypesMatchingFilters()}
      */
     public static function create(
         NodeTypeCriteria|string|null $nodeTypes = null,
@@ -62,13 +65,10 @@ final readonly class FindBackReferencesFilter
         ReferenceName|string|null $referenceName = null,
         Ordering|array|null $ordering = null,
         Pagination|array|null $pagination = null,
-        ReferenceTypeCriteria|string|null $referenceTypes = null,
+        ReferenceTypeNameSet|null $referenceTypes = null,
     ): self {
         if (is_string($nodeTypes)) {
             $nodeTypes = NodeTypeCriteria::fromFilterString($nodeTypes);
-        }
-        if (is_string($referenceTypes)) {
-            $referenceTypes = ReferenceTypeCriteria::fromFilterString($referenceTypes);
         }
         if (is_string($nodeSearchTerm)) {
             $nodeSearchTerm = SearchTerm::fulltext($nodeSearchTerm);
@@ -112,7 +112,7 @@ final readonly class FindBackReferencesFilter
         ReferenceName|string|null $referenceName = null,
         Ordering|array|null $ordering = null,
         Pagination|array|null $pagination = null,
-        ReferenceTypeCriteria|string|null $referenceTypes = null,
+        ReferenceTypeNameSet|null $referenceTypes = null,
     ): self {
         return self::create(
             $nodeTypes ?? $this->nodeTypes,

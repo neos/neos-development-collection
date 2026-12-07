@@ -77,23 +77,23 @@ final readonly class ReferenceTypeGraph
         return ($this->subTypeDistances[$referenceTypeName->value] ?? null)?->toList() ?: ReferenceTypeNameList::list();
     }
 
-    public function getReferenceTypesMatchingConstraints(
-        ReferenceTypeFilters $constraints,
+    public function getReferenceTypesMatchingFilters(
+        ReferenceTypeFilters $filters,
     ): ReferenceTypeSet {
-        if ($constraints->includeWildcard) {
-            $candidateReferenceTypes = $constraints->includeAbstract
+        if ($filters->includeWildcard) {
+            $candidateReferenceTypes = $filters->includeAbstract
                 ? $this->referenceTypes
                 : array_filter($this->referenceTypes, fn (ReferenceType $referenceType): bool => !$referenceType->isAbstract);
         } else {
             $candidateReferenceTypes = [];
-            foreach ($constraints->explicitlyIncludedReferenceTypeNames as $allowedReferenceTypeName) {
+            foreach ($filters->explicitlyIncludedReferenceTypeNames as $allowedReferenceTypeName) {
                 $allowedReferenceType = $this->referenceTypes[$allowedReferenceTypeName->value] ?? null;
-                if ($allowedReferenceType && ($constraints->includeAbstract || !$allowedReferenceType->isAbstract)) {
+                if ($allowedReferenceType && ($filters->includeAbstract || !$allowedReferenceType->isAbstract)) {
                     $candidateReferenceTypes[$allowedReferenceTypeName->value] = $allowedReferenceType;
                 }
                 foreach ($this->getSubTypeNames($allowedReferenceTypeName) as $allowedReferenceSubTypeName) {
                     $referenceSubType = $this->referenceTypes[$allowedReferenceSubTypeName->value] ?? null;
-                    if ($referenceSubType && ($constraints->includeAbstract || !$referenceSubType->isAbstract)) {
+                    if ($referenceSubType && ($filters->includeAbstract || !$referenceSubType->isAbstract)) {
                         $candidateReferenceTypes[$referenceSubType->name->value] = $referenceSubType;
                     }
                 }
@@ -104,8 +104,8 @@ final readonly class ReferenceTypeGraph
             $candidateReferenceTypes,
             fn (ReferenceType $referenceType): bool => $this->isCloserToExplicitlyAllowed(
                 $referenceType->name,
-                $constraints->explicitlyIncludedReferenceTypeNames,
-                $constraints->explicitlyExcludedReferenceTypeNames,
+                $filters->explicitlyIncludedReferenceTypeNames,
+                $filters->explicitlyExcludedReferenceTypeNames,
             ),
         ));
     }
@@ -127,7 +127,7 @@ final readonly class ReferenceTypeGraph
             return ReferenceTypeSet::create();
         }
 
-        $referenceTypeCandidates = $this->getReferenceTypesMatchingConstraints(
+        $referenceTypeCandidates = $this->getReferenceTypesMatchingFilters(
             $sourceNodeType->getReferenceTypeConstraints($referenceName),
         );
 

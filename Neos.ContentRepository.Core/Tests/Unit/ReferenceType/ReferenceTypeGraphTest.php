@@ -28,7 +28,7 @@ class ReferenceTypeGraphTest extends TestCase
     ): void {
         Assert::assertEquals(
             $expectedResult,
-            self::createConstraintCheckSubject()->getReferenceTypesMatchingConstraints($constraints)->toNames(),
+            self::createConstraintCheckSubject()->getReferenceTypesMatchingFilters($constraints)->toNames(),
         );
     }
 
