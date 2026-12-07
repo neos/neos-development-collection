@@ -9,6 +9,10 @@ Feature: Move a node aggregate into and out of a tagged parent - with workspaces
     """yaml
     'Neos.ContentRepository.Testing:Document': []
     """
+    And using the following reference types:
+    """yaml
+    'Neos.ContentRepository:Featureless': []
+    """
     And using identifier "default", I define a content repository
     And I am in content repository "default"
     Given the current date and time is "2026-02-07T06:00:00+00:00"
