@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Neos\ContentRepositoryRegistry\Infrastructure\Declaration\ReferenceTypeDeclaration;
 
-use Neos\ContentRepositoryRegistry\Infrastructure\Declaration\NodeTypeFiltersDeclaration;
 use Neos\ContentRepository\Core\ReferenceType\ReferenceTypeConstraints;
+use Neos\ContentRepositoryRegistry\Infrastructure\Declaration\NodeTypeFiltersDeclaration;
 
 /**
  * @internal

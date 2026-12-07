@@ -6,8 +6,6 @@ namespace Neos\ContentRepositoryRegistry\Infrastructure\Declaration;
 
 use Neos\ContentRepository\Core\Feature\NodeModification\Dto\PropertyScope;
 use Neos\ContentRepository\Core\Feature\NodeModification\Dto\SerializedPropertyValue;
-use Neos\ContentRepositoryRegistry\Infrastructure\Declaration\Exception\PropertyDeclarationIsInvalid;
-use Neos\ContentRepositoryRegistry\Infrastructure\Declaration\Exception\SuperTypeConflict;
 use Neos\ContentRepository\Core\Infrastructure\Property\PropertyConverter;
 use Neos\ContentRepository\Core\Infrastructure\Property\PropertyType;
 use Neos\ContentRepository\Core\NodeType\NodeTypeName;
@@ -16,6 +14,8 @@ use Neos\ContentRepository\Core\SharedModel\Node\PropertyName;
 use Neos\ContentRepository\Core\SharedModel\Property\GenericArrayPropertyMetadata;
 use Neos\ContentRepository\Core\SharedModel\Property\Property;
 use Neos\ContentRepository\Core\SharedModel\Property\PropertyMetadataDictionary;
+use Neos\ContentRepositoryRegistry\Infrastructure\Declaration\Exception\PropertyDeclarationIsInvalid;
+use Neos\ContentRepositoryRegistry\Infrastructure\Declaration\Exception\SuperTypeConflict;
 
 /**
  * @internal

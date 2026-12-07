@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Neos\ContentRepositoryRegistry\Infrastructure\Declaration;
 
 use Neos\ContentRepository\Core\Feature\NodeModification\Dto\PropertyScope;
-use Neos\ContentRepositoryRegistry\Infrastructure\Declaration\Exception\SuperTypeConflict;
 use Neos\ContentRepository\Core\Infrastructure\Property\PropertyConverter;
 use Neos\ContentRepository\Core\NodeType\NodeTypeName;
 use Neos\ContentRepository\Core\ReferenceType\ReferenceTypeName;
 use Neos\ContentRepository\Core\SharedModel\Property\Property;
 use Neos\ContentRepository\Core\SharedModel\Property\PropertyDictionary;
+use Neos\ContentRepositoryRegistry\Infrastructure\Declaration\Exception\SuperTypeConflict;
 
 /**
  * @internal

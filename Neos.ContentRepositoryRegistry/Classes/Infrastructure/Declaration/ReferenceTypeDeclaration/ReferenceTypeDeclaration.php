@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace Neos\ContentRepositoryRegistry\Infrastructure\Declaration\ReferenceTypeDeclaration;
 
 use Neos\ContentRepository\Core\Feature\NodeModification\Dto\PropertyScope;
-use Neos\ContentRepositoryRegistry\Infrastructure\Declaration\Exception\ReferenceTypeDeclarationIsInvalid;
-use Neos\ContentRepositoryRegistry\Infrastructure\Declaration\Exception\SuperTypeConflicts;
-use Neos\ContentRepositoryRegistry\Infrastructure\Declaration\PropertyDeclarationDictionary;
 use Neos\ContentRepository\Core\Infrastructure\Property\PropertyConverter;
 use Neos\ContentRepository\Core\ReferenceType\ReferenceType;
 use Neos\ContentRepository\Core\ReferenceType\ReferenceTypeConstraints;
 use Neos\ContentRepository\Core\ReferenceType\ReferenceTypeName;
 use Neos\ContentRepository\Core\ReferenceType\ReferenceTypeNameList;
+use Neos\ContentRepositoryRegistry\Infrastructure\Declaration\Exception\ReferenceTypeDeclarationIsInvalid;
+use Neos\ContentRepositoryRegistry\Infrastructure\Declaration\Exception\SuperTypeConflicts;
+use Neos\ContentRepositoryRegistry\Infrastructure\Declaration\PropertyDeclarationDictionary;
 
 /**
  * @internal

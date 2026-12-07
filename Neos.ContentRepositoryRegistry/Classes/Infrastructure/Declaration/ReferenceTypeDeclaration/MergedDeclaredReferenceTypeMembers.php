@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Neos\ContentRepositoryRegistry\Infrastructure\Declaration\ReferenceTypeDeclaration;
 
-use Neos\ContentRepositoryRegistry\Infrastructure\Declaration\PropertyDeclarationDictionary;
 use Neos\ContentRepository\Core\ReferenceType\ReferenceTypeName;
+use Neos\ContentRepositoryRegistry\Infrastructure\Declaration\PropertyDeclarationDictionary;
 
 /**
  * @internal

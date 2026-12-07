@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Neos\ContentRepositoryRegistry\Factory\ReferenceTypeGraph;
 
-use Neos\ContentRepositoryRegistry\Infrastructure\Declaration\ReferenceTypeDeclaration\ReferenceTypeDeclarationDictionary;
 use Neos\ContentRepository\Core\Infrastructure\Property\PropertyConverter;
 use Neos\ContentRepository\Core\ReferenceType\ReferenceTypeGraph;
 use Neos\ContentRepository\Core\SharedModel\ContentRepository\ContentRepositoryId;
 use Neos\ContentRepositoryRegistry\Exception\InvalidConfigurationException;
+use Neos\ContentRepositoryRegistry\Infrastructure\Declaration\ReferenceTypeDeclaration\ReferenceTypeDeclarationDictionary;
 use Neos\Flow\Configuration\ConfigurationManager;
 use Neos\Utility\PositionalArraySorter;
 use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
