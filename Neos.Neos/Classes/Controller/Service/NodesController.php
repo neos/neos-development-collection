@@ -17,6 +17,7 @@ namespace Neos\Neos\Controller\Service;
 use Neos\ContentRepository\Core\ContentRepository;
 use Neos\ContentRepository\Core\DimensionSpace\DimensionSpacePoint;
 use Neos\ContentRepository\Core\DimensionSpace\OriginDimensionSpacePoint;
+use Neos\ContentRepository\Core\Feature\Common\TargetLocationInSubgraph;
 use Neos\ContentRepository\Core\Feature\NodeVariation\Command\CreateNodeVariant;
 use Neos\ContentRepository\Core\NodeType\NodeTypeNames;
 use Neos\ContentRepository\Core\Projection\ContentGraph\AbsoluteNodePath;
@@ -24,8 +25,11 @@ use Neos\ContentRepository\Core\Projection\ContentGraph\ContentSubgraphInterface
 use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\FindAncestorNodesFilter;
 use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\FindChildNodesFilter;
 use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\FindDescendantNodesFilter;
+use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\FindPrecedingSiblingNodesFilter;
+use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\FindSucceedingSiblingNodesFilter;
 use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\NodeType\ExpandedNodeTypeCriteria;
 use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\NodeType\NodeTypeCriteria;
+use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\Pagination\Pagination;
 use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\SearchTerm\SearchTerm;
 use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\SearchTerm\SearchTermMatcher;
 use Neos\ContentRepository\Core\Projection\ContentGraph\Node;
@@ -430,12 +434,31 @@ class NodesController extends ActionController
                 throw new \RuntimeException('Source node for Node Aggregate ID ' . $identifier->value
                     . ' not found. This should never happen.', 1660905374);
             }
+            $precedingSibling = $sourceSubgraph->findPrecedingSiblingNodes(
+                $sourceNode->aggregateId,
+                FindPrecedingSiblingNodesFilter::create(pagination: Pagination::fromLimitAndOffset(1, 0))
+            )->first();
+            $succeedingSibling = $sourceSubgraph->findSucceedingSiblingNodes(
+                $sourceNode->aggregateId,
+                FindSucceedingSiblingNodesFilter::create(pagination: Pagination::fromLimitAndOffset(1, 0))
+            )->first();
+            $targetLocation = TargetLocationInSubgraph::create(
+                $sourceNode->aggregateId,
+                $targetDimensionSpacePoint,
+                null,
+                $precedingSibling?->aggregateId,
+                $succeedingSibling?->aggregateId,
+                $contentRepository->getContentGraph($workspaceName),
+            );
             $contentRepository->handle(
                 CreateNodeVariant::create(
-                    $workspaceName,
-                    $identifier,
-                    $sourceNode->originDimensionSpacePoint,
-                    OriginDimensionSpacePoint::fromDimensionSpacePoint($targetDimensionSpacePoint),
+                    workspaceName: $workspaceName,
+                    nodeAggregateId: $identifier,
+                    sourceOrigin: $sourceNode->originDimensionSpacePoint,
+                    targetOrigin: OriginDimensionSpacePoint::fromDimensionSpacePoint($targetDimensionSpacePoint),
+                    parentNodeAggregateId: $targetLocation->parentNodeAggregateId,
+                    precedingSiblingNodeAggregateId: $targetLocation->precedingSiblingNodeAggregateId,
+                    succeedingSiblingNodeAggregateId: $targetLocation->succeedingSiblingNodeAggregateId,
                 )
             );
 
@@ -470,14 +493,33 @@ class NodesController extends ActionController
             ) as $childNode
         ) {
             if ($childNode->classification->isRegular()) {
+                $precedingSibling = $sourceSubgraph->findPrecedingSiblingNodes(
+                    $childNode->aggregateId,
+                    FindPrecedingSiblingNodesFilter::create(pagination: Pagination::fromLimitAndOffset(1, 0))
+                )->first();
+                $succeedingSibling = $sourceSubgraph->findSucceedingSiblingNodes(
+                    $childNode->aggregateId,
+                    FindSucceedingSiblingNodesFilter::create(pagination: Pagination::fromLimitAndOffset(1, 0))
+                )->first();
+                $targetLocation = TargetLocationInSubgraph::create(
+                    $childNode->aggregateId,
+                    $targetDimensionSpacePoint,
+                    null,
+                    $precedingSibling?->aggregateId,
+                    $succeedingSibling?->aggregateId,
+                    $contentRepository->getContentGraph($workspaceName),
+                );
                 // Tethered nodes' variants are automatically created when the parent is translated.
                 // TODO: DOES THIS MAKE SENSE?
                 $contentRepository->handle(
                     CreateNodeVariant::create(
-                        $workspaceName,
-                        $childNode->aggregateId,
-                        $childNode->originDimensionSpacePoint,
-                        OriginDimensionSpacePoint::fromDimensionSpacePoint($targetDimensionSpacePoint),
+                        workspaceName: $workspaceName,
+                        nodeAggregateId: $childNode->aggregateId,
+                        sourceOrigin: $childNode->originDimensionSpacePoint,
+                        targetOrigin: OriginDimensionSpacePoint::fromDimensionSpacePoint($targetDimensionSpacePoint),
+                        parentNodeAggregateId: $targetLocation->parentNodeAggregateId,
+                        precedingSiblingNodeAggregateId: $targetLocation->precedingSiblingNodeAggregateId,
+                        succeedingSiblingNodeAggregateId: $targetLocation->succeedingSiblingNodeAggregateId,
                     )
                 );
             }

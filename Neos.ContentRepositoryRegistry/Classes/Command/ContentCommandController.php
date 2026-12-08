@@ -17,11 +17,15 @@ namespace Neos\ContentRepositoryRegistry\Command;
 use Neos\ContentRepository\Core\ContentRepository;
 use Neos\ContentRepository\Core\DimensionSpace\DimensionSpacePoint;
 use Neos\ContentRepository\Core\DimensionSpace\OriginDimensionSpacePoint;
+use Neos\ContentRepository\Core\Feature\Common\TargetLocationInSubgraph;
 use Neos\ContentRepository\Core\Feature\NodeVariation\Command\CreateNodeVariant;
 use Neos\ContentRepository\Core\Feature\NodeVariation\Exception\DimensionSpacePointIsAlreadyOccupied;
 use Neos\ContentRepository\Core\Projection\ContentGraph\ContentSubgraphInterface;
 use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\FindChildNodesFilter;
+use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\FindPrecedingSiblingNodesFilter;
 use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\FindRootNodeAggregatesFilter;
+use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\FindSucceedingSiblingNodesFilter;
+use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\Pagination\Pagination;
 use Neos\ContentRepository\Core\Projection\ContentGraph\VisibilityConstraints;
 use Neos\ContentRepository\Core\SharedModel\ContentRepository\ContentRepositoryId;
 use Neos\ContentRepository\Core\SharedModel\Exception\WorkspaceDoesNotExist;
@@ -109,12 +113,31 @@ final class ContentCommandController extends CommandController
                     ]);
                 }
                 try {
+                    $precedingSibling = $sourceSubgraph->findPrecedingSiblingNodes(
+                        $childNode->aggregateId,
+                        FindPrecedingSiblingNodesFilter::create(pagination: Pagination::fromLimitAndOffset(1, 0))
+                    )->first();
+                    $succeedingSibling = $sourceSubgraph->findSucceedingSiblingNodes(
+                        $childNode->aggregateId,
+                        FindSucceedingSiblingNodesFilter::create(pagination: Pagination::fromLimitAndOffset(1, 0))
+                    )->first();
+                    $targetLocation = TargetLocationInSubgraph::create(
+                        $childNode->aggregateId,
+                        $target->toDimensionSpacePoint(),
+                        null,
+                        $precedingSibling?->aggregateId,
+                        $succeedingSibling?->aggregateId,
+                        $contentRepository->getContentGraph($childNode->workspaceName),
+                    );
                     // Tethered nodes' variants are automatically created when the parent is translated.
                     $contentRepository->handle(CreateNodeVariant::create(
-                        $workspaceName,
-                        $childNode->aggregateId,
-                        $childNode->originDimensionSpacePoint,
-                        $target
+                        workspaceName: $workspaceName,
+                        nodeAggregateId: $childNode->aggregateId,
+                        sourceOrigin: $childNode->originDimensionSpacePoint,
+                        targetOrigin: $target,
+                        parentNodeAggregateId: $targetLocation->parentNodeAggregateId,
+                        precedingSiblingNodeAggregateId: $targetLocation->precedingSiblingNodeAggregateId,
+                        succeedingSiblingNodeAggregateId: $targetLocation->succeedingSiblingNodeAggregateId,
                     ));
                 } catch (DimensionSpacePointIsAlreadyOccupied $e) {
                     if ($childNodeType?->isOfType('Neos.Neos:Document')) {

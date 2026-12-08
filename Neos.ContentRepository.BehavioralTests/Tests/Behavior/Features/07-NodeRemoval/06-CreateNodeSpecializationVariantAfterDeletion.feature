@@ -67,7 +67,33 @@ Feature: Create node specialization
       | sourceOrigin    | {"example":"source"} |
       | targetOrigin    | {"example":"spec"}   |
 
-    Then I expect the graph projection to consist of exactly 13 nodes
+    Then I expect exactly 21 events to be published on stream "ContentStream:cs-identifier"
+    And event at index 18 is of type "NodeSpecializationVariantWasCreated" with payload:
+      | Key                    | Expected                                                                                                                                                                    |
+      | contentStreamId        | "cs-identifier"                                                                                                                                                             |
+      | nodeAggregateId        | "nody-mc-nodeface"                                                                                                                                                          |
+      | sourceOrigin           | {"example":"source"}                                                                                                                                                        |
+      | specializationOrigin   | {"example":"spec"}                                                                                                                                                          |
+      | specializationSiblings | [{"dimensionSpacePoint":{"example":"spec"},"nodeAggregateId":"younger-mc-nodeface"},{"dimensionSpacePoint":{"example":"leafSpec"},"nodeAggregateId":"younger-mc-nodeface"}] |
+      | parentNodeAggregateId  | null                                                                                                                                                                        |
+    And event at index 19 is of type "NodeSpecializationVariantWasCreated" with payload:
+      | Key                    | Expected                                                            |
+      | contentStreamId        | "cs-identifier"                                                     |
+      | nodeAggregateId        | "nodewyn-tetherton"                                                 |
+      | sourceOrigin           | {"example":"source"}                                                |
+      | specializationOrigin   | {"example":"spec"}                                                  |
+      | specializationSiblings | [{"dimensionSpacePoint":{"example":"spec"},"nodeAggregateId":null},{"dimensionSpacePoint":{"example":"leafSpec"},"nodeAggregateId":null}] |
+      | parentNodeAggregateId  | null                                                                |
+    And event at index 20 is of type "NodeSpecializationVariantWasCreated" with payload:
+      | Key                    | Expected                                                            |
+      | contentStreamId        | "cs-identifier"                                                     |
+      | nodeAggregateId        | "nodimer-tetherton"                                                 |
+      | sourceOrigin           | {"example":"source"}                                                |
+      | specializationOrigin   | {"example":"spec"}                                                  |
+      | specializationSiblings | [{"dimensionSpacePoint":{"example":"spec"},"nodeAggregateId":null},{"dimensionSpacePoint":{"example":"leafSpec"},"nodeAggregateId":null}] |
+      | parentNodeAggregateId  | null                                                                |
+
+    And I expect the graph projection to consist of exactly 13 nodes
     And I expect a node identified by cs-identifier;lady-eleonode-rootford;{} to exist in the content graph
     And I expect a node identified by cs-identifier;sir-david-nodenborough;{"example":"source"} to exist in the content graph
     And I expect a node identified by cs-identifier;eldest-mc-nodeface;{"example":"source"} to exist in the content graph

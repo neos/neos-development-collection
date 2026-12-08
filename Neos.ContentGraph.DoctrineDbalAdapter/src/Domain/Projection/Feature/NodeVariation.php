@@ -22,7 +22,7 @@ use Neos\EventStore\Model\EventEnvelope;
  */
 trait NodeVariation
 {
-    private function createNodeSpecializationVariant(ContentStreamLayers $contentStreamLayers, NodeAggregateId $nodeAggregateId, OriginDimensionSpacePoint $sourceOrigin, OriginDimensionSpacePoint $specializationOrigin, InterdimensionalSiblings $specializationSiblings, EventEnvelope $eventEnvelope): void
+    private function createNodeSpecializationVariant(ContentStreamLayers $contentStreamLayers, NodeAggregateId $nodeAggregateId, OriginDimensionSpacePoint $sourceOrigin, OriginDimensionSpacePoint $specializationOrigin, ?NodeAggregateId $parentNodeAggregateId, InterdimensionalSiblings $specializationSiblings, EventEnvelope $eventEnvelope): void
     {
         // Do the actual specialization
         $sourceNode = $this->projectionContentGraph->findNodeInAggregate(
@@ -48,12 +48,54 @@ trait NodeVariation
                 $specializationSiblings->toDimensionSpacePointSet()
             ) as $hierarchyRelation
         ) {
+            $newParentAnchor = $parentNodeAggregateId
+                ? $this->projectionContentGraph->findNodeInAggregate(
+                    $contentStreamLayers,
+                    $parentNodeAggregateId,
+                    $hierarchyRelation->dimensionSpacePoint,
+                )?->relationAnchorPoint
+                : null;
+            $succeedingSiblingNodeAggregateId = $specializationSiblings->getSucceedingSiblingIdForDimensionSpacePoint($hierarchyRelation->dimensionSpacePoint);
+            $succeedingSiblingAnchor = $succeedingSiblingNodeAggregateId
+                ? $this->projectionContentGraph->findNodeInAggregate(
+                    $contentStreamLayers,
+                    $succeedingSiblingNodeAggregateId,
+                    $hierarchyRelation->dimensionSpacePoint,
+                )?->relationAnchorPoint
+                : null;
+
             if ($contentStreamLayers->getWriteLayer()->equals($hierarchyRelation->contentStreamLayer)) {
                 $hierarchyRelation->assignNewChildNode(
                     $specializedNode->relationAnchorPoint,
                     $this->dbal,
                     $this->tableNames
                 );
+                if ($newParentAnchor) {
+                    $hierarchyRelation->assignNewParentNode(
+                        $newParentAnchor,
+                        $this->getRelationPosition(
+                            parentAnchorPoint: $newParentAnchor,
+                            childAnchorPoint: $specializedNode->relationAnchorPoint,
+                            succeedingSiblingAnchorPoint: $succeedingSiblingAnchor,
+                            contentStreamLayers: $contentStreamLayers,
+                            dimensionSpacePoint: $hierarchyRelation->dimensionSpacePoint,
+                        ),
+                        $this->dbal,
+                        $this->tableNames,
+                    );
+                } elseif ($succeedingSiblingAnchor) {
+                    $hierarchyRelation->assignNewPosition(
+                        $this->getRelationPosition(
+                            parentAnchorPoint: $hierarchyRelation->parentNodeAnchor,
+                            childAnchorPoint: $hierarchyRelation->childNodeAnchor,
+                            succeedingSiblingAnchorPoint: $succeedingSiblingAnchor,
+                            contentStreamLayers: $contentStreamLayers,
+                            dimensionSpacePoint: $hierarchyRelation->dimensionSpacePoint,
+                        ),
+                        $this->dbal,
+                        $this->tableNames,
+                    );
+                }
             } else {
                 $copiedHierarchyRelation = $hierarchyRelation->with(
                     childNodeAnchor: $specializedNode->relationAnchorPoint,
@@ -78,11 +120,11 @@ trait NodeVariation
             foreach ($uncoveredDimensionSpacePoints as $uncoveredDimensionSpacePoint) {
                 $parentNode = $this->projectionContentGraph->findNodeInAggregate(
                     $contentStreamLayers,
-                    $sourceParent->nodeAggregateId,
+                    $parentNodeAggregateId ?: $sourceParent->nodeAggregateId,
                     $uncoveredDimensionSpacePoint
                 );
                 if (is_null($parentNode)) {
-                    throw new \RuntimeException(sprintf('Failed to create node specialization variant for node "%s" in sub graph %s@%s because the target parent node "%s" is missing', $nodeAggregateId->value, $sourceOrigin->toJson(), $contentStreamLayers->toDebugString(), $sourceParent->nodeAggregateId->value), 1716498734);
+                    throw new \RuntimeException(sprintf('Failed to create node specialization variant for node "%s" in sub graph %s@%s because the target parent node "%s" is missing', $nodeAggregateId->value, $sourceOrigin->toJson(), $contentStreamLayers->toDebugString(), $parentNodeAggregateId?->value ?: $sourceParent->nodeAggregateId->value), 1716498734);
                 }
                 $parentSubtreeTags = $this->subtreeTagsForHierarchyRelation($contentStreamLayers, $parentNode->relationAnchorPoint, $uncoveredDimensionSpacePoint);
 
@@ -148,7 +190,7 @@ trait NodeVariation
         );
     }
 
-    public function createNodeGeneralizationVariant(ContentStreamLayers $contentStreamLayers, NodeAggregateId $nodeAggregateId, OriginDimensionSpacePoint $sourceOrigin, OriginDimensionSpacePoint $generalizationOrigin, InterdimensionalSiblings $variantSucceedingSiblings, EventEnvelope $eventEnvelope): void
+    public function createNodeGeneralizationVariant(ContentStreamLayers $contentStreamLayers, NodeAggregateId $nodeAggregateId, OriginDimensionSpacePoint $sourceOrigin, OriginDimensionSpacePoint $generalizationOrigin, ?NodeAggregateId $parentNodeAggregateId, InterdimensionalSiblings $variantSucceedingSiblings, EventEnvelope $eventEnvelope): void
     {
         // do the generalization
         $sourceNode = $this->projectionContentGraph->findNodeInAggregate(
@@ -181,12 +223,54 @@ trait NodeVariation
                 $variantSucceedingSiblings->toDimensionSpacePointSet()
             ) as $existingIngoingHierarchyRelation
         ) {
+            $newParentAnchor = $parentNodeAggregateId
+                ? $this->projectionContentGraph->findNodeInAggregate(
+                    $contentStreamLayers,
+                    $parentNodeAggregateId,
+                    $existingIngoingHierarchyRelation->dimensionSpacePoint,
+                )?->relationAnchorPoint
+                : null;
+            $succeedingSiblingNodeAggregateId = $variantSucceedingSiblings->getSucceedingSiblingIdForDimensionSpacePoint($hierarchyRelation->dimensionSpacePoint);
+            $succeedingSiblingAnchor = $succeedingSiblingNodeAggregateId
+                ? $this->projectionContentGraph->findNodeInAggregate(
+                    $contentStreamLayers,
+                    $succeedingSiblingNodeAggregateId,
+                    $hierarchyRelation->dimensionSpacePoint,
+                )?->relationAnchorPoint
+                : null;
+
             if ($contentStreamLayers->getWriteLayer()->equals($existingIngoingHierarchyRelation->contentStreamLayer)) {
                 $existingIngoingHierarchyRelation->assignNewChildNode(
                     $generalizedNode->relationAnchorPoint,
                     $this->dbal,
                     $this->tableNames
                 );
+                if ($newParentAnchor) {
+                    $existingIngoingHierarchyRelation->assignNewParentNode(
+                        $newParentAnchor,
+                        $this->getRelationPosition(
+                            parentAnchorPoint: $newParentAnchor,
+                            childAnchorPoint: $generalizedNode->relationAnchorPoint,
+                            succeedingSiblingAnchorPoint: $succeedingSiblingAnchor,
+                            contentStreamLayers: $contentStreamLayers,
+                            dimensionSpacePoint: $existingIngoingHierarchyRelation->dimensionSpacePoint,
+                        ),
+                        $this->dbal,
+                        $this->tableNames,
+                    );
+                } elseif ($succeedingSiblingAnchor) {
+                    $existingIngoingHierarchyRelation->assignNewPosition(
+                        $this->getRelationPosition(
+                            parentAnchorPoint: $existingIngoingHierarchyRelation->parentNodeAnchor,
+                            childAnchorPoint: $existingIngoingHierarchyRelation->childNodeAnchor,
+                            succeedingSiblingAnchorPoint: $succeedingSiblingAnchor,
+                            contentStreamLayers: $contentStreamLayers,
+                            dimensionSpacePoint: $existingIngoingHierarchyRelation->dimensionSpacePoint,
+                        ),
+                        $this->dbal,
+                        $this->tableNames,
+                    );
+                }
             } else {
                 $copiedHierarchyRelation = $existingIngoingHierarchyRelation->with(
                     childNodeAnchor: $generalizedNode->relationAnchorPoint,
@@ -245,7 +329,7 @@ trait NodeVariation
                 // so we need to find a parent node for each covered dimension space point
                 $generalizationParentNode = $this->projectionContentGraph->findNodeInAggregate(
                     $contentStreamLayers,
-                    $sourceParentNode->nodeAggregateId,
+                    $parentNodeAggregateId ?: $sourceParentNode->nodeAggregateId,
                     $unassignedDimensionSpacePoint
                 );
                 if (is_null($generalizationParentNode)) {
@@ -255,7 +339,7 @@ trait NodeVariation
                         $sourceOrigin->toJson(),
                         $unassignedDimensionSpacePoint->toJson(),
                         $contentStreamLayers->toDebugString(),
-                        $sourceParentNode->nodeAggregateId->value
+                        $parentNodeAggregateId ?: $sourceParentNode->nodeAggregateId->value
                     ), 1716498961);
                 }
 
