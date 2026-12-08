@@ -96,7 +96,8 @@ trait NodeVariationInternals
             $targetOrigin,
             $nodeAggregate,
             $coverage,
-            []
+            [],
+            true,
         );
 
         return Events::fromArray($events);
@@ -114,6 +115,7 @@ trait NodeVariationInternals
         NodeAggregate $nodeAggregate,
         DimensionSpacePointSet $coverage,
         array $events,
+        bool $withParent,
     ): array {
         $events[] = new NodeSpecializationVariantWasCreated(
             $contentGraph->getWorkspaceName(),
@@ -128,6 +130,7 @@ trait NodeVariationInternals
                 contentGraph: $contentGraph,
                 completeSet: true,
             ),
+            $withParent ? $targetLocation->parentNodeAggregateId : null,
         );
 
         foreach (
@@ -148,6 +151,7 @@ trait NodeVariationInternals
                 nodeAggregate: $tetheredChildNodeAggregate,
                 coverage: $coverage,
                 events: $events,
+                withParent: false,
             );
         }
 
@@ -169,7 +173,8 @@ trait NodeVariationInternals
             $targetOrigin,
             $nodeAggregate,
             $coverage,
-            []
+            [],
+            true,
         );
 
         return Events::fromArray($events);
@@ -186,7 +191,8 @@ trait NodeVariationInternals
         OriginDimensionSpacePoint $targetOrigin,
         NodeAggregate $nodeAggregate,
         DimensionSpacePointSet $coverage,
-        array $events
+        array $events,
+        bool $withParent,
     ): array {
         $events[] = new NodeGeneralizationVariantWasCreated(
             $contentGraph->getWorkspaceName(),
@@ -201,6 +207,7 @@ trait NodeVariationInternals
                 contentGraph: $contentGraph,
                 completeSet: true,
             ),
+            $withParent ? $targetLocation->parentNodeAggregateId : null,
         );
 
         foreach (
@@ -220,7 +227,8 @@ trait NodeVariationInternals
                 $targetOrigin,
                 $tetheredChildNodeAggregate,
                 $coverage,
-                $events
+                $events,
+                false,
             );
         }
 
