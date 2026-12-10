@@ -31,10 +31,34 @@ final readonly class PropertyDiff implements \JsonSerializable
         return $addedProperties === null && $modifiedProperties === null && $removedProperties === null
             ? null
             : new self(
-                addedProperties: $addedProperties,
-                modifiedProperties: $modifiedProperties,
-                removedProperties: $removedProperties,
+                addedProperties: self::sortPropertyValues($addedProperties),
+                modifiedProperties: self::sortPropertyValues($modifiedProperties),
+                removedProperties: self::sortPropertyNames($removedProperties),
             );
+    }
+
+    /**
+     * JSON columns of some backends (Postgres jsonb, MySQL JSON) don't keep the key order,
+     * so we sort to keep snapshots independent of the storage
+     */
+    private static function sortPropertyValues(?SerializedPropertyValues $propertyValues): ?SerializedPropertyValues
+    {
+        if ($propertyValues === null) {
+            return null;
+        }
+        $values = $propertyValues->values;
+        ksort($values);
+        return SerializedPropertyValues::fromArray($values);
+    }
+
+    private static function sortPropertyNames(?PropertyNames $propertyNames): ?PropertyNames
+    {
+        if ($propertyNames === null) {
+            return null;
+        }
+        $names = array_map(fn ($propertyName) => $propertyName->value, iterator_to_array($propertyNames));
+        sort($names);
+        return PropertyNames::fromArray($names);
     }
 
     public static function tryForAnAdditionalNode(SerializedPropertyValues $properties): ?self
