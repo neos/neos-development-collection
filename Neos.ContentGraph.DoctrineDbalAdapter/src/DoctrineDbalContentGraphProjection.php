@@ -246,7 +246,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
             $forkParentReadLayers = $sourceContentStreamLayers->getParentReadLayers();
         }
 
-        foreach ($forkParentReadLayers?->items ?? [] as $sourceContentStreamLayer) {
+        foreach ($forkParentReadLayers?->items ?: [] as $sourceContentStreamLayer) {
             $this->dbal->insert($this->tableNames->contentStreamLayer(), [
                 'contentStreamId' => $event->newContentStreamId,
                 'contentStreamLayer' => $sourceContentStreamLayer->value
@@ -301,6 +301,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
             }
         }
 
+        /** @phpstan-ignore notIdentical.alwaysTrue (can both be null) */
         if ($contentStreamLayerToMergeFrom !== null && $contentStreamLayerToMergeInto !== null) {
             // Drop non-referenced nodes and reference relations (which will not have a hierarchy relation after the merge)
             $reducedHierarchiesWithUnreferencedChildNodeAnchorsStatement = <<<SQL
@@ -420,7 +421,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
         // Drop non-referenced nodes and reference relations (which will not have a hierarchy relation anymore)
         $deleteNodesAndReferencesStatement = <<<SQL
             DELETE n, r FROM {$this->tableNames->node()} n
-            -- using table instead of HierarchyRelationStatement because node rows can be shared for all layers 
+            -- using table instead of HierarchyRelationStatement because node rows can be shared for all layers
             INNER JOIN {$this->tableNames->hierarchyRelation()} AS hWrite
               ON hWrite.childnodeanchor = n.relationanchorpoint
               AND hWrite.contentstreamlayer = :targetContentStreamLayer
@@ -753,7 +754,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
         foreach ($nodeReferences as $referencesByProperty) {
             foreach ($referencesByProperty->references as $reference) {
                 $referencePropertiesJson = null;
-                if ($reference->properties !== null && $reference->properties->count() > 0) {
+                if ($reference->properties->count() > 0) {
                     try {
                         $referencePropertiesJson = \json_encode($reference->properties, JSON_THROW_ON_ERROR | JSON_FORCE_OBJECT);
                     } catch (\JsonException $e) {
