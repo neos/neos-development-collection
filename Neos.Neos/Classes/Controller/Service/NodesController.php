@@ -225,9 +225,9 @@ class NodesController extends ActionController
             $breadcrumbs,
         );
 
-        $this->view->assign('nodes', $nodes);
-        $this->view->assign('breadcrumbs', $breadcrumbs);
-        $this->view->assign('documentNodes', $documentNodes);
+        $this->view?->assign('nodes', $nodes);
+        $this->view?->assign('breadcrumbs', $breadcrumbs);
+        $this->view?->assign('documentNodes', $documentNodes);
     }
 
 
