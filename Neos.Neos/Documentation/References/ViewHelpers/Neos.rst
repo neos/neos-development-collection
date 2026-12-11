@@ -3,7 +3,7 @@
 Neos ViewHelper Reference
 #########################
 
-This reference was automatically generated from code on 2026-12-01
+This reference was automatically generated from code on 2026-12-11
 
 
 .. _`Neos ViewHelper Reference: neos:backend.authenticationProviderLabel`:
@@ -692,7 +692,7 @@ Expected result::
 	(depending on current workspace, current node, format etc.)
 
 
-**Dynamic tag content involving the linked node&#039;s properties**::
+**Dynamic tag content involving the linked node's properties**::
 
 	<neos:link.node node="about-us">see our <span>{linkedNode.label}</span> page</neos:link.node>
 

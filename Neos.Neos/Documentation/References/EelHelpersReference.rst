@@ -3,7 +3,7 @@
 Eel Helpers Reference
 =====================
 
-This reference was automatically generated from code on 2026-12-01
+This reference was automatically generated from code on 2026-12-11
 
 
 .. _`Eel Helpers Reference: Array`:
@@ -1261,7 +1261,7 @@ A cache entry with this tag will be flushed whenever a node
 (for any variant) that is a descendant (child on any level) of one of
 the given nodes is updated.
 
-* ``nodes`` (iterable<Node>|Node) (A single Node or array or \Traversable of Nodes)
+* ``nodes`` (iterable<Node>|Node|null) (A single Node or array or \Traversable of Nodes or null)
 
 **Return** (array<int,string>)
 
@@ -1288,7 +1288,7 @@ Generate a `@cache` entry tag for a single node, array of nodes or a FlowQuery r
 A cache entry with this tag will be flushed whenever one of the
 given nodes (for any variant) is updated.
 
-* ``nodes`` (iterable<Node>|Node) (A single Node or array or \Traversable of Nodes)
+* ``nodes`` (iterable<Node>|Node|null) (A single Node or array or \Traversable of Nodes or null)
 
 **Return** (array<int,string>,)
 
@@ -1296,9 +1296,6 @@ Neos.Caching.nodeTagForIdentifier(identifier, contextNode)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 Generate a `@cache` entry tag for a single node identifier.
-
-* ``identifier`` (string)
-* ``contextNode`` (Node)
 
 **Return** (string[])
 
@@ -1310,7 +1307,7 @@ A cache entry with this tag will be flushed whenever a node
 (for any variant) that is of the given node type name(s)
 (including inheritance) is updated.
 
-* ``nodeTypes`` (iterable<string>|string)
+* ``nodeTypes`` (iterable<string>|string|null)
 
 **Return** (array<int,string>)
 

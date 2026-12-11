@@ -3,7 +3,7 @@
 ContentRepository Command Reference
 ===================================
 
-This reference was automatically generated from code on 2026-12-01
+This reference was automatically generated from code on 2026-12-11
 
 
 .. _`ContentRepository Command Reference: AddDimensionShineThrough`:
