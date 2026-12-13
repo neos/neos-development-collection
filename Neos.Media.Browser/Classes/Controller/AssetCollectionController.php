@@ -22,6 +22,7 @@ use Neos\Media\Domain\Model\AssetCollection;
 use Neos\Media\Domain\Model\Dto\AssetConstraints;
 use Neos\Media\Domain\Repository\AssetCollectionRepository;
 use Neos\Media\Domain\Repository\TagRepository;
+use Neos\Neos\Controller\RequireUnsafeHttpMethodTrait;
 use Neos\Neos\Domain\Repository\SiteRepository;
 
 /**
@@ -31,6 +32,7 @@ use Neos\Neos\Domain\Repository\SiteRepository;
  */
 class AssetCollectionController extends ActionController
 {
+    use RequireUnsafeHttpMethodTrait;
     use AddTranslatedFlashMessageTrait;
 
     /**
@@ -71,6 +73,7 @@ class AssetCollectionController extends ActionController
      */
     public function createAction($title)
     {
+        $this->requireUnsafeHttpMethod();
         $this->assetCollectionRepository->add(new AssetCollection($title));
         $this->addTranslatedFlashMessage('collectionHasBeenCreated', Message::SEVERITY_OK, [htmlspecialchars($title)]);
         $this->redirectToAssetIndex();
@@ -94,6 +97,7 @@ class AssetCollectionController extends ActionController
      */
     public function updateAction(AssetCollection $assetCollection)
     {
+        $this->requireUnsafeHttpMethod();
         $this->assetCollectionRepository->update($assetCollection);
         $this->addTranslatedFlashMessage('collectionHasBeenUpdated', Message::SEVERITY_OK, [htmlspecialchars($assetCollection->getTitle())]);
         $this->redirectToAssetIndex();
@@ -105,6 +109,7 @@ class AssetCollectionController extends ActionController
      */
     public function deleteAction(AssetCollection $assetCollection)
     {
+        $this->requireUnsafeHttpMethod();
         foreach ($this->siteRepository->findByAssetCollection($assetCollection) as $site) {
             $site->setAssetCollection(null);
             $this->siteRepository->update($site);

@@ -18,6 +18,7 @@ use Neos\Cache\CacheAwareInterface;
 use Neos\Cache\Frontend\StringFrontend;
 use Neos\Flow\Annotations as Flow;
 use Neos\Flow\Security\Context;
+use Neos\Flow\Security\Cryptography\HashService;
 use Neos\Flow\Utility\Algorithms;
 use Neos\Fusion\Exception;
 use Neos\Fusion\Exception\CacheException;
@@ -52,8 +53,12 @@ class ContentCache
 
     public const CACHE_SEGMENT_MARKER = 'CONTENT_CACHE';
 
-    public const CACHE_PLACEHOLDER_REGEX = "/\x02CONTENT_CACHE(?P<identifier>[a-f0-9]+)\x03CONTENT_CACHE/";
-    public const EVAL_PLACEHOLDER_REGEX = "/\x02CONTENT_CACHE(?P<command>[^\x02\x1f\x03]+)\x1fCONTENT_CACHE(?P<data>[^\x02\x1f\x03]+)\x03CONTENT_CACHE/";
+    /**
+     * Placeholders are followed by their HMAC (see CacheSegmentParser). They also match without one, so that unsigned
+     * placeholders (e.g. entries of a version without signatures) lead to a cache miss.
+     */
+    public const CACHE_PLACEHOLDER_REGEX = "/\x02CONTENT_CACHE(?P<identifier>[a-f0-9]+)\x03CONTENT_CACHE(?P<signature>[a-f0-9]{40})?/";
+    public const EVAL_PLACEHOLDER_REGEX = "/\x02CONTENT_CACHE(?P<command>[^\x02\x1f\x03]+)\x1fCONTENT_CACHE(?P<data>[^\x02\x1f\x03]+)\x03CONTENT_CACHE(?P<signature>[a-f0-9]{40})?/";
 
     public const MAXIMUM_NESTING_LEVEL = 32;
 
@@ -78,6 +83,12 @@ class ContentCache
      * @Flow\Inject
      */
     protected $securityContext;
+
+    /**
+     * @var HashService
+     * @Flow\Inject(lazy=false)
+     */
+    protected $hashService;
 
     /**
      * @var string
@@ -208,7 +219,7 @@ class ContentCache
      */
     public function processCacheSegments($content, $storeCacheEntries = true)
     {
-        $parser = new CacheSegmentParser($content, $this->randomCacheMarker);
+        $parser = new CacheSegmentParser($content, $this->randomCacheMarker, $this->hashService);
 
         if ($storeCacheEntries) {
             $segments = $parser->getCacheSegments();
@@ -261,7 +272,12 @@ class ContentCache
             if ($replaced === false) {
                 return false;
             }
-            $replaced += $this->replaceUncachedPlaceholders($uncachedCommandCallback, $content);
+            $replacedUncached = $this->replaceUncachedPlaceholders($uncachedCommandCallback, $content);
+            if ($replacedUncached === false) {
+                // unsigned placeholder (or wrong signature) is interpreted like a cache miss
+                return false;
+            }
+            $replaced += $replacedUncached;
             if ($i > self::MAXIMUM_NESTING_LEVEL) {
                 throw new Exception('Maximum cache segment level reached', 1391873620);
             }
@@ -287,6 +303,17 @@ class ContentCache
         $cache = $this->cache;
         $foundMissingIdentifier = false;
         $content = preg_replace_callback(self::CACHE_PLACEHOLDER_REGEX, function ($match) use ($cache, &$foundMissingIdentifier, $addCacheSegmentMarkersToPlaceholders) {
+            // Only placeholders written by the cache itself may be resolved; so elements without valid HMAC are prohibited.
+            // We treat missing signatures like a cache miss.
+            if (!isset($match['signature'])) {
+                $foundMissingIdentifier = true;
+                return '';
+            }
+            // We treat wrong signatures like a cache miss.
+            if (!$this->hashService->validateHmac(substr($match[0], 0, -strlen($match['signature'])), $match['signature'])) {
+                $foundMissingIdentifier = true;
+                return '';
+            }
             $identifier = $match['identifier'];
             $entry = $cache->get($identifier);
             if ($entry !== false) {
@@ -311,17 +338,32 @@ class ContentCache
      *
      * @param \Closure $uncachedCommandCallback
      * @param string $content The content potentially containing not cacheable segments marked by the respective tokens
-     * @return integer Number of replaced placeholders
+     * @return integer|boolean Number of replaced placeholders or false if a placeholder is not signed
      */
     protected function replaceUncachedPlaceholders(\Closure $uncachedCommandCallback, &$content)
     {
         $cache = $this->cache;
-        $content = preg_replace_callback(self::EVAL_PLACEHOLDER_REGEX, function ($match) use ($uncachedCommandCallback, $cache) {
+        $foundUnsignedPlaceholder = false;
+        $content = preg_replace_callback(self::EVAL_PLACEHOLDER_REGEX, function ($match) use ($uncachedCommandCallback, $cache, &$foundUnsignedPlaceholder) {
+            // Only placeholders written by the cache itself may be resolved; so elements without HMAC are prohibited.
+            // missing signature -> cache miss
+            if (!isset($match['signature'])) {
+                $foundUnsignedPlaceholder = true;
+                return '';
+            }
+            // wrong signatures -> cache miss
+            if (!$this->hashService->validateHmac(substr($match[0], 0, -strlen($match['signature'])), $match['signature'])) {
+                $foundUnsignedPlaceholder = true;
+                return '';
+            }
             $command = $match['command'];
             $additionalData = json_decode($match['data'], true);
 
             return $uncachedCommandCallback($command, $additionalData, $cache);
         }, $content, -1, $count);
+        if ($foundUnsignedPlaceholder) {
+            return false;
+        }
         return $count;
     }
 

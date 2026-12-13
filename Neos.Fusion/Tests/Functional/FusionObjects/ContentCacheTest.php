@@ -15,6 +15,7 @@ use Neos\Cache\Frontend\FrontendInterface;
 use Neos\Flow\Cache\CacheManager;
 use Neos\Fusion\Core\Cache\ContentCache;
 use Neos\Fusion\Tests\Functional\FusionObjects\Fixtures\Model\TestModel;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
 /**
@@ -697,5 +698,130 @@ class ContentCacheTest extends AbstractFusionObjectTestCase
         self::assertSame('2', $secondRenderResult);
         self::assertSame('3', $thirdRenderResult);
         self::assertSame('4', $fourthRenderResult);
+    }
+
+    public static function nestedCachedSegmentsWithDynamicSegmentsDataProvider(): array
+    {
+        return [
+            'cached outer, cached segments containing dynamic segments' => ['cachedOuterWithCachedSegmentsContainingDynamicSegments'],
+            'dynamic outer, cached segments containing dynamic segments' => ['dynamicOuterWithCachedSegmentsContainingDynamicSegments'],
+            'cached outer, cached segment containing dynamic segment followed by dynamic segment' => ['cachedOuterWithCachedSegmentContainingDynamicSegmentAndDynamicSibling'],
+            'cached outer, cached segment containing dynamic segment with disabled discriminator' => ['cachedOuterWithCachedSegmentContainingDisabledDynamicSegment'],
+            'cached outer, cached segment containing uncached segment' => ['cachedOuterWithCachedSegmentContainingUncachedSegment'],
+        ];
+    }
+
+    /**
+     * An outer cached or dynamic segment is re-rendered while its nested cached segments are still cached.
+     * Resolving a dynamic segment inside the first nested segment must not cause the following nested segments
+     * to be embedded into the outer cache entry without cache segment markers. Otherwise they could not be
+     * flushed by their own tags anymore and would stay outdated until the outer segment is flushed.
+     */
+    #[Test]
+    #[DataProvider('nestedCachedSegmentsWithDynamicSegmentsDataProvider')]
+    public function nestedSegmentsAreStillFlushableAfterOuterSegmentWasRerendered(string $fusionPath)
+    {
+        $view = $this->buildView();
+        $view->setOption('enableContentCache', true);
+        $view->assign('someContextVariable', 'prettyUnused');
+        $view->setFusionPath('contentCache/nesting/' . $fusionPath);
+
+        /** @var ActionRequest $actionRequest */
+        $actionRequest = $this->request;
+        $actionRequest->setArgument('testArgument', '1');
+        $firstRenderResult = $view->render();
+
+        $this->contentCache->flushByTag('outer');
+        $secondRenderResult = $view->render();
+
+        $actionRequest->setArgument('testArgument', '2');
+        $this->contentCache->flushByTag('leaf');
+        $thirdRenderResult = $view->render();
+        $fourthRenderResult = $view->render();
+
+        self::assertSame('First|1|Second|1', $firstRenderResult);
+        self::assertSame('First|1|Second|1', $secondRenderResult);
+        self::assertSame('First|2|Second|2', $thirdRenderResult);
+        self::assertSame('First|2|Second|2', $fourthRenderResult);
+    }
+
+    /**
+     * An outer cached segment is re-rendered while its nested cached segments are still cached.
+     * The dynamic segments inside those nested cache hits are resolved as independent entry points and
+     * must be taken from their own cache entries, as long as they were not flushed themselves.
+     */
+    #[Test]
+    public function dynamicSegmentsInNestedCacheHitsAreTakenFromCacheWhenOuterSegmentIsRerendered()
+    {
+        $view = $this->buildView();
+        $view->setOption('enableContentCache', true);
+        $view->assign('someContextVariable', 'prettyUnused');
+        $view->setFusionPath('contentCache/nesting/cachedOuterWithCachedSegmentsContainingDynamicSegments');
+
+        /** @var ActionRequest $actionRequest */
+        $actionRequest = $this->request;
+        $actionRequest->setArgument('testArgument', '1');
+        $firstRenderResult = $view->render();
+
+        $actionRequest->setArgument('testArgument', '2');
+        $this->contentCache->flushByTag('outer');
+        $secondRenderResult = $view->render();
+
+        $this->contentCache->flushByTag('leaf');
+        $thirdRenderResult = $view->render();
+
+        self::assertSame('First|1|Second|1', $firstRenderResult);
+        self::assertSame('First|1|Second|1', $secondRenderResult, 'Dynamic segments must not be re-rendered if only the outer segment was flushed');
+        self::assertSame('First|2|Second|2', $thirdRenderResult);
+    }
+
+    /**
+     * From an editor, or stored by a version without signatures: without and with a wrong signature
+     */
+    public static function forgedValues(): array
+    {
+        return [
+            'uncached, unsigned' => ['Value with ' . "\x02CONTENT_CACHEeval=contentCache/forgeryTarget\x1fCONTENT_CACHE{\"context\":{}}\x03CONTENT_CACHE" . ' and after'],
+            'uncached, wrong signature' => ['Value with ' . "\x02CONTENT_CACHEeval=contentCache/forgeryTarget\x1fCONTENT_CACHE{\"context\":{}}\x03CONTENT_CACHE" . str_repeat('0', 40) . ' and after'],
+            'dynamic, unsigned' => ['Value with ' . "\x02CONTENT_CACHEevalCached=abcdef0123\x1fCONTENT_CACHE{\"path\":\"contentCache/forgeryTarget\",\"metadata\":\"\",\"context\":{}}\x03CONTENT_CACHE" . ' and after'],
+            'dynamic, wrong signature' => ['Value with ' . "\x02CONTENT_CACHEevalCached=abcdef0123\x1fCONTENT_CACHE{\"path\":\"contentCache/forgeryTarget\",\"metadata\":\"\",\"context\":{}}\x03CONTENT_CACHE" . str_repeat('0', 40) . ' and after'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('forgedValues')]
+    public function forgedPlaceholdersInCachedContentAreNotEvaluatedOnCacheHit(string $forgedValue)
+    {
+        $object = new TestModel(42, $forgedValue);
+
+        $view = $this->buildView();
+        $view->setOption('enableContentCache', true);
+        $view->assign('object', $object);
+        $view->setFusionPath('contentCache/cachedSegment');
+
+        $firstRenderResult = $view->render();
+        $secondRenderResult = $view->render();
+
+        self::assertSame('Cached segment|' . $forgedValue, $firstRenderResult);
+        self::assertSame($firstRenderResult, $secondRenderResult);
+    }
+
+    #[Test]
+    public function forgedPlaceholdersInOutputOfUncachedSegmentsAreNotEvaluated()
+    {
+        // e.g. a form re-displaying visitor input
+        $forgedValue = "\x02CONTENT_CACHEeval=contentCache/forgeryTarget\x1fCONTENT_CACHE{\"context\":{}}\x03CONTENT_CACHE";
+        $object = new TestModel(42, $forgedValue);
+
+        $view = $this->buildView();
+        $view->setOption('enableContentCache', true);
+        $view->assign('object', $object);
+        $view->setFusionPath('contentCache/uncachedSegmentShowingObjectValueInCachedSegment');
+
+        $firstRenderResult = $view->render();
+        $secondRenderResult = $view->render();
+
+        self::assertSame('Outer segment|Uncached segment|' . $forgedValue . '|End outer', $firstRenderResult);
+        self::assertSame($firstRenderResult, $secondRenderResult);
     }
 }

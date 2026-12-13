@@ -16,6 +16,6 @@ Neos_Neos_NodeType_Schema:
 
 Neos_Neos_LoginTokenCache:
   frontend: Neos\Cache\Frontend\StringFrontend
-  backend: Neos\Cache\Backend\SimpleFileBackend
+  backend: Neos\Cache\Backend\FileBackend
   backendOptions:
     defaultLifetime: 30
