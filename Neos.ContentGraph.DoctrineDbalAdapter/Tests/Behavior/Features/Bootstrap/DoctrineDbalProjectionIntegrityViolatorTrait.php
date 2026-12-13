@@ -104,8 +104,7 @@ trait DoctrineDbalProjectionIntegrityViolatorTrait
     {
         $dataset = $this->transformPayloadTableToDataset($payloadTable);
         $record = $this->transformDatasetToHierarchyRelationRecord($dataset);
-        unset($record['subtreetags']);
-        unset($record['position']);
+        unset($record['sortpath'], $record['subtreetags'], $record['depth']);
 
         $this->dbal->delete(
             $this->tableNames()->hierarchyRelation(),
