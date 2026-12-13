@@ -343,6 +343,8 @@ trait ConstraintChecks
     }
 
     /**
+     * @param NodeAggregate $nodeAggregate The new parent node aggregate
+     * @param NodeAggregate $referenceNodeAggregate The node aggregate beeing moved
      * @throws NodeAggregateIsDescendant
      */
     protected function requireNodeAggregateToNotBeDescendant(
@@ -357,15 +359,15 @@ trait ConstraintChecks
                 1554971124
             );
         }
-        foreach (
-            $contentGraph->findChildNodeAggregates(
-                $referenceNodeAggregate->nodeAggregateId
-            ) as $childReferenceNodeAggregate
+
+        if (
+            $contentGraph->findAncestorNodeAggregateIds($nodeAggregate->nodeAggregateId)
+                ->contain($referenceNodeAggregate->nodeAggregateId)
         ) {
-            $this->requireNodeAggregateToNotBeDescendant(
-                $contentGraph,
-                $nodeAggregate,
-                $childReferenceNodeAggregate
+            throw new NodeAggregateIsDescendant(
+                'Node aggregate "' . $nodeAggregate->nodeAggregateId->value
+                    . '" is descendant of node aggregate "' . $referenceNodeAggregate->nodeAggregateId->value . '"',
+                1554971124
             );
         }
     }
