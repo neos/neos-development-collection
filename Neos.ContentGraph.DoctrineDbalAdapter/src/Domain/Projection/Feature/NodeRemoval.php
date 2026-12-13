@@ -79,7 +79,7 @@ trait NodeRemoval
                 WHERE 
                     id = :id
                     AND contentstreamlayer = :contentStreamLayer
-                ON DUPLICATE KEY UPDATE parentnodeanchor = NULL, childnodeanchor = NULL, position = NULL, subtreetags = NULL, dimensionspacepointhash = NULL
+                ON DUPLICATE KEY UPDATE parentnodeanchor = NULL, childnodeanchor = NULL, sortpath = NULL, depth = NULL, subtreetags = NULL, dimensionspacepointhash = NULL
             SQL;
 
             try {
