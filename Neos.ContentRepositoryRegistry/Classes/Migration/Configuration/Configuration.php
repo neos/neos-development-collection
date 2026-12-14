@@ -14,6 +14,7 @@ namespace Neos\ContentRepositoryRegistry\Migration\Configuration;
  * source code.
  */
 
+use Neos\ContentRepository\NodeMigration\Command\MigrationConfiguration;
 use Neos\ContentRepository\NodeMigration\MigrationException;
 
 /**
@@ -22,19 +23,19 @@ use Neos\ContentRepository\NodeMigration\MigrationException;
 abstract class Configuration implements ConfigurationInterface
 {
     /**
-     * @var array<string, mixed>|null
+     * @var array<string, array{filePathAndName: string, package: \Neos\Flow\Package\PackageInterface, formattedVersionNumber: string}>|null
      */
     protected ?array $availableVersions = null;
 
     /**
-     * @var array<string, mixed>
+     * @var array<string, MigrationConfiguration>
      */
     protected array $loadedVersions = [];
 
     /**
      * Returns an array with all available versions.
      *
-     * @return array<string, mixed>
+     * @return array<string, array{filePathAndName: string, package: \Neos\Flow\Package\PackageInterface, formattedVersionNumber: string}>
      */
     public function getAvailableVersions()
     {
@@ -47,11 +48,8 @@ abstract class Configuration implements ConfigurationInterface
 
     /**
      * If the given version is available, true is returned.
-     *
-     * @param string $version
-     * @return boolean
      */
-    public function isVersionAvailable($version)
+    public function isVersionAvailable(string $version): bool
     {
         if ($this->availableVersions === null) {
             $this->registerAvailableVersions();
@@ -61,12 +59,9 @@ abstract class Configuration implements ConfigurationInterface
 
     /**
      * Returns the configuration of the given version, if available.
-     *
-     * @param string $version
-     * @return array<string, mixed>
      * @throws MigrationException
      */
-    public function getMigrationVersion($version)
+    public function getMigrationVersion(string $version): MigrationConfiguration
     {
         if ($this->isVersionAvailable($version)) {
             if ($this->isVersionLoaded($version)) {
@@ -82,22 +77,16 @@ abstract class Configuration implements ConfigurationInterface
 
     /**
      * Check if the given version has been loaded already.
-     *
-     * @param string $version
-     * @return boolean
      */
-    protected function isVersionLoaded($version)
+    protected function isVersionLoaded(string $version): bool
     {
         return array_key_exists($version, $this->loadedVersions);
     }
 
     /**
      * Loads a specific version into an array.
-     *
-     * @param string $version
-     * @return array<string, mixed>
      */
-    abstract protected function loadConfiguration($version);
+    abstract protected function loadConfiguration(string $version): MigrationConfiguration;
 
     /**
      * Loads a list of available versions into an array.
