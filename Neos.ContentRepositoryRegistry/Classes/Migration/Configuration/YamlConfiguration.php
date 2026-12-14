@@ -14,6 +14,7 @@ namespace Neos\ContentRepositoryRegistry\Migration\Configuration;
  * source code.
  */
 
+use Neos\ContentRepository\NodeMigration\Command\MigrationConfiguration;
 use Neos\ContentRepository\NodeMigration\MigrationException;
 use Neos\Flow\Annotations as Flow;
 use Neos\Flow\Configuration\Source\YamlSource;
@@ -94,20 +95,17 @@ class YamlConfiguration extends Configuration
     }
 
     /**
-     * Loads a specific version into an array.
-     *
-     * @param string $version
-     * @return array<string, mixed>
      * @throws MigrationException
      */
-    protected function loadConfiguration($version)
+    protected function loadConfiguration(string $version): MigrationConfiguration
     {
         if (!$this->isVersionAvailable($version)) {
             throw new MigrationException('The requested YamlConfiguration was not available.', 1345822283);
         }
 
         assert(is_array($this->availableVersions));
-        $configuration = $this->yamlSourceImporter->load(substr($this->availableVersions[$version]['filePathAndName'], 0, -5));
-        return $configuration;
+        return MigrationConfiguration::fromArray(
+            $this->yamlSourceImporter->load(substr($this->availableVersions[$version]['filePathAndName'], 0, -5))
+        );
     }
 }

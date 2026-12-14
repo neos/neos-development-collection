@@ -40,20 +40,24 @@ class NodeMigrationGeneratorService
      */
     public function generateBoilerplateMigrationFileInPackage(string $packageKey): string
     {
-        $templatePath = 'resource://Neos.ContentRepositoryRegistry/Private/Generator/Migrations/ContentRepository/NodeMigrationTemplate.yaml.tmpl';
+        $templatePath = 'resource://Neos.ContentRepositoryRegistry/Private/Generator/Migrations/ContentRepository/NodeMigrationTemplate.php.tmpl';
         $nodeMigrationPath = Files::concatenatePaths([$this->packageManager->getPackage($packageKey)->getPackagePath(), 'Migrations/ContentRepository']) . '/';
 
         $timeStamp = (new \DateTimeImmutable())->format('YmdHis');
-        $nodeMigrationFileName = 'Version' . $timeStamp . '.yaml';
+        $className = 'Version' . $timeStamp;
+        $nodeMigrationFileName = $className . '.php';
 
         $targetPathAndFilename = $nodeMigrationPath . $nodeMigrationFileName;
         $fileContent = file_get_contents($templatePath);
+        if ($fileContent === false) {
+            throw new \RuntimeException(sprintf('The node migration template %s cannot be read', $templatePath), 1797249962);
+        }
 
         if (!is_dir(dirname($targetPathAndFilename))) {
             Files::createDirectoryRecursively(dirname($targetPathAndFilename));
         }
 
-        file_put_contents($targetPathAndFilename, $fileContent);
+        file_put_contents($targetPathAndFilename, str_replace('%VERSION%', $className, $fileContent));
 
         return $packageKey . '/Migrations/ContentRepository/' . $nodeMigrationFileName;
     }

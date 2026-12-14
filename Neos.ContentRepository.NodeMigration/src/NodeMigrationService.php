@@ -13,8 +13,11 @@ use Neos\ContentRepository\Core\Projection\ContentGraph\NodeAggregate;
 use Neos\ContentRepository\Core\SharedModel\Exception\WorkspaceDoesNotExist;
 use Neos\ContentRepository\Core\SharedModel\Workspace\WorkspaceName;
 use Neos\ContentRepository\NodeMigration\Command\ExecuteMigration;
+use Neos\ContentRepository\NodeMigration\Command\NodeMigration;
+use Neos\ContentRepository\NodeMigration\Filter\Filters;
 use Neos\ContentRepository\NodeMigration\Filter\FiltersFactory;
 use Neos\ContentRepository\NodeMigration\Filter\InvalidMigrationFilterSpecified;
+use Neos\ContentRepository\NodeMigration\Transformation\Transformations;
 use Neos\ContentRepository\NodeMigration\Transformation\TransformationsFactory;
 use Neos\ContentRepository\NodeMigration\Transformation\TransformationSteps;
 
@@ -72,14 +75,19 @@ readonly class NodeMigrationService implements ContentRepositoryServiceInterface
         }
 
         $transformationSteps = TransformationSteps::createEmpty();
-        if ($command->migrationConfiguration->getMigration() !== null) {
-            foreach ($command->migrationConfiguration->getMigration() as $migrationDescription) {
-                $transformationSteps = $transformationSteps->merge($this->executeSubMigration(
-                    $migrationDescription,
-                    $command->sourceWorkspaceName,
-                    $command->targetWorkspaceName
-                ));
-            }
+        /** @var NodeMigration $migration */
+        foreach ($command->migrationConfiguration->migrations as $migration) {
+
+            $transformationSteps = $transformationSteps->merge($this->executeSubMigration(
+                $this->filterFactory->buildFilterConjunction(
+                    $migration->filters->forFilterFactory(),
+                ),
+                $this->transformationFactory->buildTransformation(
+                    $migration->transformations->forTransformationFactory(),
+                ),
+                $command->sourceWorkspaceName,
+                $command->targetWorkspaceName
+            ));
         }
 
         if ($command->requireConfirmation) {
@@ -127,18 +135,14 @@ readonly class NodeMigrationService implements ContentRepositoryServiceInterface
     /**
      * Execute a single "filters / transformation" pair, i.e. a single sub-migration
      *
-     * @param array<string,mixed> $migrationDescription
      * @throws MigrationException
      */
     protected function executeSubMigration(
-        array $migrationDescription,
+        Filters $filters,
+        Transformations $transformations,
         WorkspaceName $workspaceNameForReading,
         WorkspaceName $workspaceNameForWriting
     ): TransformationSteps {
-        $filters = $this->filterFactory->buildFilterConjunction($migrationDescription['filters'] ?? []);
-        $transformations = $this->transformationFactory->buildTransformation(
-            $migrationDescription['transformations'] ?? []
-        );
 
         if ($transformations->containsMoreThanOneTransformationType()) {
             throw new InvalidMigrationFilterSpecified('more than one transformation type', 1617389468);

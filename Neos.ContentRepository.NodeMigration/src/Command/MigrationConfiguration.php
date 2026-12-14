@@ -1,68 +1,48 @@
 <?php
 
-/*
- * This file is part of the Neos.ContentRepository package.
- *
- * (c) Contributors of the Neos Project - www.neos.io
- *
- * This package is Open Source Software. For the full copyright and license
- * information, please view the LICENSE file which was distributed with this
- * source code.
- */
-
 declare(strict_types=1);
 
 namespace Neos\ContentRepository\NodeMigration\Command;
 
-/**
- * Migration configuration for a specific direction.
- */
-class MigrationConfiguration
+abstract class MigrationConfiguration
 {
-    protected ?string $comments;
+    /** @var NodeMigration[]  */
+    public readonly array $migrations;
 
-    protected ?string $warnings;
+    public function __construct(
+        public readonly ?string $comments = null,
+        public readonly ?string $warnings = null,
+        NodeMigration ...$migrations
+    ) {
+        $this->migrations = $migrations;
+    }
+
+    abstract public static function create(): static;
 
     /**
-     * @var array<int,mixed>
+     * @param array<string, mixed> $configuration
      */
-    protected ?array $migration;
-
-    /**
-     * @param array<string,mixed> $configuration
-     */
-    public function __construct(array $configuration = [])
+    public static function fromArray(array $configuration): self
     {
-        $this->comments = $configuration['comments'] ?? null;
-        $this->warnings = $configuration['warnings'] ?? null;
-        $this->migration = $configuration['migration'] ?? null;
-    }
+        $migrations = array_map(
+            fn (array $migration) => new NodeMigration(
+                NodeMigrationFilters::create(...array_map(
+                    fn (array $filter) => new NodeMigrationFilter($filter['type'], $filter['settings'] ?? []),
+                    $migration['filters'] ?? []
+                )),
+                NodeMigrationTransformations::create(...array_map(
+                    fn (array $transformation) => new NodeMigrationTransformation($transformation['type'], $transformation['settings'] ?? []),
+                    $migration['transformations'] ?? []
+                )),
+            ),
+            $configuration['migration'] ?? []
+        );
 
-    public function getComments(): ?string
-    {
-        return $this->comments;
-    }
-
-    public function hasComments(): bool
-    {
-        return ($this->comments !== null);
-    }
-
-    /**
-     * @return array<int,mixed>
-     */
-    public function getMigration(): ?array
-    {
-        return $this->migration;
-    }
-
-    public function getWarnings(): ?string
-    {
-        return $this->warnings;
-    }
-
-    public function hasWarnings(): bool
-    {
-        return ($this->warnings !== null);
+        return new class ($configuration['comments'] ?? null, $configuration['warnings'] ?? null, ...$migrations) extends MigrationConfiguration {
+            public static function create(): static
+            {
+                throw new \BadMethodCallException('A migration built from an array is created through MigrationConfiguration::fromArray().', 1765708800);
+            }
+        };
     }
 }
