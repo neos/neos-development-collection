@@ -284,7 +284,7 @@ trait SubtreeTagging
             ...$hierarchyStatement->getParameters()->toDbalTypes(),
         ]);
         return array_map(
-            static fn(array $row) => HierarchyRelation::fromDatabaseRow($row, $dimensionSpacePoint),
+            static fn (array $row) => HierarchyRelation::fromDatabaseRow($row, $dimensionSpacePoint),
             $rows
         );
     }
