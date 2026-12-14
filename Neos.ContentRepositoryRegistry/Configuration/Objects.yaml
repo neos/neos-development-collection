@@ -27,3 +27,6 @@ Neos\ContentRepository\Core\Projection\ContentGraph\ProjectionIntegrityViolation
   arguments:
     1:
       value: contentRepositoryLogger
+
+'Neos\ContentRepositoryRegistry\Migration\Configuration\ConfigurationInterface':
+  className: 'Neos\ContentRepositoryRegistry\Migration\Configuration\PhpConfiguration'

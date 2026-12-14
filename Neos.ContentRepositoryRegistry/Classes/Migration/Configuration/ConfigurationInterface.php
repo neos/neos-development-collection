@@ -14,6 +14,7 @@ namespace Neos\ContentRepositoryRegistry\Migration\Configuration;
  * source code.
  */
 
+use Neos\ContentRepository\NodeMigration\Command\MigrationConfiguration;
 
 /**
  * Interface for Migration Configurations to allow different configuration sources.
@@ -23,23 +24,17 @@ interface ConfigurationInterface
     /**
      * Returns all available versions.
      *
-     * @return array<string, mixed>
+     * @return array<string, array{filePathAndName: string, package: \Neos\Flow\Package\PackageInterface, formattedVersionNumber: string}>
      */
     public function getAvailableVersions();
 
     /**
      * Is the given version available?
-     *
-     * @param string $version
-     * @return boolean
      */
-    public function isVersionAvailable($version);
+    public function isVersionAvailable(string $version): bool;
 
     /**
      * Returns the migration configuration with the given version.
-     *
-     * @param string|int $version
-     * @return array<string, mixed>
      */
-    public function getMigrationVersion($version);
+    public function getMigrationVersion(string $version): MigrationConfiguration;
 }

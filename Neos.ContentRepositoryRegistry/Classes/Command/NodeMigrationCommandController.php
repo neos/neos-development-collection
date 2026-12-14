@@ -83,7 +83,7 @@ class NodeMigrationCommandController extends CommandController
             $migrationConfiguration = $this->migrationFactory->getMigrationForVersion($version);
 
             $this->outputCommentsAndWarnings($migrationConfiguration);
-            if ($migrationConfiguration->hasWarnings() && $force === false) {
+            if ($migrationConfiguration->warnings != null && $force === false) {
                 // todo dont use --force option here as this overshadows the force below.
                 $this->outputLine();
                 $this->outputLine('Migration has warnings.'
@@ -168,9 +168,8 @@ class NodeMigrationCommandController extends CommandController
 
         $tableRows = [];
         foreach ($availableMigrations as $version => $migration) {
-            $migrationUpConfiguration = $this->migrationFactory->getMigrationForVersion($version);
-            /** @var string $migrationUpConfigurationComments */
-            $migrationUpConfigurationComments = $migrationUpConfiguration->hasComments() ? $migrationUpConfiguration->getComments() : '';
+            $migrationUpConfiguration = $this->migrationFactory->getMigrationForVersion((string)$version);
+            $migrationUpConfigurationComments = $migrationUpConfiguration->comments ?? '';
 
             $tableRows[] = [
                 $version,
@@ -194,16 +193,16 @@ class NodeMigrationCommandController extends CommandController
      */
     protected function outputCommentsAndWarnings(MigrationConfiguration $migrationConfiguration): void
     {
-        if ($migrationConfiguration->hasComments()) {
+        if ($migrationConfiguration->comments !== null) {
             $this->outputLine();
             $this->outputLine('<b>Comments</b>');
-            $this->outputFormatted($migrationConfiguration->getComments() ?? '', [], 2);
+            $this->outputFormatted($migrationConfiguration->comments ?? '', [], 2);
         }
 
-        if ($migrationConfiguration->hasWarnings()) {
+        if ($migrationConfiguration->warnings !== null) {
             $this->outputLine();
             $this->outputLine('<b><u>Warnings</u></b>');
-            $this->outputFormatted($migrationConfiguration->getWarnings() ?? '', [], 2);
+            $this->outputFormatted($migrationConfiguration->warnings ?? '', [], 2);
         }
     }
 }

@@ -20,22 +20,15 @@ use Neos\Flow\Annotations as Flow;
 
 /**
  * Migration factory.
- *
  */
 class MigrationFactory
 {
-    /**
-     * @Flow\Inject
-     * @var ConfigurationInterface
-     */
-    protected $migrationConfiguration;
+    #[Flow\Inject]
+    protected ConfigurationInterface $migrationConfiguration;
 
-    /**
-     * @param string $version
-     */
-    public function getMigrationForVersion($version): MigrationConfiguration
+    public function getMigrationForVersion(string $version): MigrationConfiguration
     {
-        return new MigrationConfiguration($this->migrationConfiguration->getMigrationVersion($version));
+        return $this->migrationConfiguration->getMigrationVersion($version);
     }
 
     /**
