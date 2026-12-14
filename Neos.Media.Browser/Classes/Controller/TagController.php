@@ -23,6 +23,7 @@ use Neos\Media\Domain\Model\Tag;
 use Neos\Media\Domain\Repository\AssetCollectionRepository;
 use Neos\Media\Domain\Repository\AssetRepository;
 use Neos\Media\Domain\Repository\TagRepository;
+use Neos\Neos\Controller\RequireUnsafeHttpMethodTrait;
 
 /**
  * Controller for tag handling
@@ -31,6 +32,7 @@ use Neos\Media\Domain\Repository\TagRepository;
  */
 class TagController extends ActionController
 {
+    use RequireUnsafeHttpMethodTrait;
     use AddTranslatedFlashMessageTrait;
 
     /**
@@ -71,6 +73,7 @@ class TagController extends ActionController
      */
     public function createAction($label)
     {
+        $this->requireUnsafeHttpMethod();
         $existingTag = $this->tagRepository->findOneByLabel($label);
         if ($existingTag !== null) {
             if (($assetCollection = $this->browserState->get('activeAssetCollection')) !== null && $assetCollection->addTag($existingTag)) {
@@ -106,6 +109,7 @@ class TagController extends ActionController
      */
     public function updateAction(Tag $tag)
     {
+        $this->requireUnsafeHttpMethod();
         $this->tagRepository->update($tag);
         $this->addTranslatedFlashMessage('tagHasBeenUpdated', Message::SEVERITY_OK, [htmlspecialchars($tag->getLabel())]);
         $this->redirectToAssetIndex();
@@ -117,6 +121,7 @@ class TagController extends ActionController
      */
     public function deleteAction(Tag $tag)
     {
+        $this->requireUnsafeHttpMethod();
         $taggedAssets = $this->assetRepository->findByTag($tag);
         foreach ($taggedAssets as $asset) {
             $asset->removeTag($tag);

@@ -35,17 +35,12 @@ final readonly class HierarchyRelation
         public NodeRelationAnchorPoint $parentNodeAnchor,
         public NodeRelationAnchorPoint $childNodeAnchor,
         public DimensionSpacePoint $dimensionSpacePoint,
-        public string $dimensionSpacePointHash,
         public int $position,
         public NodeTags $subtreeTags,
     ) {
     }
 
     /**
-     * Build a relation from a raw hierarchy-relation row. The dimension space point cannot be reconstructed from the row
-     * alone (it only carries the hash), so it must be passed in by the caller - which always knows it (it scopes the
-     * query that produced the row), avoiding a per-row lookup.
-     *
      * @param array<int|string,mixed> $row
      */
     public static function fromDatabaseRow(array $row, DimensionSpacePoint $dimensionSpacePoint): self
@@ -58,7 +53,6 @@ final readonly class HierarchyRelation
             parentNodeAnchor: NodeRelationAnchorPoint::fromInteger((int)$row['parentnodeanchor']),
             childNodeAnchor: NodeRelationAnchorPoint::fromInteger((int)$row['childnodeanchor']),
             dimensionSpacePoint: $dimensionSpacePoint,
-            dimensionSpacePointHash: (string)$row['dimensionspacepointhash'],
             position: (int)$row['position'],
             subtreeTags: NodeFactory::extractNodeTagsFromJson((string)$row['subtreetags']),
         );
@@ -80,7 +74,6 @@ final readonly class HierarchyRelation
             parentNodeAnchor: $parentNodeAnchor ?? $this->parentNodeAnchor,
             childNodeAnchor: $childNodeAnchor ?? $this->childNodeAnchor,
             dimensionSpacePoint: $dimensionSpacePoint ?? $this->dimensionSpacePoint,
-            dimensionSpacePointHash: $dimensionSpacePointHash ?? $this->dimensionSpacePointHash,
             position: $position ?? $this->position,
             subtreeTags: $subtreeTags ?? $this->subtreeTags,
         );
@@ -102,7 +95,7 @@ final readonly class HierarchyRelation
                 'parentnodeanchor' => $this->parentNodeAnchor->value,
                 'childnodeanchor' => $this->childNodeAnchor->value,
                 'contentstreamlayer' => $this->contentStreamLayer->value,
-                'dimensionspacepointhash' => $this->dimensionSpacePointHash,
+                'dimensionspacepointhash' => $this->dimensionSpacePoint->hash,
                 'position' => $this->position,
                 'subtreetags' => $subtreeTagsJson,
             ]);
@@ -186,7 +179,7 @@ final readonly class HierarchyRelation
                 'parentnodeanchor' => $this->parentNodeAnchor->value,
                 'childnodeanchor' => $this->childNodeAnchor->value,
                 'contentstreamlayer' => $this->contentStreamLayer->value,
-                'dimensionspacepointhash' => $this->dimensionSpacePointHash
+                'dimensionspacepointhash' => $this->dimensionSpacePoint->hash
             ])), 1775979706);
         }
         return [

@@ -181,6 +181,7 @@ class SitesController extends AbstractModuleController
      */
     public function updateSiteAction(Site $site, $newSiteNodeName)
     {
+        $this->requireUnsafeHttpMethod();
         if ($site->getNodeName()->value !== $newSiteNodeName) {
             $contentRepository = $this->contentRepositoryRegistry->get($site->getConfiguration()->contentRepositoryId);
 
@@ -278,6 +279,7 @@ class SitesController extends AbstractModuleController
      */
     public function createSiteNodeAction($packageKey, $siteName, $nodeType)
     {
+        $this->requireUnsafeHttpMethod();
         try {
             $site = $this->siteService->createSite($packageKey, $siteName, $nodeType);
         } catch (NodeTypeNotFound $exception) {
@@ -334,6 +336,7 @@ class SitesController extends AbstractModuleController
      */
     public function deleteSiteAction(Site $site)
     {
+        $this->requireUnsafeHttpMethod();
         $this->siteService->pruneSite($site);
         $this->addFlashMessage(
             $this->getModuleLabel('sites.siteDeleted.body', [htmlspecialchars($site->getName())]),
@@ -353,6 +356,7 @@ class SitesController extends AbstractModuleController
      */
     public function activateSiteAction(Site $site)
     {
+        $this->requireUnsafeHttpMethod();
         $site->setState($site::STATE_ONLINE);
         $this->siteRepository->update($site);
         $this->addFlashMessage(
@@ -373,6 +377,7 @@ class SitesController extends AbstractModuleController
      */
     public function deactivateSiteAction(Site $site)
     {
+        $this->requireUnsafeHttpMethod();
         $site->setState($site::STATE_OFFLINE);
         $this->siteRepository->update($site);
         $this->addFlashMessage(
@@ -409,6 +414,7 @@ class SitesController extends AbstractModuleController
      */
     public function updateDomainAction(Domain $domain)
     {
+        $this->requireUnsafeHttpMethod();
         $this->domainRepository->update($domain);
         $this->addFlashMessage(
             $this->getModuleLabel('sites.domainUpdated.body', [htmlspecialchars($domain->__toString())]),
@@ -446,6 +452,7 @@ class SitesController extends AbstractModuleController
      */
     public function createDomainAction(Domain $domain)
     {
+        $this->requireUnsafeHttpMethod();
         $this->domainRepository->add($domain);
         $this->addFlashMessage(
             $this->getModuleLabel('sites.domainCreated.body', [htmlspecialchars($domain->__toString())]),
@@ -466,6 +473,7 @@ class SitesController extends AbstractModuleController
      */
     public function deleteDomainAction(Domain $domain)
     {
+        $this->requireUnsafeHttpMethod();
         $site = $domain->getSite();
         if ($site->getPrimaryDomain() === $domain) {
             $site->setPrimaryDomain(null);
@@ -491,6 +499,7 @@ class SitesController extends AbstractModuleController
      */
     public function activateDomainAction(Domain $domain)
     {
+        $this->requireUnsafeHttpMethod();
         $domain->setActive(true);
         $this->domainRepository->update($domain);
         $this->addFlashMessage(
@@ -512,6 +521,7 @@ class SitesController extends AbstractModuleController
      */
     public function deactivateDomainAction(Domain $domain)
     {
+        $this->requireUnsafeHttpMethod();
         $domain->setActive(false);
         $this->domainRepository->update($domain);
         $this->addFlashMessage(

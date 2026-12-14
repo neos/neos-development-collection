@@ -8,6 +8,12 @@ prototype(Neos.Workspace.Ui:Component.ModuleWrapper) < prototype(Neos.Fusion:Com
   /// string
   content = ''
 
+  @private {
+    // State changing actions only accept unsafe HTTP methods, which Flow protects with a CSRF token.
+    // htmx inherits this header to all requests triggered within the module content and the popovers.
+    csrfHeaders = ${Json.stringify({'X-Flow-Csrftoken': Security.csrfToken()})}
+  }
+
   renderer = afx`
     <Neos.Workspace.Ui:Component.HTMXConfig/>
     <Neos.Workspace.Ui:Component.FlashMessages flashMessages={props.flashMessages}/>
@@ -16,9 +22,10 @@ prototype(Neos.Workspace.Ui:Component.ModuleWrapper) < prototype(Neos.Fusion:Com
       id="workspace-module-content"
       hx-indicator="#indicator"
       hx-boost="true"
+      hx-headers={private.csrfHeaders}
     >
       {props.content}
     </section>
-    <div @if.isNotHTMX={request.format != 'htmx'} id="popover-container"></div>
+    <div @if.isNotHTMX={request.format != 'htmx'} id="popover-container" hx-headers={private.csrfHeaders}></div>
   `
 }

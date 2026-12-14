@@ -310,7 +310,7 @@ trait SubtreeTagging
             $parameters["position$i"] = $relation->position;
             $parameters["subtreetags$i"] = json_encode($relation->subtreeTags, JSON_THROW_ON_ERROR | JSON_FORCE_OBJECT);
             // Todo deduplicate same dimensionspacepointhash from payload
-            $parameters["dimensionspacepointhash$i"] = $relation->dimensionSpacePointHash;
+            $parameters["dimensionspacepointhash$i"] = $relation->dimensionSpacePoint->hash;
         }
         $values = implode(",\n", $rowPlaceholders);
         $statement = <<<SQL

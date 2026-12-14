@@ -1106,6 +1106,14 @@
         <source>This page is currently hidden and is not visible in this workspace.</source>
         <target state="translated">Deze pagina is op dit moment verborgen en niet zichtbaar in deze workspace.</target>
       </trans-unit>
+      <trans-unit id="login.contentRepositoryError.title" xml:space="preserve">
+        <source>Content Repository Error</source>
+        <target state="translated">Fout in de inhoudsdatabase</target>
+      </trans-unit>
+      <trans-unit id="login.contentRepositoryError.message" xml:space="preserve">
+        <source>A critical error was detected in the content repository. Please contact your administrator. More details are available via ./flow cr:status.</source>
+        <target state="translated">Een kritische fout was gedetecteerd in de inhoudsdatabase. Neem contact op met de beheerder. Meer details zijn beschikbaar via ./flow cr:status.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
