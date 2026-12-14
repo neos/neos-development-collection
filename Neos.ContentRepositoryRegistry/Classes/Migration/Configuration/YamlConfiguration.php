@@ -15,11 +15,6 @@ namespace Neos\ContentRepositoryRegistry\Migration\Configuration;
  */
 
 use Neos\ContentRepository\NodeMigration\Command\MigrationConfiguration;
-use Neos\ContentRepository\NodeMigration\Command\NodeMigration;
-use Neos\ContentRepository\NodeMigration\Command\NodeMigrationFilter;
-use Neos\ContentRepository\NodeMigration\Command\NodeMigrationFilters;
-use Neos\ContentRepository\NodeMigration\Command\NodeMigrationTransformation;
-use Neos\ContentRepository\NodeMigration\Command\NodeMigrationTransformations;
 use Neos\ContentRepository\NodeMigration\MigrationException;
 use Neos\Flow\Annotations as Flow;
 use Neos\Flow\Configuration\Source\YamlSource;
@@ -109,28 +104,8 @@ class YamlConfiguration extends Configuration
         }
 
         assert(is_array($this->availableVersions));
-        $configuration = $this->yamlSourceImporter->load(substr($this->availableVersions[$version]['filePathAndName'], 0, -5));
-
-        $migrations = array_map(
-            fn (array $migration) => new NodeMigration(
-                NodeMigrationFilters::create(...array_map(
-                    fn (array $filter) => new NodeMigrationFilter($filter['type'], $filter['settings'] ?? []),
-                    $migration['filters'] ?? []
-                )),
-                NodeMigrationTransformations::create(...array_map(
-                    fn (array $transformation) => new NodeMigrationTransformation($transformation['type'], $transformation['settings'] ?? []),
-                    $migration['transformations'] ?? []
-                )),
-            ),
-            $configuration['migration'] ?? []
+        return MigrationConfiguration::fromArray(
+            $this->yamlSourceImporter->load(substr($this->availableVersions[$version]['filePathAndName'], 0, -5))
         );
-
-        // A YAML migration has no class of its own, so create() cannot rebuild it.
-        return new class ($configuration['comments'] ?? null, $configuration['warnings'] ?? null, ...$migrations) extends MigrationConfiguration {
-            public static function create(): static
-            {
-                throw new \BadMethodCallException('A YAML migration is loaded through YamlConfiguration.', 1765708800);
-            }
-        };
     }
 }

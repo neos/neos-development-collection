@@ -14,14 +14,9 @@ use Neos\ContentRepository\Core\SharedModel\Exception\WorkspaceDoesNotExist;
 use Neos\ContentRepository\Core\SharedModel\Workspace\WorkspaceName;
 use Neos\ContentRepository\NodeMigration\Command\ExecuteMigration;
 use Neos\ContentRepository\NodeMigration\Command\NodeMigration;
-use Neos\ContentRepository\NodeMigration\Command\NodeMigrationFilter;
-use Neos\ContentRepository\NodeMigration\Command\NodeMigrationFilters;
-use Neos\ContentRepository\NodeMigration\Command\NodeMigrationTransformations;
-use Neos\ContentRepository\NodeMigration\Filter\FilterFactoryInterface;
 use Neos\ContentRepository\NodeMigration\Filter\Filters;
 use Neos\ContentRepository\NodeMigration\Filter\FiltersFactory;
 use Neos\ContentRepository\NodeMigration\Filter\InvalidMigrationFilterSpecified;
-use Neos\ContentRepository\NodeMigration\Transformation\TransformationFactoryInterface;
 use Neos\ContentRepository\NodeMigration\Transformation\Transformations;
 use Neos\ContentRepository\NodeMigration\Transformation\TransformationsFactory;
 use Neos\ContentRepository\NodeMigration\Transformation\TransformationSteps;
@@ -140,7 +135,6 @@ readonly class NodeMigrationService implements ContentRepositoryServiceInterface
     /**
      * Execute a single "filters / transformation" pair, i.e. a single sub-migration
      *
-     * @param array<string,mixed> $migrationDescription
      * @throws MigrationException
      */
     protected function executeSubMigration(

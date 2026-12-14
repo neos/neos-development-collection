@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Neos\ContentRepository\NodeMigration\Command;
@@ -10,13 +11,18 @@ use Neos\ContentRepository\Core\SharedModel\Node\PropertyName;
 
 class NodeMigrationTransformation
 {
+    /**
+     * @param array<string,mixed> $settings
+     */
     public function __construct(
         public readonly string $type,
         public readonly array $settings,
-    )
-    {
+    ) {
     }
 
+    /**
+     * @return array{type: string, settings: array<string,mixed>}
+     */
     public function forTransformationFactory(): array
     {
         return [
@@ -68,8 +74,7 @@ class NodeMigrationTransformation
         ?string $search = null,
         ?string $replace = null,
         ?string $currentValuePlaceholder = null
-    ): self
-    {
+    ): self {
         return new self(
             'ChangePropertyValue',
             array_filter([
@@ -78,7 +83,7 @@ class NodeMigrationTransformation
                 'search' => $search,
                 'replace' => $replace,
                 'currentValuePlaceholder' => $currentValuePlaceholder,
-            ], fn(mixed $value): bool => $value !== null,),
+            ], fn (mixed $value): bool => $value !== null, ),
         );
     }
     public static function moveDimensionSpacePoint(DimensionSpacePoint $from, DimensionSpacePoint $to): self
@@ -134,4 +139,3 @@ class NodeMigrationTransformation
         );
     }
 }
-

@@ -1,11 +1,12 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Neos\ContentRepositoryRegistry\Migration\Configuration;
 
+use Neos\ContentRepository\NodeMigration\Command\MigrationConfiguration;
 use Neos\ContentRepository\NodeMigration\MigrationException;
 use Neos\Flow\Annotations as Flow;
-use Neos\ContentRepository\NodeMigration\Command\MigrationConfiguration;
 use Neos\Flow\Package\PackageInterface;
 use Neos\Flow\Package\PackageManager;
 use Neos\Utility\Files as Files;
@@ -40,14 +41,16 @@ class PhpConfiguration extends Configuration
             $this->registerVersionInDirectory($package, 'ContentRepository');
         }
 
+        $availableVersions = $this->availableVersions ?? [];
         // Existing YAML migrations keep working next to the PHP ones.
         foreach ($this->yamlConfiguration->getAvailableVersions() as $versionNumber => $versionInfo) {
-            if (array_key_exists($versionNumber, $this->availableVersions)) {
+            if (array_key_exists($versionNumber, $availableVersions)) {
                 throw new MigrationException('The migration version ' . $versionNumber . ' exists as PHP and as YAML file, that is not supported.', 1796901455);
             }
-            $this->availableVersions[$versionNumber] = $versionInfo;
+            $availableVersions[$versionNumber] = $versionInfo;
         }
-        ksort($this->availableVersions);
+        ksort($availableVersions);
+        $this->availableVersions = $availableVersions;
     }
 
     protected function registerVersionInDirectory(PackageInterface $package, string $directoryName): void
@@ -64,7 +67,7 @@ class PhpConfiguration extends Configuration
                     throw new MigrationException('The migration file ' . $fileName . ' is named wrong, expected format is "VersionYYYYMMDDHHmmss.php".', 1796901403);
                 }
                 $versionNumber = substr(substr($fileName, 7), 0, -4);
-                if (array_key_exists($versionNumber, $this->availableVersions)) {
+                if (array_key_exists($versionNumber, $this->availableVersions ?? [])) {
                     throw new MigrationException('The migration version ' . $versionNumber . ' exists twice, that is not supported.', 1796901430);
                 }
                 $versionFile = Files::getUnixStylePath($fileInfo->getPathname());
@@ -102,7 +105,11 @@ class PhpConfiguration extends Configuration
 
     private function resolveClassName(string $file): string
     {
-        $tokens = \PhpToken::tokenize(file_get_contents($file));
+        $code = file_get_contents($file);
+        if ($code === false) {
+            throw new \RuntimeException(sprintf('File %s cannot be read', $file), 1797249948);
+        }
+        $tokens = \PhpToken::tokenize($code);
         $namespace = '';
         foreach ($tokens as $i => $token) {
             if ($token->is(T_NAMESPACE)) {

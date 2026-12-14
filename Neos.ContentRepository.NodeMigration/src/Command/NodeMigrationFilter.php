@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Neos\ContentRepository\NodeMigration\Command;
@@ -11,13 +12,18 @@ use Neos\ContentRepository\Core\SharedModel\Node\PropertyName;
 
 class NodeMigrationFilter
 {
+    /**
+     * @param array<string,mixed> $settings
+     */
     public function __construct(
         public readonly string $type,
         public readonly array $settings,
-    )
-    {
+    ) {
     }
 
+    /**
+     * @return array{type: string, settings: array<string,mixed>}
+     */
     public function forFilterFactory(): array
     {
         return [
@@ -31,7 +37,7 @@ class NodeMigrationFilter
         return new self(
             'DimensionSpacePoints',
             [
-                'points' => array_values(array_map(fn(DimensionSpacePoint $point) => ($point->coordinates), $points->points)),
+                'points' => array_values(array_map(fn (DimensionSpacePoint $point) => ($point->coordinates), $points->points)),
                 'includeSpecializations' => $includeSpecializations,
             ]
         );
@@ -76,4 +82,3 @@ class NodeMigrationFilter
         );
     }
 }
-

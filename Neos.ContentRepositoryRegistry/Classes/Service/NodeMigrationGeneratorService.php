@@ -49,6 +49,9 @@ class NodeMigrationGeneratorService
 
         $targetPathAndFilename = $nodeMigrationPath . $nodeMigrationFileName;
         $fileContent = file_get_contents($templatePath);
+        if ($fileContent === false) {
+            throw new \RuntimeException(sprintf('The node migration template %s cannot be read', $templatePath), 1797249962);
+        }
 
         if (!is_dir(dirname($targetPathAndFilename))) {
             Files::createDirectoryRecursively(dirname($targetPathAndFilename));

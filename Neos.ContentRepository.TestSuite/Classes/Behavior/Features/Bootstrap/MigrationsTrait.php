@@ -38,7 +38,7 @@ trait MigrationsTrait
         bool $publishingOnSuccess,
         bool $force,
     ): void {
-        $migrationConfiguration = new MigrationConfiguration(Yaml::parse($migrationConfigurationYaml));
+        $migrationConfiguration = MigrationConfiguration::fromArray(Yaml::parse($migrationConfigurationYaml));
         $command = ExecuteMigration::create(
             $migrationConfiguration,
             WorkspaceName::fromString($sourceWorkspaceName),
