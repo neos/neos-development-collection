@@ -624,7 +624,7 @@ final class ContentSubgraph implements ContentSubgraphInterface
             return null;
         }
 
-        $ancestorSortPaths = !$sortPath->isRoot() ? $sortPath->getAncestors() : [];
+        $ancestorSortPaths = $sortPath->getAncestors();
         if ($includeStartingPoint === true) {
             array_unshift($ancestorSortPaths, $sortPath);
         }
@@ -635,7 +635,7 @@ final class ContentSubgraph implements ContentSubgraphInterface
 
         $queryBuilder = $this->nodeQueryBuilder->buildBasicNodeQuery(
             $this->hierarchyRelationQuery->withWhereCondition(
-                NodeSortPathsInCondition::forNodeSortPaths($ancestorSortPaths)
+                NodeSortPathsInCondition::forNodeSortPaths(...$ancestorSortPaths)
             ),
             'n',
             'n.*, h.subtreetags, h.sortpath'

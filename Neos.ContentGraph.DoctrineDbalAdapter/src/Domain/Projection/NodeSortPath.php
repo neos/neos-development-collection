@@ -36,7 +36,7 @@ final readonly class NodeSortPath
      *      a0     <  a0/x      a parent sorts before its own children
      *      a0/x   <  a0V       a child sorts before its parent's succeeding sibling ('/' 0x2F < 'V' 0x56)
      */
-    public const string SEPARATOR = '/';
+    private const string SEPARATOR = '/';
 
     /**
      * Above this, the sibling set is rebalanced instead of the key being used as-is.
@@ -45,7 +45,7 @@ final readonly class NodeSortPath
      * after ~170 such inserts. Pure appends and pure prepends never approach it: both stay at ~5
      * characters even after 10^6 operations.
      */
-    public const int MAX_KEY_LENGTH = 36;
+    private const int MAX_KEY_LENGTH = 36;
 
     /**
      * Maximum length of a path to fit into the index.
@@ -134,7 +134,7 @@ final readonly class NodeSortPath
     public function getAncestors(): array
     {
         if ($this->isRoot()) {
-            throw new \InvalidArgumentException('Cannot get parent of root NodeSortPath', 1790261364);
+            return [];
         }
 
         $ancestors = [];
@@ -147,6 +147,15 @@ final readonly class NodeSortPath
         return $ancestors;
     }
 
+    /**
+     * This path followed by the paths of all its ancestors, nearest first.
+     *
+     * @return non-empty-list<NodeSortPath>
+     */
+    public function getSelfAndAncestors(): array
+    {
+        return [$this, ...$this->getAncestors()];
+    }
 
     /**
      * Whether this node's own key has grown past {@see MAX_KEY_LENGTH}.

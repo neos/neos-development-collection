@@ -549,7 +549,7 @@ class ProjectionContentGraph
                 ...$hierarchyRelationQuery->getParameters()->toDbalTypes(),
             ]);
         } catch (DBALException $e) {
-            throw new \RuntimeException(sprintf('Failed to right most succeeding relation for content stream %s, anchor point %s and dimension space point %s from database: %s', $contentStreamLayers->toDebugString(), $parentAnchorPoint->value, $dimensionSpacePoint->toJson(), $e->getMessage()), 1716475046, $e);
+            throw new \RuntimeException(sprintf('Failed to fetch rightmost preceding sibling relation for content stream %s, anchor point %s and dimension space point %s from database: %s', $contentStreamLayers->toDebugString(), $parentAnchorPoint->value, $dimensionSpacePoint->toJson(), $e->getMessage()), 1797265001, $e);
         }
         return $rightmostPrecedingSiblingRelationData !== false ? $rightmostPrecedingSiblingRelationData : null;
     }

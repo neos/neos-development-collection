@@ -13,7 +13,7 @@ namespace Neos\ContentGraph\DoctrineDbalAdapter;
  *
  * @internal
  */
-class FractionalIndexing
+final class FractionalIndexing
 {
     private const INTEGER_ZERO = "a0";
 

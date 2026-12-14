@@ -89,8 +89,6 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
     use SortPath;
     use Workspace;
 
-    public const RELATION_DEFAULT_OFFSET = 128;
-
     private SqlTableSubqueryFactory $subqueries;
 
     public function __construct(
@@ -134,7 +132,35 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
             return ProjectionStatus::setupRequired(sprintf('The following SQL statement%s required: %s', count($requiredSqlStatements) !== 1 ? 's are' : ' is', implode(chr(10), $requiredSqlStatements)));
         }
 
+        try {
+            $hierarchyRelationsLackSortPaths = $this->hierarchyRelationsLackSortPaths();
+        } catch (\Throwable $e) {
+            return ProjectionStatus::error(sprintf('Failed to determine hierarchy relations without sort path: %s', $e->getMessage()));
+        }
+        if ($hierarchyRelationsLackSortPaths) {
+            return ProjectionStatus::error('The content graph contains hierarchy relations without sort path, e.g. after upgrading from a position based schema. Please replay the projection: ./flow subscription:replay contentGraph');
+        }
+
         return ProjectionStatus::ok();
+    }
+
+    /**
+     * Sort path and depth are filled for every hierarchy relation connecting a child node by event handling.
+     * A schema-only upgrade from the position based schema leaves them unset for all relations projected before,
+     * so probing the oldest relation connecting a child node detects that state with a single index lookup.
+     * Relations lacking them are only repaired by a replay.
+     */
+    private function hierarchyRelationsLackSortPaths(): bool
+    {
+        $oldestHierarchyRelationLacksSortPathStatement = <<<SQL
+            SELECT sortpath IS NULL OR depth IS NULL
+            FROM {$this->tableNames->hierarchyRelation()}
+            WHERE childnodeanchor IS NOT NULL
+            ORDER BY id, childnodeanchor
+            LIMIT 1
+        SQL;
+
+        return (bool)$this->dbal->fetchOne($oldestHierarchyRelationLacksSortPathStatement);
     }
 
     public function resetState(): void
@@ -665,7 +691,8 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
                 $event->getNodeAggregateId(),
                 $event->getOriginDimensionSpacePoint(),
                 $contentStreamLayers
-            );
+            )
+        ;
         if (is_null($anchorPoint)) {
             throw new \InvalidArgumentException(
                 'Cannot update node with copy on write since no anchor point could be resolved for node '
@@ -680,7 +707,8 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
             function (NodeRecord $node) use ($event, $eventEnvelope) {
                 $node->properties = $node->properties
                     ->merge($event->propertyValues)
-                    ->unsetProperties($event->propertiesToUnset);
+                    ->unsetProperties($event->propertiesToUnset)
+                ;
                 $node->timestamps = $node->timestamps->with(
                     lastModified: $eventEnvelope->recordedAt,
                     originalLastModified: self::initiatingDateTime($eventEnvelope)
@@ -699,7 +727,8 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
                     $event->nodeAggregateId,
                     $originDimensionSpacePoint,
                     $contentStreamLayers
-                );
+                )
+            ;
 
             if (is_null($nodeAnchorPoint)) {
                 throw new \InvalidArgumentException(
@@ -727,7 +756,8 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
                     $event->nodeAggregateId,
                     $originDimensionSpacePoint,
                     $contentStreamLayers
-                );
+                )
+            ;
 
 
             // remove old
@@ -800,7 +830,8 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
                 /** the origin DSP of the root node is always the empty dimension ({@see whenRootNodeAggregateWithNodeWasCreated}) */
                 OriginDimensionSpacePoint::createWithoutDimensions(),
                 $contentStreamLayers
-            );
+            )
+        ;
         if ($rootNodeAnchorPoint === null) {
             // should never happen.
             return;
@@ -982,8 +1013,8 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
                 FROM
                   -- prefilter via OR - using IN() is slower as more rows are examined
                   {$contentStreamHierarchyRelationQuery
-                    ->withPossibleWhereCondition(StaticWhereCondition::fromString('h', 'h.childnodeanchor = :originalNodeAnchor OR h.parentnodeanchor = :originalNodeAnchor'))
-                    ->toSql()} h
+                ->withPossibleWhereCondition(StaticWhereCondition::fromString('h', 'h.childnodeanchor = :originalNodeAnchor OR h.parentnodeanchor = :originalNodeAnchor'))
+                ->toSql()} h
                 WHERE
                   :originalNodeAnchor IN (h.childnodeanchor, h.parentnodeanchor)
                 ON DUPLICATE KEY UPDATE parentnodeanchor = VALUES(parentnodeanchor), childnodeanchor = VALUES(childnodeanchor)
@@ -1162,7 +1193,6 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
             $hierarchyRelation->addToDatabase($this->dbal, $this->tableNames);
         }
     }
-
 
 
     private function copyHierarchyRelationToDimensionSpacePoint(

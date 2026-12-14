@@ -17,7 +17,7 @@ namespace Neos\ContentGraph\DoctrineDbalAdapter\Domain\Projection;
 /**
  * @internal
  */
-final class NodeSortPathResult
+final readonly class NodeSortPathResult
 {
     private function __construct(
         public NodeSortPath $nodeSortPath,

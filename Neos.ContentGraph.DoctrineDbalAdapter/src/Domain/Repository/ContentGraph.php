@@ -224,7 +224,7 @@ final class ContentGraph implements ContentGraphInterface
                 ->fromTableSubquery(
                     $this->hierarchyRelationQuery
                         ->withDimensionSpacePoints(DimensionSpacePointSet::fromArray($dimensionSpacePoints))
-                        ->withWhereCondition(NodeSortPathsInCondition::forNodeSortPaths($sortPath->getAncestors())),
+                        ->withWhereCondition(NodeSortPathsInCondition::forNodeSortPaths(...$sortPath->getAncestors())),
                     'h'
                 )
                 ->innerJoin('h', $this->tableNames->node(), 'n', 'n.relationanchorpoint = h.childnodeanchor');

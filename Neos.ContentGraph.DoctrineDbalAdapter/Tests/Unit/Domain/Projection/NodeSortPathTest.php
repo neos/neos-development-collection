@@ -137,10 +137,27 @@ class NodeSortPathTest extends TestCase
     }
 
     #[Test]
+    public function getSelfAndAncestors()
+    {
+        $nodeSortPath = NodeSortPath::fromString('a0/a0/aZZZZZZZ/a0/aZZZZt');
+        $ancestors = $nodeSortPath->getSelfAndAncestors();
+
+        $expected = [
+            NodeSortPath::fromString('a0/a0/aZZZZZZZ/a0/aZZZZt'),
+            NodeSortPath::fromString('a0/a0/aZZZZZZZ/a0'),
+            NodeSortPath::fromString('a0/a0/aZZZZZZZ'),
+            NodeSortPath::fromString('a0/a0'),
+            NodeSortPath::fromString('a0'),
+        ];
+        $this->assertCount(5, $ancestors);
+        $this->assertEquals($expected, $ancestors);
+    }
+
+    #[Test]
     public function getAncestorsOfRoot()
     {
-        $this->expectException(\InvalidArgumentException::class);
-        NodeSortPath::fromString('a0')->getAncestors();
+        $ancestors = NodeSortPath::fromString('a0')->getAncestors();
+        $this->assertEmpty($ancestors);
     }
 
     public static function providerGetParent(): array
