@@ -4,11 +4,31 @@ declare(strict_types=1);
 
 namespace Neos\ContentRepository\NodeMigration\Command;
 
-class NodeMigration
+final class NodeMigration
 {
+    public readonly NodeMigrationFilters $filters;
+    public readonly NodeMigrationTransformations $transformations;
+
     public function __construct(
-        public readonly NodeMigrationFilters $filters,
-        public readonly NodeMigrationTransformations $transformations,
+        ?NodeMigrationFilters $filters = null,
+        ?NodeMigrationTransformations $transformations = null,
     ) {
+        $this->filters = $filters ?? NodeMigrationFilters::create();
+        $this->transformations = $transformations ?? NodeMigrationTransformations::create();
+    }
+
+    public static function create(): self
+    {
+        return new self();
+    }
+
+    public function withFilters(NodeMigrationFilter ...$filters): self
+    {
+        return new self(NodeMigrationFilters::create(...$filters), $this->transformations);
+    }
+
+    public function withTransformations(NodeMigrationTransformation ...$transformations): self
+    {
+        return new self($this->filters, NodeMigrationTransformations::create(...$transformations));
     }
 }
