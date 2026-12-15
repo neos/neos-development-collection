@@ -22,11 +22,7 @@ final readonly class NodeSortPathsInCondition implements SqlWhereConditionInterf
     ) {
     }
 
-    /**
-     * @param array<NodeSortPath> $nodeSortPaths
-     * @return self
-     */
-    public static function forNodeSortPaths(NodeSortPath...$nodeSortPaths): self
+    public static function forNodeSortPaths(NodeSortPath... $nodeSortPaths): self
     {
         if ($nodeSortPaths === []) {
             throw new \InvalidArgumentException('NodeSortPaths to filter must not be empty', 1781553575);
