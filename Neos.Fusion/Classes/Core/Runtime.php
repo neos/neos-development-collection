@@ -812,11 +812,14 @@ class Runtime
             }
 
             $this->pushContext('value', $valueToProcess);
-            $result = $this->evaluate($processorPath, $contextObject, self::BEHAVIOR_EXCEPTION);
+            try {
+                $result = $this->evaluate($processorPath, $contextObject, self::BEHAVIOR_EXCEPTION);
+            } finally {
+                $this->popContext();
+            }
             if ($result !== null || $this->getLastEvaluationStatus() !== static::EVALUATION_SKIPPED) {
                 $valueToProcess = $result;
             }
-            $this->popContext();
         }
 
         return $valueToProcess;
