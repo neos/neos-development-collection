@@ -69,4 +69,45 @@ Feature: Additional constraint checks after move node capabilities are introduce
       | nodeName              | "document"                                |
     Then the last command should have thrown an exception of type "NodeNameIsAlreadyCovered"
 
+  # This is not a restriction of the content graph, but was forced with constraint checks since 9.0. This test only
+  # covers the current behavior, which we might change later.
+  Scenario: Try to move a node aggregate below a node aggregate that is its descendant only if the hierarchies of all dimension space points are combined
+    # No dimension space point contains a cycle on its own, but the node aggregates would once both are combined.
+    # The arrows show the move operations, pointing from the moved node aggregate to its new parent:
+    #
+    #                                     lady-eleonode-rootford
+    #                                                |
+    #               +--------------------------------+---------------------------------+
+    #               |                                |                                 |
+    #    sir-david-nodenborough          lady-abigail-nodenborough        sir-nodeward-nodington-iii
+    #           |       ^                      |           ^                     |           ^
+    #           |       |                      |           |                     |           |
+    #           |       +--- 1. "general" -----+           +----- 2. "peer" -----+           |
+    #           |                                                                            |
+    #           +-------------------------- 3. "peer" (rejected) ----------------------------+
+    #
+    Given the command CreateNodeVariant is executed with payload:
+      | Key             | Value                       |
+      | nodeAggregateId | "lady-abigail-nodenborough" |
+      | sourceOrigin    | {"example": "general"}      |
+      | targetOrigin    | {"example": "peer"}         |
+    And the command MoveNodeAggregate is executed with payload:
+      | Key                          | Value                       |
+      | nodeAggregateId              | "lady-abigail-nodenborough" |
+      | dimensionSpacePoint          | {"example": "general"}      |
+      | newParentNodeAggregateId     | "sir-david-nodenborough"    |
+      | relationDistributionStrategy | "scatter"                   |
+    And the command MoveNodeAggregate is executed with payload:
+      | Key                          | Value                        |
+      | nodeAggregateId              | "sir-nodeward-nodington-iii" |
+      | dimensionSpacePoint          | {"example": "peer"}          |
+      | newParentNodeAggregateId     | "lady-abigail-nodenborough"  |
+      | relationDistributionStrategy | "scatter"                    |
 
+    When the command MoveNodeAggregate is executed with payload and exceptions are caught:
+      | Key                          | Value                        |
+      | nodeAggregateId              | "sir-david-nodenborough"     |
+      | dimensionSpacePoint          | {"example": "peer"}          |
+      | newParentNodeAggregateId     | "sir-nodeward-nodington-iii" |
+      | relationDistributionStrategy | "scatter"                    |
+    Then the last command should have thrown an exception of type "NodeAggregateIsDescendant"
