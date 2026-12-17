@@ -99,11 +99,13 @@ class MenuItemsImplementation extends AbstractMenuItemsImplementation
     /**
      * Maximum number of levels which should be rendered in this menu.
      */
-    protected function getMaximumLevels(): ?int
+    protected function getMaximumLevels(): int
     {
         if ($this->maximumLevels === null) {
-            $this->maximumLevels = $this->fusionValue('maximumLevels');
-            if ($this->maximumLevels > self::MAXIMUM_LEVELS_LIMIT) {
+            $maximumLevels = $this->fusionValue('maximumLevels');
+            if (is_int($maximumLevels) && $maximumLevels <= self::MAXIMUM_LEVELS_LIMIT) {
+                $this->maximumLevels = $maximumLevels;
+            } else {
                 $this->maximumLevels = self::MAXIMUM_LEVELS_LIMIT;
             }
         }
