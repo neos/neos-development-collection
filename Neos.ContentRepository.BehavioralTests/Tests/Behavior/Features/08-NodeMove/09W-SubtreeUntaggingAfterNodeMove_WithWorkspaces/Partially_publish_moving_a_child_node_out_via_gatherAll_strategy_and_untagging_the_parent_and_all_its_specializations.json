@@ -184,9 +184,9 @@
             },
             "succeedingSiblings": {
                 "nodes": [],
-                "removedNodes": {
-                    "nody-o-nodeface": "nody-o-nodeface"
-                }
+                "removedNodes": [
+                    "nody-o-nodeface"
+                ]
             }
         },
         "{\"example\":\"source\"}": {
@@ -225,9 +225,9 @@
             },
             "succeedingSiblings": {
                 "nodes": [],
-                "removedNodes": {
-                    "nody-o-nodeface": "nody-o-nodeface"
-                }
+                "removedNodes": [
+                    "nody-o-nodeface"
+                ]
             }
         },
         "{\"example\":\"spec\"}": {
@@ -266,9 +266,9 @@
             },
             "succeedingSiblings": {
                 "nodes": [],
-                "removedNodes": {
-                    "nody-o-nodeface": "nody-o-nodeface"
-                }
+                "removedNodes": [
+                    "nody-o-nodeface"
+                ]
             }
         },
         "{\"example\":\"peer\"}": {
@@ -307,9 +307,9 @@
             },
             "succeedingSiblings": {
                 "nodes": [],
-                "removedNodes": {
-                    "nody-o-nodeface": "nody-o-nodeface"
-                }
+                "removedNodes": [
+                    "nody-o-nodeface"
+                ]
             }
         }
     },
@@ -317,9 +317,9 @@
         "{\"example\":\"general\"}": {
             "precedingSiblings": {
                 "nodes": [],
-                "removedNodes": {
-                    "nody-mc-nodeface": "nody-mc-nodeface"
-                }
+                "removedNodes": [
+                    "nody-mc-nodeface"
+                ]
             }
         },
         "{\"example\":\"source\"}": {
@@ -333,9 +333,9 @@
             },
             "precedingSiblings": {
                 "nodes": [],
-                "removedNodes": {
-                    "nody-mc-nodeface": "nody-mc-nodeface"
-                }
+                "removedNodes": [
+                    "nody-mc-nodeface"
+                ]
             }
         },
         "{\"example\":\"spec\"}": {
@@ -349,17 +349,17 @@
             },
             "precedingSiblings": {
                 "nodes": [],
-                "removedNodes": {
-                    "nody-mc-nodeface": "nody-mc-nodeface"
-                }
+                "removedNodes": [
+                    "nody-mc-nodeface"
+                ]
             }
         },
         "{\"example\":\"peer\"}": {
             "precedingSiblings": {
                 "nodes": [],
-                "removedNodes": {
-                    "nody-mc-nodeface": "nody-mc-nodeface"
-                }
+                "removedNodes": [
+                    "nody-mc-nodeface"
+                ]
             }
         }
     },
@@ -369,9 +369,9 @@
                 "nodes": [
                     "nody-o-nodeface"
                 ],
-                "removedNodes": {
-                    "nody-mc-nodeface": "nody-mc-nodeface"
-                }
+                "removedNodes": [
+                    "nody-mc-nodeface"
+                ]
             }
         },
         "{\"example\":\"source\"}": {
@@ -386,9 +386,9 @@
                         "tags": []
                     }
                 ],
-                "removedNodes": {
-                    "nody-mc-nodeface": "nody-mc-nodeface"
-                }
+                "removedNodes": [
+                    "nody-mc-nodeface"
+                ]
             }
         },
         "{\"example\":\"spec\"}": {
@@ -403,9 +403,9 @@
                         "tags": []
                     }
                 ],
-                "removedNodes": {
-                    "nody-mc-nodeface": "nody-mc-nodeface"
-                }
+                "removedNodes": [
+                    "nody-mc-nodeface"
+                ]
             }
         },
         "{\"example\":\"peer\"}": {
@@ -413,9 +413,9 @@
                 "nodes": [
                     "nody-o-nodeface"
                 ],
-                "removedNodes": {
-                    "nody-mc-nodeface": "nody-mc-nodeface"
-                }
+                "removedNodes": [
+                    "nody-mc-nodeface"
+                ]
             }
         }
     },

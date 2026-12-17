@@ -213,9 +213,9 @@
             },
             "succeedingSiblings": {
                 "nodes": [],
-                "removedNodes": {
-                    "nody-o-nodeface": "nody-o-nodeface"
-                }
+                "removedNodes": [
+                    "nody-o-nodeface"
+                ]
             }
         }
     },
@@ -223,9 +223,9 @@
         "{\"example\":\"source\"}": {
             "precedingSiblings": {
                 "nodes": [],
-                "removedNodes": {
-                    "nody-mc-nodeface": "nody-mc-nodeface"
-                }
+                "removedNodes": [
+                    "nody-mc-nodeface"
+                ]
             }
         }
     },
@@ -247,9 +247,9 @@
                 "nodes": [
                     "nody-o-nodeface"
                 ],
-                "removedNodes": {
-                    "nody-mc-nodeface": "nody-mc-nodeface"
-                }
+                "removedNodes": [
+                    "nody-mc-nodeface"
+                ]
             },
             "succeedingSiblings": {
                 "nodes": [
