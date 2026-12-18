@@ -219,6 +219,7 @@ final class ProjectionIntegrityViolationDetector implements ProjectionIntegrityV
         // NOTE:
         // This part determines if a parent hierarchy relation contains subtree tags that are not existing in the child relation.
         // This could probably be solved with JSON_ARRAY_INTERSECT(JSON_KEYS(ph.subtreetags), JSON_KEYS(h.subtreetags) but unfortunately that's only available with MariaDB 11.2+ according to https://mariadb.com/kb/en/json_array_intersect/
+        // We compare the COUNT(*) instead of using EXISTS, because MySQL 8 transforms the latter to a semijoin that evaluates JSON_TABLE() independently of the parent relation and thus never finds any violation.
         $hierarchyRelationsWithMissingSubtreeTagsStatement = <<<SQL
             SELECT
                 ph.*
@@ -229,9 +230,9 @@ final class ProjectionIntegrityViolationDetector implements ProjectionIntegrityV
                     AND ph.contentstreamid = h.contentstreamid
                     AND ph.dimensionspacepointhash = h.dimensionspacepointhash
             WHERE
-                EXISTS (
-                    SELECT t.tag FROM JSON_TABLE(JSON_KEYS(ph.subtreetags), '\$[*]' COLUMNS(tag VARCHAR(30) PATH '\$')) t WHERE JSON_CONTAINS_PATH(h.subtreetags, 'all', CONCAT('\$."', t.tag, '"')) = 0
-                )
+                (
+                    SELECT COUNT(*) FROM JSON_TABLE(JSON_KEYS(ph.subtreetags), '\$[*]' COLUMNS(tag VARCHAR(36) PATH '\$')) t WHERE JSON_CONTAINS_PATH(h.subtreetags, 'all', CONCAT('\$."', t.tag, '"')) = 0
+                ) > 0
         SQL;
         try {
             $hierarchyRelationsWithMissingSubtreeTags = $this->dbal->fetchAllAssociative($hierarchyRelationsWithMissingSubtreeTagsStatement);
