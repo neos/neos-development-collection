@@ -129,6 +129,20 @@ Feature: Tests for the "Neos.Neos:Menu" and related Fusion prototypes
 
     """
 
+  Scenario: MenuItems (without node)
+    When I execute the following Fusion code:
+    """fusion
+    test = Neos.Neos:Test.Menu {
+      items = Neos.Neos:MenuItems {
+        node = ${null}
+      }
+    }
+    """
+    Then I expect the following Fusion rendering error:
+    """
+    The "node" of the menu must be a node, got: null
+    """
+
   Scenario: MenuItems (default on home page)
     When I execute the following Fusion code:
     """fusion

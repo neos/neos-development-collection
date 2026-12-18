@@ -85,11 +85,20 @@ abstract class AbstractMenuItemsImplementation extends AbstractFusionObject
     /**
      * The node the menu is built from, all relative specifications will
      * use this as a base
+     *
+     * @throws FusionException
      */
     public function getCurrentNode(): Node
     {
         if ($this->currentNode === null) {
-            $this->currentNode = $this->fusionValue('node');
+            $currentNode = $this->fusionValue('node');
+            if (!$currentNode instanceof Node) {
+                throw new FusionException(
+                    sprintf('The "node" of the menu must be a node, got: %s', get_debug_type($currentNode)),
+                    1797609611
+                );
+            }
+            $this->currentNode = $currentNode;
         }
 
         return $this->currentNode;

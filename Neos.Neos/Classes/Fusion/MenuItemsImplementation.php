@@ -265,13 +265,6 @@ class MenuItemsImplementation extends AbstractMenuItemsImplementation
     {
         $traversalStartingPoint = $this->getStartingPoint() ?: $this->getCurrentNode();
 
-        if (!$traversalStartingPoint instanceof Node) {
-            throw new FusionException(
-                'You must either set a "startingPoint" for the menu or "node" must be set in the Fusion context.',
-                1369596980
-            );
-        }
-
         if ($this->getEntryLevel() === 0) {
             return $traversalStartingPoint->aggregateId;
         } elseif ($this->getEntryLevel() < 0) {
