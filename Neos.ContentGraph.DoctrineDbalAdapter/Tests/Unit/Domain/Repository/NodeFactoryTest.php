@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Neos\ContentGraph\DoctrineDbalAdapter\Tests\Unit\Domain\Repository;
 
 use Neos\ContentGraph\DoctrineDbalAdapter\Domain\Repository\DimensionSpacePointsRepository;
+use Neos\ContentGraph\DoctrineDbalAdapter\Domain\Repository\TagSetsRepository;
 use Neos\ContentGraph\DoctrineDbalAdapter\Domain\Repository\NodeFactory;
 use Neos\ContentRepository\Core\DimensionSpace\OriginDimensionSpacePoint;
 use Neos\ContentRepository\Core\Infrastructure\Property\PropertyConverter;
@@ -34,7 +35,7 @@ class NodeFactoryTest extends TestCase
             "lastmodified": null,
             "originallastmodified": null,
             "contentstreamid": "cs-identifier",
-            "subtreetags": "{}",
+            "tagsetid": 0,
             "covereddimensionspacepoint": "{\"language\":\"de\"}"
         },
         {
@@ -50,7 +51,7 @@ class NodeFactoryTest extends TestCase
             "lastmodified": null,
             "originallastmodified": null,
             "contentstreamid": "cs-identifier",
-            "subtreetags": "{\"disabled\": null}",
+            "tagsetid": 1,
             "covereddimensionspacepoint": "{\"language\":\"en\"}"
         },
         {
@@ -66,7 +67,7 @@ class NodeFactoryTest extends TestCase
             "lastmodified": null,
             "originallastmodified": null,
             "contentstreamid": "cs-identifier",
-            "subtreetags": "{}",
+            "tagsetid": 0,
             "covereddimensionspacepoint": "{\"language\":\"ltz\"}"
         },
         {
@@ -82,7 +83,7 @@ class NodeFactoryTest extends TestCase
             "lastmodified": null,
             "originallastmodified": null,
             "contentstreamid": "cs-identifier",
-            "subtreetags": "{\"disabled\": null}",
+            "tagsetid": 1,
             "covereddimensionspacepoint": "{\"language\":\"mul\"}"
         },
         {
@@ -98,7 +99,7 @@ class NodeFactoryTest extends TestCase
             "lastmodified": null,
             "originallastmodified": null,
             "contentstreamid": "cs-identifier",
-            "subtreetags": "{}",
+            "tagsetid": 0,
             "covereddimensionspacepoint": "{\"language\":\"gsw\"}"
         }]
         JSON;
@@ -107,10 +108,17 @@ class NodeFactoryTest extends TestCase
 
         $dspRepository->method('getOriginDimensionSpacePointByHash')->with('81e25df248aa99d536dba0be7ddf2ac5')->willReturn(OriginDimensionSpacePoint::fromArray(['language' => 'mul']));
 
+        $tagSetsRepository = $this->getMockBuilder(TagSetsRepository::class)->onlyMethods(['getTagsByTagSetId'])->disableOriginalConstructor()->getMock();
+        $tagSetsRepository->method('getTagsByTagSetId')->willReturnCallback(fn (int $tagSetId) => match ($tagSetId) {
+            0 => [],
+            1 => ['disabled' => false],
+        });
+
         $nodeFactory = new NodeFactory(
             ContentRepositoryId::fromString('testing'),
             new PropertyConverter(new Serializer()),
             $dspRepository,
+            $tagSetsRepository,
         );
 
         $nodeAggregate = $nodeFactory->mapNodeRowsToNodeAggregate(

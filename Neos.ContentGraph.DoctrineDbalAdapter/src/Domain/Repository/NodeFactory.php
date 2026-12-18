@@ -51,7 +51,8 @@ final class NodeFactory
     public function __construct(
         private readonly ContentRepositoryId $contentRepositoryId,
         private readonly PropertyConverter $propertyConverter,
-        private readonly DimensionSpacePointsRepository $dimensionSpacePointRepository
+        private readonly DimensionSpacePointsRepository $dimensionSpacePointRepository,
+        private readonly TagSetsRepository $tagSetsRepository,
     ) {
     }
 
@@ -74,7 +75,7 @@ final class NodeFactory
             NodeTypeName::fromString($nodeRow['nodetypename']),
             $this->createPropertyCollectionFromJsonString($nodeRow['properties']),
             isset($nodeRow['name']) ? NodeName::fromString($nodeRow['name']) : null,
-            self::extractNodeTagsFromJson($nodeRow['subtreetags']),
+            self::toNodeTags($this->tagSetsRepository->getTagsByTagSetId((int)$nodeRow['tagsetid'])),
             Timestamps::create(
                 self::parseDateTimeString($nodeRow['created']),
                 self::parseDateTimeString($nodeRow['originalcreated']),
@@ -201,7 +202,7 @@ final class NodeFactory
                 = $coveredDimensionSpacePoint;
             $occupationByCovering[$coveredDimensionSpacePoint->hash] = $occupiedDimensionSpacePoint;
             // ... as we do for the subtree tags
-            $nodeTagsByCoveredDimensionSpacePoint[$coveredDimensionSpacePoint->hash] = self::extractNodeTagsFromJson($nodeRow['subtreetags']);
+            $nodeTagsByCoveredDimensionSpacePoint[$coveredDimensionSpacePoint->hash] = self::toNodeTags($this->tagSetsRepository->getTagsByTagSetId((int)$nodeRow['tagsetid']));
         }
         ksort($occupiedDimensionSpacePoints);
         ksort($coveredDimensionSpacePoints);
@@ -291,7 +292,7 @@ final class NodeFactory
                 = $coveredDimensionSpacePoint;
 
             // ... as we do for the subtree tags
-            $nodeTagsByCoveredDimensionSpacePointByNodeAggregate[$rawNodeAggregateId][$coveredDimensionSpacePoint->hash] = self::extractNodeTagsFromJson($nodeRow['subtreetags']);
+            $nodeTagsByCoveredDimensionSpacePointByNodeAggregate[$rawNodeAggregateId][$coveredDimensionSpacePoint->hash] = self::toNodeTags($this->tagSetsRepository->getTagsByTagSetId((int)$nodeRow['tagsetid']));
         }
 
         foreach ($nodesByOccupiedDimensionSpacePointsByNodeAggregate as $rawNodeAggregateId => $nodes) {
@@ -322,28 +323,23 @@ final class NodeFactory
         return NodeAggregates::fromArray($nodeAggregates);
     }
 
-    public static function extractNodeTagsFromJson(string $subtreeTagsJson): NodeTags
+    /**
+     * @param array<string, bool> $tags tag => true (explicit) or false (inherited)
+     */
+    private static function toNodeTags(array $tags): NodeTags
     {
         $explicitTags = [];
         $inheritedTags = [];
-        try {
-            $subtreeTagsArray = json_decode($subtreeTagsJson, true, 512, JSON_THROW_ON_ERROR);
-        } catch (\JsonException $e) {
-            throw new \RuntimeException(sprintf('Failed to JSON-decode subtree tags from JSON string %s: %s', $subtreeTagsJson, $e->getMessage()), 1716476904, $e);
-        }
-        foreach ($subtreeTagsArray as $tagValue => $explicit) {
-            if (!is_string($tagValue)) {
-                throw new \RuntimeException(sprintf('Fatal: SubtreeTags are never purely numeric. Got %d', $tagValue), 1768047428);
-            }
+        foreach ($tags as $tag => $explicit) {
             if ($explicit) {
-                $explicitTags[] = $tagValue;
+                $explicitTags[] = (string)$tag;
             } else {
-                $inheritedTags[] = $tagValue;
+                $inheritedTags[] = (string)$tag;
             }
         }
         return NodeTags::create(
-            tags: SubtreeTags::fromStrings(...$explicitTags),
-            inheritedTags: SubtreeTags::fromStrings(...$inheritedTags)
+            SubtreeTags::fromStrings(...$explicitTags),
+            SubtreeTags::fromStrings(...$inheritedTags),
         );
     }
 

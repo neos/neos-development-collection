@@ -9,6 +9,7 @@ use Doctrine\DBAL\Platforms\AbstractMySQLPlatform;
 use Neos\ContentGraph\DoctrineDbalAdapter\Domain\Repository\ContentStreamLayerFinder;
 use Neos\ContentGraph\DoctrineDbalAdapter\Domain\Repository\DimensionSpacePointsRepository;
 use Neos\ContentGraph\DoctrineDbalAdapter\Domain\Repository\NodeFactory;
+use Neos\ContentGraph\DoctrineDbalAdapter\Domain\Repository\TagSetsRepository;
 use Neos\ContentGraph\DoctrineDbalAdapter\Domain\Repository\ProjectionContentGraph;
 use Neos\ContentRepository\Core\Factory\SubscriberFactoryDependencies;
 use Neos\ContentRepository\Core\Projection\ContentGraph\ContentGraphProjectionFactoryInterface;
@@ -38,12 +39,14 @@ final class DoctrineDbalContentGraphProjectionFactory implements ContentGraphPro
         );
 
         $dimensionSpacePointsRepository = new DimensionSpacePointsRepository($this->dbal, $tableNames);
+        $tagSetsRepository = new TagSetsRepository($this->dbal, $tableNames);
         $contentStreamLayerFinder = new ContentStreamLayerFinder($this->dbal, $tableNames);
 
         $nodeFactory = new NodeFactory(
             $projectionFactoryDependencies->contentRepositoryId,
             $projectionFactoryDependencies->getPropertyConverter(),
-            $dimensionSpacePointsRepository
+            $dimensionSpacePointsRepository,
+            $tagSetsRepository,
         );
 
         $contentGraphReadModel = new ContentGraphReadModelAdapter(
@@ -67,6 +70,7 @@ final class DoctrineDbalContentGraphProjectionFactory implements ContentGraphPro
             ),
             $tableNames,
             $dimensionSpacePointsRepository,
+            $tagSetsRepository,
             $contentStreamLayerFinder,
             $contentGraphReadModel
         );

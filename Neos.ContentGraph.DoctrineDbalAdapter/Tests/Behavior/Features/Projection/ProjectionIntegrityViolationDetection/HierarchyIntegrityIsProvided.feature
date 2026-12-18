@@ -53,6 +53,18 @@ Feature: Run integrity violation detection regarding hierarchy relations and nod
     Then I expect the integrity violation detection result to contain exactly 1 error
     And I expect integrity violation detection result error number 1 to have code 1597909228
 
+  Scenario: Change a hierarchy relation's tag set id to a tag set that does not exist
+    When I change the following hierarchy relation's tag set id:
+      | Key                   | Value                    |
+      | contentStreamId       | "cs-identifier"          |
+      | dimensionSpacePoint   | {"language":"gsw"}       |
+      | parentNodeAggregateId | "lady-eleonode-rootford" |
+      | childNodeAggregateId  | "nody-mc-nodeface"       |
+      | newTagSetId           | 4711                     |
+    And I run integrity violation detection
+    Then I expect the integrity violation detection result to contain exactly 1 error
+    And I expect integrity violation detection result error number 1 to have code 1597909228
+
   Scenario: Remove hierarchy relations for node
     When I remove the following hierarchy relation:
       | Key                   | Value                    |

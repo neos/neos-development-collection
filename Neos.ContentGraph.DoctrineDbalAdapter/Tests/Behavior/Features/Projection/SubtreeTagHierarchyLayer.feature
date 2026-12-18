@@ -141,3 +141,67 @@ Feature: Subtree tags are only inserted to the current write layer if differing 
     And I am in workspace "user"
     # All 4 covered DSPs of the single node
     Then I expect 4 hierarchies to exist in the active write layer
+
+  Scenario: Tag a node in user that already inherits the tag via live
+  Its descendants already carry the tag, so only the node's own hierarchies are copied into the write layer
+    When the command TagSubtree is executed with payload:
+      | Key                          | Value                       |
+      | workspaceName                | "live"                      |
+      | nodeAggregateId              | "lady-abigail-nodenborough" |
+      | nodeVariantSelectionStrategy | "allSpecializations"        |
+      | tag                          | "tag1"                      |
+
+    And I am in workspace "live"
+    Then I expect 20 hierarchies to exist in the active write layer
+
+    When the command CreateWorkspace is executed with payload:
+      | Key                | Value        |
+      | workspaceName      | "user"       |
+      | baseWorkspaceName  | "live"       |
+      | newContentStreamId | "user-cs-id" |
+    When the command TagSubtree is executed with payload:
+      | Key                          | Value                        |
+      | workspaceName                | "user"                       |
+      | nodeAggregateId              | "sir-nodeward-nodington-iii" |
+      | nodeVariantSelectionStrategy | "allSpecializations"         |
+      | tag                          | "tag1"                       |
+
+    And I am in workspace "user"
+    # All 4 covered DSPs of the single node
+    Then I expect 4 hierarchies to exist in the active write layer
+
+  Scenario: Untag a node in user whose descendant is explicitly tagged with the same tag via live
+  The descendants of the explicitly tagged node keep the inherited tag, so they must not be copied into the write layer
+    When the command TagSubtree is executed with payload:
+      | Key                          | Value                       |
+      | workspaceName                | "live"                      |
+      | nodeAggregateId              | "lady-abigail-nodenborough" |
+      | nodeVariantSelectionStrategy | "allSpecializations"        |
+      | tag                          | "tag1"                      |
+
+    When the command TagSubtree is executed with payload:
+      | Key                          | Value                    |
+      | workspaceName                | "live"                   |
+      | nodeAggregateId              | "sir-david-nodenborough" |
+      | nodeVariantSelectionStrategy | "allSpecializations"     |
+      | tag                          | "tag1"                   |
+
+    And I am in workspace "live"
+    Then I expect 20 hierarchies to exist in the active write layer
+
+    When the command CreateWorkspace is executed with payload:
+      | Key                | Value        |
+      | workspaceName      | "user"       |
+      | baseWorkspaceName  | "live"       |
+      | newContentStreamId | "user-cs-id" |
+    When the command UntagSubtree is executed with payload:
+      | Key                          | Value                       |
+      | workspaceName                | "user"                      |
+      | nodeAggregateId              | "lady-abigail-nodenborough" |
+      | nodeVariantSelectionStrategy | "allSpecializations"        |
+      | tag                          | "tag1"                      |
+
+    And I am in workspace "user"
+    # All 4 covered DSPs of the untagged node and of its child sir-nodeward-nodington-iii, which loses the inherited tag.
+    # sir-david-nodenborough keeps its explicit tag and nody-mc-nodeface still inherits it, both stay in the live layer.
+    Then I expect 8 hierarchies to exist in the active write layer

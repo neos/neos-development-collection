@@ -41,7 +41,7 @@ final readonly class NodeQueryBuilder
     public function buildBasicNodeAggregateQuery(HierarchyRelationSubquery $hierarchyRelationQuery): QueryBuilder
     {
         return $this->createQueryBuilder()
-            ->select('n.*, h.subtreetags, dsp.dimensionspacepoint AS covereddimensionspacepoint')
+            ->select('n.*, h.tagsetid, dsp.dimensionspacepoint AS covereddimensionspacepoint')
             ->from($this->tableNames->node(), 'n')
             ->innerJoinTableSubquery('n', $hierarchyRelationQuery, 'h', 'h.childnodeanchor = n.relationanchorpoint')
             ->innerJoin('h', $this->tableNames->dimensionSpacePoints(), 'dsp', 'dsp.hash = h.dimensionspacepointhash');
@@ -52,7 +52,7 @@ final readonly class NodeQueryBuilder
         $nodeAggregateIdCondition = NodeAggregateIdCondition::forNodeAggregateId($parentNodeAggregateId);
 
         return $this->createQueryBuilder()
-            ->select('cn.*, ch.subtreetags, cdsp.dimensionspacepoint AS covereddimensionspacepoint')
+            ->select('cn.*, ch.tagsetid, cdsp.dimensionspacepoint AS covereddimensionspacepoint')
             ->from($this->tableNames->node(), 'pn')
             ->innerJoinTableSubquery('pn', $hierarchyRelationQuery->withPossibleParentNodeAggregateId($nodeAggregateIdCondition), 'ch', 'ch.parentnodeanchor = pn.relationanchorpoint')
             ->innerJoin('ch', $this->tableNames->dimensionSpacePoints(), 'cdsp', 'cdsp.hash = ch.dimensionspacepointhash')
@@ -74,10 +74,13 @@ final readonly class NodeQueryBuilder
         return $queryBuilder;
     }
 
-    public function buildBasicNodeQuery(HierarchyRelationSubquery $hierarchyRelationQuery, string $nodeTableAlias = 'n', string $select = 'n.*, h.subtreetags'): QueryBuilder
+    /**
+     * @param string|null $select defaults to the node and its tag set id, resolved by {@see \Neos\ContentGraph\DoctrineDbalAdapter\Domain\Repository\NodeFactory}
+     */
+    public function buildBasicNodeQuery(HierarchyRelationSubquery $hierarchyRelationQuery, string $nodeTableAlias = 'n', ?string $select = null): QueryBuilder
     {
         return $this->createQueryBuilder()
-            ->select($select)
+            ->select($select ?? $nodeTableAlias . '.*, h.tagsetid')
             ->from($this->tableNames->node(), $nodeTableAlias)
             ->innerJoinTableSubquery($nodeTableAlias, $hierarchyRelationQuery, 'h', 'h.childnodeanchor = ' . $nodeTableAlias . '.relationanchorpoint');
     }
@@ -87,7 +90,7 @@ final readonly class NodeQueryBuilder
         $nodeAggregateIdCondition = NodeAggregateIdCondition::forNodeAggregateId($parentNodeAggregateId);
 
         return $this->createQueryBuilder()
-            ->select('n.*, h.subtreetags')
+            ->select('n.*, h.tagsetid')
             ->from($this->tableNames->node(), 'pn')
             ->innerJoinTableSubquery('pn', $hierarchyRelationQuery->withPossibleParentNodeAggregateId($nodeAggregateIdCondition), 'h', 'h.parentnodeanchor = pn.relationanchorpoint')
             ->innerJoin('pn', $this->tableNames->node(), 'n', 'h.childnodeanchor = n.relationanchorpoint')
@@ -99,7 +102,7 @@ final readonly class NodeQueryBuilder
         $nodeAggregateIdCondition = NodeAggregateIdCondition::forNodeAggregateId($childNodeAggregateId);
 
         return $this->createQueryBuilder()
-            ->select('pn.*, ch.subtreetags')
+            ->select('pn.*, ch.tagsetid')
             ->from($this->tableNames->node(), 'pn')
             ->innerJoinTableSubquery('pn', $hierarchyRelationQuery->withPossibleChildNodeAggregateId($nodeAggregateIdCondition), 'ph', 'ph.parentnodeanchor = pn.relationanchorpoint')
             ->innerJoin('pn', $this->tableNames->node(), 'cn', 'cn.relationanchorpoint = ph.childnodeanchor')
@@ -125,6 +128,24 @@ final readonly class NodeQueryBuilder
             ->andWhere('h.sortpath ' . ($preceding ? '<' : '>') . ' (' . $siblingSortPathSubQuery->getSQL() . ')')
             ->mergeParametersFromBuilder($sharedSubQuery)
             ->orderBy('h.sortpath', $preceding ? 'DESC' : 'ASC');
+    }
+
+    /**
+     * Condition excluding hierarchy relations (of the given alias) whose tag set contains any of the given tags
+     *
+     * The uncorrelated subquery only reads the small tag set table, the hierarchy relation is compared by integer.
+     *
+     * @param list<string> $tagPathParameterNames named parameters holding the JSON paths of the excluded tags {@see \Neos\ContentGraph\DoctrineDbalAdapter\Domain\Projection\TagSets::jsonPath()}
+     */
+    public function excludedSubtreeTagsConstraintSql(string $hierarchyRelationTableAlias, array $tagPathParameterNames): string
+    {
+        $hierarchyRelationTablePrefix = $hierarchyRelationTableAlias === '' ? '' : $hierarchyRelationTableAlias . '.';
+        return sprintf(
+            "%stagsetid NOT IN (SELECT ett.id FROM %s ett WHERE JSON_CONTAINS_PATH(ett.tags, 'one', %s))",
+            $hierarchyRelationTablePrefix,
+            $this->tableNames->tagSet(),
+            implode(', ', array_map(static fn (string $parameterName) => ':' . $parameterName, $tagPathParameterNames))
+        );
     }
 
     public function addNodeTypeCriteria(QueryBuilder $queryBuilder, ExpandedNodeTypeCriteria $constraintsWithSubNodeTypes, string $nodeTableAlias = 'n'): void

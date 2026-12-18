@@ -60,4 +60,13 @@ final readonly class ContentGraphTableNames
     {
         return $this->tableNamePrefix . '_contentstreamlayer';
     }
+
+    /**
+     * Immutable, interned subtree tag sets referenced by {@see hierarchyRelation()}.tagsetid
+     * {@see \Neos\ContentGraph\DoctrineDbalAdapter\Domain\Projection\TagSets}
+     */
+    public function tagSet(): string
+    {
+        return $this->tableNamePrefix . '_tagset';
+    }
 }

@@ -129,7 +129,7 @@ final readonly class NodeSortPath
     /**
      * Returns all ancestor SortNodePaths.
      *
-     * @return array<NodeSortPath>
+     * @return list<NodeSortPath>
      */
     public function getAncestors(): array
     {

@@ -100,6 +100,31 @@ final class ProjectionIntegrityViolationDetector implements ProjectionIntegrityV
             ));
         }
 
+        $hierarchyRelationsWithMissingTagSetStatement = <<<SQL
+            SELECT
+                h.*
+            FROM {$this->tableNames->hierarchyRelation()} h
+            LEFT JOIN {$this->tableNames->tagSet()} ts
+                ON ts.id = h.tagsetid
+            WHERE ts.id IS NULL
+                AND h.tagsetid != :emptyTagSetId
+        SQL;
+        try {
+            $hierarchyRelationRecordsWithMissingTagSet = $this->dbal->fetchAllAssociative($hierarchyRelationsWithMissingTagSetStatement, [
+                'emptyTagSetId' => TagSets::EMPTY
+            ]);
+        } catch (DBALException $e) {
+            throw new \RuntimeException(sprintf('Failed to load hierarchy relations with missing tag sets: %s', $e->getMessage()), 1797603011, $e);
+        }
+
+        foreach ($hierarchyRelationRecordsWithMissingTagSet as $record) {
+            $result->addError(new Error(
+                'Hierarchy relation ' . \json_encode($record)
+                . ' references a tag set that does not exist.',
+                self::ERROR_CODE_HIERARCHY_INTEGRITY_IS_COMPROMISED
+            ));
+        }
+
         $hierarchyRelationsAppearingMultipleTimesStatement = <<<SQL
             SELECT
                 COUNT(*) as uniquenessCounter,
@@ -397,7 +422,8 @@ final class ProjectionIntegrityViolationDetector implements ProjectionIntegrityV
 
         // NOTE:
         // This part determines if a parent hierarchy relation contains subtree tags that are not existing in the child relation.
-        // This could probably be solved with JSON_ARRAY_INTERSECT(JSON_KEYS(ph.subtreetags), JSON_KEYS(h.subtreetags) but unfortunately that's only available with MariaDB 11.2+ according to https://mariadb.com/kb/en/json_array_intersect/
+        // The subtree tags are stored in the interned tag sets referenced by `tagsetid` (0 = no tags, no row).
+        // This could probably be solved with JSON_ARRAY_INTERSECT(JSON_KEYS(pts.tags), JSON_KEYS(ts.tags) but unfortunately that's only available with MariaDB 11.2+ according to https://mariadb.com/kb/en/json_array_intersect/
         $hierarchyRelationsWithMissingSubtreeTagsStatement = <<<SQL
             SELECT
                 ph.*
@@ -407,9 +433,11 @@ final class ProjectionIntegrityViolationDetector implements ProjectionIntegrityV
                     ON ph.childnodeanchor = h.parentnodeanchor
                     AND ph.contentstreamlayer = h.contentstreamlayer
                     AND ph.dimensionspacepointhash = h.dimensionspacepointhash
+                INNER JOIN {$this->tableNames->tagSet()} pts ON pts.id = ph.tagsetid
+                LEFT JOIN {$this->tableNames->tagSet()} ts ON ts.id = h.tagsetid
             WHERE
                 EXISTS (
-                    SELECT t.tag FROM JSON_TABLE(JSON_KEYS(ph.subtreetags), '\$[*]' COLUMNS(tag VARCHAR(30) PATH '\$')) t WHERE JSON_CONTAINS_PATH(h.subtreetags, 'all', CONCAT('\$."', t.tag, '"')) = 0
+                    SELECT t.tag FROM JSON_TABLE(JSON_KEYS(pts.tags), '\$[*]' COLUMNS(tag VARCHAR(30) PATH '\$')) t WHERE JSON_CONTAINS_PATH(COALESCE(ts.tags, '{}'), 'all', CONCAT('\$."', t.tag, '"')) = 0
                 )
         SQL;
         try {

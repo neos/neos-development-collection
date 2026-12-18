@@ -51,13 +51,13 @@ Feature: When sortPath segments get to long a rebalancing is triggered
       | dimensionSpacePoint  | {"example": "general"} |
       | childNodeAggregateId | "nody-mc-vi-child"     |
       | newSortPath          | "a0/a6/a5"             |
-      # Tiny gap between i (a0/a1) and x: the first insert gets a10000000000V (length 13) -> rebalancing right away
+      # Tiny gap between i (a0/a1) and x: the first insert gets a key of 37 characters, which exceeds NodeSortPath::MAX_KEY_LENGTH -> rebalancing right away
     And I set the following sortPath:
-      | Key                  | Value                      |
-      | contentStreamId      | "cs-identifier"            |
-      | dimensionSpacePoint  | {"example": "general"}     |
-      | childNodeAggregateId | "lady-nodette-nodington-x" |
-      | newSortPath          | "a0/a10000000001"          |
+      | Key                  | Value                                     |
+      | contentStreamId      | "cs-identifier"                           |
+      | dimensionSpacePoint  | {"example": "general"}                    |
+      | childNodeAggregateId | "lady-nodette-nodington-x"                |
+      | newSortPath          | "a0/a10000000000000000000000000000000001" |
     And the command CreateWorkspace is executed with payload:
       | Key                | Value     |
       | workspaceName      | "user"    |
@@ -74,3 +74,105 @@ Feature: When sortPath segments get to long a rebalancing is triggered
 
       # findDescendantNodes orders by sortpath, so the level 2 nodes reveal whether their paths still start with their parents' paths
     Then I execute the findDescendantNodes query for entry node aggregate id "lady-eleonode-rootford" I expect the nodes "sir-nodeward-nodington-iii,lady-nodette-nodington-i,lady-nodette-nodington-ii,lady-nodette-nodington-x,lady-nodette-nodington-ix,lady-nodette-nodington-viii,lady-nodette-nodington-vii,lady-nodette-nodington-vi,nody-mc-vi-child,lady-nodette-nodington-v,lady-nodette-nodington-iv,nody-mc-iv-child,lady-nodette-nodington-iii" to be returned
+
+  Scenario: Rebalancing inside a tagged subtree keeps the tags of the siblings and their descendants
+    Given the following CreateNodeAggregateWithNode commands are executed:
+      | nodeAggregateId       | nodeTypeName                            | parentNodeAggregateId     | nodeName      |
+      | nody-mc-vi-child      | Neos.ContentRepository.Testing:Document | lady-nodette-nodington-vi | vi-child      |
+      | nody-mc-vi-grandchild | Neos.ContentRepository.Testing:Document | nody-mc-vi-child          | vi-grandchild |
+      | nody-mc-iv-child      | Neos.ContentRepository.Testing:Document | lady-nodette-nodington-iv | iv-child      |
+    And the command TagSubtree is executed with payload:
+      | Key                          | Value                    |
+      | nodeAggregateId              | "lady-eleonode-rootford" |
+      | coveredDimensionSpacePoint   | {"example": "general"}   |
+      | nodeVariantSelectionStrategy | "allSpecializations"     |
+      | tag                          | "tag1"                   |
+
+    And the command TagSubtree is executed with payload:
+      | Key                          | Value                       |
+      | nodeAggregateId              | "lady-nodette-nodington-vi" |
+      | coveredDimensionSpacePoint   | {"example": "general"}      |
+      | nodeVariantSelectionStrategy | "allSpecializations"        |
+      | tag                          | "tag2"                      |
+
+    And the command TagSubtree is executed with payload:
+      | Key                          | Value                  |
+      | nodeAggregateId              | "nody-mc-vi-child"     |
+      | coveredDimensionSpacePoint   | {"example": "general"} |
+      | nodeVariantSelectionStrategy | "allSpecializations"   |
+      | tag                          | "tag1"                 |
+
+    And the command TagSubtree is executed with payload:
+      | Key                          | Value                       |
+      | nodeAggregateId              | "lady-nodette-nodington-iv" |
+      | coveredDimensionSpacePoint   | {"example": "general"}      |
+      | nodeVariantSelectionStrategy | "allSpecializations"        |
+      | tag                          | "tag3"                      |
+
+    # Tiny gap between i (a0/a1) and x, so the insert below triggers the rebalancing
+    And I set the following sortPath:
+      | Key                  | Value                                     |
+      | contentStreamId      | "cs-identifier"                           |
+      | dimensionSpacePoint  | {"example": "general"}                    |
+      | childNodeAggregateId | "lady-nodette-nodington-x"                |
+      | newSortPath          | "a0/a10000000000000000000000000000000001" |
+
+    And the command CreateWorkspace is executed with payload:
+      | Key                | Value     |
+      | workspaceName      | "user"    |
+      | baseWorkspaceName  | "live"    |
+      | newContentStreamId | "user-cs" |
+
+    And I am in workspace "user" and dimension space point {"example": "general"}
+    When the command MoveNodeAggregate is executed with payload:
+      | Key                                 | Value                       |
+      | nodeAggregateId                     | "lady-nodette-nodington-ii" |
+      | newSucceedingSiblingNodeAggregateId | "lady-nodette-nodington-x"  |
+
+    Then I expect node aggregate identifier "lady-eleonode-rootford" to lead to node user-cs;lady-eleonode-rootford;{}
+    And I expect this node to have the following subtree with tags:
+    """
+    lady-eleonode-rootford (tag1*)
+     sir-nodeward-nodington-iii (tag1)
+     lady-nodette-nodington-i (tag1)
+     lady-nodette-nodington-ii (tag1)
+     lady-nodette-nodington-x (tag1)
+     lady-nodette-nodington-ix (tag1)
+     lady-nodette-nodington-viii (tag1)
+     lady-nodette-nodington-vii (tag1)
+     lady-nodette-nodington-vi (tag2*,tag1)
+      nody-mc-vi-child (tag1*,tag2)
+       nody-mc-vi-grandchild (tag1,tag2)
+     lady-nodette-nodington-v (tag1)
+     lady-nodette-nodington-iv (tag3*,tag1)
+      nody-mc-iv-child (tag1,tag3)
+     lady-nodette-nodington-iii (tag1)
+    """
+
+    # tag changes after the rebalancing still hit exactly the descendants
+    When the command UntagSubtree is executed with payload:
+      | Key                          | Value                       |
+      | nodeAggregateId              | "lady-nodette-nodington-vi" |
+      | coveredDimensionSpacePoint   | {"example": "general"}      |
+      | nodeVariantSelectionStrategy | "allSpecializations"        |
+      | tag                          | "tag2"                      |
+
+    Then I expect node aggregate identifier "lady-eleonode-rootford" to lead to node user-cs;lady-eleonode-rootford;{}
+    And I expect this node to have the following subtree with tags:
+    """
+    lady-eleonode-rootford (tag1*)
+     sir-nodeward-nodington-iii (tag1)
+     lady-nodette-nodington-i (tag1)
+     lady-nodette-nodington-ii (tag1)
+     lady-nodette-nodington-x (tag1)
+     lady-nodette-nodington-ix (tag1)
+     lady-nodette-nodington-viii (tag1)
+     lady-nodette-nodington-vii (tag1)
+     lady-nodette-nodington-vi (tag1)
+      nody-mc-vi-child (tag1*)
+       nody-mc-vi-grandchild (tag1)
+     lady-nodette-nodington-v (tag1)
+     lady-nodette-nodington-iv (tag3*,tag1)
+      nody-mc-iv-child (tag1,tag3)
+     lady-nodette-nodington-iii (tag1)
+    """
