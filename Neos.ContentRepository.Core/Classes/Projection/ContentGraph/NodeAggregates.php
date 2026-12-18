@@ -45,7 +45,7 @@ final class NodeAggregates implements \IteratorAggregate, \Countable
      */
     public static function fromArray(array $nodeAggregates): self
     {
-        return new self(...$nodeAggregates);
+        return new self(...array_values($nodeAggregates));
     }
 
     public static function createEmpty(): self

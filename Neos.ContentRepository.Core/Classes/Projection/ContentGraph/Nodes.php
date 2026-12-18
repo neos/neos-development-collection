@@ -41,7 +41,7 @@ final class Nodes implements \IteratorAggregate, \ArrayAccess, \Countable
      */
     public static function fromArray(array $nodes): self
     {
-        return new self(...$nodes);
+        return new self(...array_values($nodes));
     }
 
     public static function createEmpty(): self

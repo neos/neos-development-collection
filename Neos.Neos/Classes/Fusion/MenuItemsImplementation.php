@@ -103,8 +103,8 @@ class MenuItemsImplementation extends AbstractMenuItemsImplementation
     {
         if ($this->maximumLevels === null) {
             $maximumLevels = $this->fusionValue('maximumLevels');
-            if (is_int($maximumLevels) && $maximumLevels <= self::MAXIMUM_LEVELS_LIMIT) {
-                $this->maximumLevels = $maximumLevels;
+            if (is_numeric($maximumLevels) && (int)$maximumLevels <= self::MAXIMUM_LEVELS_LIMIT) {
+                $this->maximumLevels = (int)$maximumLevels;
             } else {
                 $this->maximumLevels = self::MAXIMUM_LEVELS_LIMIT;
             }

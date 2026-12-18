@@ -41,7 +41,7 @@ final readonly class WorkspaceListItems implements \IteratorAggregate, \Countabl
      */
     public static function fromArray(array $items): self
     {
-        return self::fromItems(...$items);
+        return self::fromItems(...array_values($items));
     }
 
     public function sortByTitle(bool $ascending = true): self

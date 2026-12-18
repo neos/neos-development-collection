@@ -62,7 +62,7 @@ final readonly class Workspaces implements \IteratorAggregate, \Countable
      */
     public static function fromArray(array $workspaces): self
     {
-        return new self(...$workspaces);
+        return new self(...array_values($workspaces));
     }
 
     public static function createEmpty(): self
@@ -133,7 +133,7 @@ final readonly class Workspaces implements \IteratorAggregate, \Countable
      */
     public function filter(\Closure $callback): self
     {
-        return new self(...array_filter($this->workspaces, $callback));
+        return new self(...array_values(array_filter($this->workspaces, $callback)));
     }
 
     /**
