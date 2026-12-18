@@ -231,7 +231,8 @@ final class TetheredNodeAdjustments
         $events = [];
 
         // we move from back to front through the expected ordering; as we always specify the **succeeding** sibling.
-        $succeedingSiblingNodeName = array_pop($expectedNodeOrdering);
+        $succeedingSiblingNodeName = array_pop($expectedNodeOrdering)
+            ?? throw new \InvalidArgumentException('The expected node ordering must not be empty', 1797607325);
         while ($nodeNameToMove = array_pop($expectedNodeOrdering)) {
             // let's move $nodeToMove before $succeedingNode.
             $nodeToMove = $actualTetheredChildNodes[$nodeNameToMove];
