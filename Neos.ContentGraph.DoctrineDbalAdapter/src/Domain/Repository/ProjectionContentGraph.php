@@ -512,7 +512,6 @@ class ProjectionContentGraph
                 LIMIT 2
             SQL;
         try {
-            /** @var array<string,mixed> $directSiblingRelations */
             $directSiblingRelations = $this->dbal->fetchAllAssociative($directSiblingRelationStatement, [
                 ...$childrenHierarchyRelationQuery->getParameters()->toDbalValues(),
                 ...$succeedingSiblingRelationQuery->getParameters()->toDbalValues(),

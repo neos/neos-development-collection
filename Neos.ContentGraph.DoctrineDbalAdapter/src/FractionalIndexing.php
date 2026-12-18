@@ -254,6 +254,9 @@ final class FractionalIndexing
         // first digits (or lack of digit) are different
         $digitA = $a ? strpos($digits, $a[0]) : 0;
         $digitB = $b !== null ? strpos($digits, $b[0]) : strlen($digits);
+        if ($digitA === false || $digitB === false) {
+            throw new \RuntimeException('invalid digit in ' . $a . ' or ' . $b);
+        }
         if ($digitB - $digitA > 1) {
             $midDigit = (int)round(0.5 * ($digitA + $digitB));
             return $digits[$midDigit];

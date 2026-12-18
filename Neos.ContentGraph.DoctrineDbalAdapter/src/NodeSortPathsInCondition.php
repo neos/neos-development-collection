@@ -15,7 +15,7 @@ use Neos\ContentRepository\Dbal\Query\SqlWhereConditionInterface;
 final readonly class NodeSortPathsInCondition implements SqlWhereConditionInterface
 {
     /**
-     * @param array<NodeSortPath> $nodeSortPaths
+     * @param list<NodeSortPath> $nodeSortPaths
      */
     private function __construct(
         private array $nodeSortPaths,
@@ -28,7 +28,7 @@ final readonly class NodeSortPathsInCondition implements SqlWhereConditionInterf
             throw new \InvalidArgumentException('NodeSortPaths to filter must not be empty', 1781553575);
         }
         return new self(
-            $nodeSortPaths
+            array_values($nodeSortPaths)
         );
     }
 
