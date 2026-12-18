@@ -1040,7 +1040,11 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
         ?NodeRelationAnchorPoint $newSucceedingSibling = null,
     ): HierarchyRelation {
         $parentSubtreeTags = $this->subtreeTagsForHierarchyRelation($contentStreamId, $newParent, $dimensionSpacePoint);
-        $inheritedSubtreeTags = NodeTags::create($sourceHierarchyRelation->subtreeTags->withoutInherited()->all(), $parentSubtreeTags->withoutInherited()->all());
+        $explicitSubtreeTags = $sourceHierarchyRelation->subtreeTags->withoutInherited()->all();
+        $inheritedSubtreeTags = NodeTags::create(
+            $explicitSubtreeTags,
+            $parentSubtreeTags->all()->difference($explicitSubtreeTags)
+        );
         $copy = new HierarchyRelation(
             $newParent,
             $newChild,
