@@ -401,7 +401,7 @@ class SitesController extends AbstractModuleController
     {
         $this->view?->assignMultiple([
             'domain' => $domain,
-            'schemes' => [null => '', 'http' => 'HTTP', 'https' => 'HTTPS']
+            'schemes' => ['' => '', 'http' => 'HTTP', 'https' => 'HTTPS']
         ]);
     }
 
@@ -439,7 +439,7 @@ class SitesController extends AbstractModuleController
         $this->view?->assignMultiple([
             'domain' => $domain,
             'site' => $site,
-            'schemes' => [null => '', 'http' => 'HTTP', 'https' => 'HTTPS']
+            'schemes' => ['' => '', 'http' => 'HTTP', 'https' => 'HTTPS']
         ]);
     }
 

@@ -99,12 +99,13 @@ final class FusionSourceCodeCollection implements \IteratorAggregate, \Countable
         $deduplicated = [];
         $includedFilePathsAndTheirPreviousIndex = [];
         foreach ($fusionSourceCode as $index => $sourceCode) {
-            if (isset($includedFilePathsAndTheirPreviousIndex[$sourceCode->getFilePath()])) {
-                unset($deduplicated[$includedFilePathsAndTheirPreviousIndex[$sourceCode->getFilePath()]]);
+            $filePath = $sourceCode->getFilePath();
+            if ($filePath && isset($includedFilePathsAndTheirPreviousIndex[$filePath])) {
+                unset($deduplicated[$includedFilePathsAndTheirPreviousIndex[$filePath]]);
             }
             $deduplicated[$index] = $sourceCode;
-            if ($sourceCode->getFilePath()) {
-                $includedFilePathsAndTheirPreviousIndex[$sourceCode->getFilePath()] = $index;
+            if ($filePath) {
+                $includedFilePathsAndTheirPreviousIndex[$filePath] = $index;
             }
         }
         return array_values($deduplicated);
