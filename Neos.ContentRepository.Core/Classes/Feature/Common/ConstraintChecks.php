@@ -271,8 +271,8 @@ trait ConstraintChecks
         if (!$parentNodeAggregate) {
             throw new NodeAggregateCurrentlyDoesNotExist(
                 'Parent node aggregate for ' . $childNodeAggregateId->value
-                    . ' does currently not exist in origin dimension space point ' . $childOriginDimensionSpacePoint->toJson()
-                    . ' and workspace ' . $contentGraph->getWorkspaceName()->value,
+                . ' does currently not exist in origin dimension space point ' . $childOriginDimensionSpacePoint->toJson()
+                . ' and workspace ' . $contentGraph->getWorkspaceName()->value,
                 1645368685
             );
         }
@@ -290,8 +290,8 @@ trait ConstraintChecks
         if (!$nodeAggregate->coversDimensionSpacePoint($dimensionSpacePoint)) {
             throw new NodeAggregateDoesCurrentlyNotCoverDimensionSpacePoint(
                 'Node aggregate "' . $nodeAggregate->nodeAggregateId->value
-                    . '" does currently not cover dimension space point '
-                    . json_encode($dimensionSpacePoint, JSON_THROW_ON_ERROR) . '.',
+                . '" does currently not cover dimension space point '
+                . json_encode($dimensionSpacePoint, JSON_THROW_ON_ERROR) . '.',
                 1541678877
             );
         }
@@ -340,6 +340,13 @@ trait ConstraintChecks
     }
 
     /**
+     * Node aggregates must not form a cycle, even if it only exists when combining the hierarchies of different
+     * dimension space points. Thus, the ancestors are resolved via all parents of each node aggregate, as
+     * {@see ContentGraphInterface::findAncestorNodeAggregateIds()} does not necessarily combine them.
+     *
+     * This is a limitation of the current implementation and may be lifted in the future.
+     * Technically only each dimension space point must be consistent in itself.
+     *
      * @throws NodeAggregateIsDescendant
      */
     protected function requireNodeAggregateToNotBeDescendant(
@@ -347,23 +354,24 @@ trait ConstraintChecks
         NodeAggregate $nodeAggregate,
         NodeAggregate $referenceNodeAggregate
     ): void {
-        if ($nodeAggregate->nodeAggregateId->equals($referenceNodeAggregate->nodeAggregateId)) {
-            throw new NodeAggregateIsDescendant(
-                'Node aggregate "' . $nodeAggregate->nodeAggregateId->value
+        $visitedNodeAggregateIds = [];
+        $stack = [$nodeAggregate->nodeAggregateId];
+        while ($stack !== []) {
+            $currentNodeAggregateId = array_pop($stack);
+            if ($currentNodeAggregateId->equals($referenceNodeAggregate->nodeAggregateId)) {
+                throw new NodeAggregateIsDescendant(
+                    'Node aggregate "' . $nodeAggregate->nodeAggregateId->value
                     . '" is descendant of node aggregate "' . $referenceNodeAggregate->nodeAggregateId->value . '"',
-                1554971124
-            );
-        }
-        foreach (
-            $contentGraph->findChildNodeAggregates(
-                $referenceNodeAggregate->nodeAggregateId
-            ) as $childReferenceNodeAggregate
-        ) {
-            $this->requireNodeAggregateToNotBeDescendant(
-                $contentGraph,
-                $nodeAggregate,
-                $childReferenceNodeAggregate
-            );
+                    1554971124
+                );
+            }
+            if (isset($visitedNodeAggregateIds[$currentNodeAggregateId->value])) {
+                continue;
+            }
+            $visitedNodeAggregateIds[$currentNodeAggregateId->value] = true;
+            foreach ($contentGraph->findParentNodeAggregates($currentNodeAggregateId) as $parentNodeAggregate) {
+                $stack[] = $parentNodeAggregate->nodeAggregateId;
+            }
         }
     }
 
@@ -449,7 +457,7 @@ trait ConstraintChecks
         ) {
             throw new NodeNameIsAlreadyCovered(
                 'Node name "' . $nodeName->value . '" is already covered by node aggregate "'
-                    . $childNodeAggregate->nodeAggregateId->value . '".'
+                . $childNodeAggregate->nodeAggregateId->value . '".'
             );
         }
     }
@@ -464,7 +472,7 @@ trait ConstraintChecks
         if (!$nodeAggregate->occupiesDimensionSpacePoint($originDimensionSpacePoint)) {
             throw new DimensionSpacePointIsNotYetOccupied(
                 'Dimension space point ' . json_encode($originDimensionSpacePoint, JSON_PARTIAL_OUTPUT_ON_ERROR)
-                    . ' is not yet occupied by node aggregate "' . $nodeAggregate->nodeAggregateId->value . '"',
+                . ' is not yet occupied by node aggregate "' . $nodeAggregate->nodeAggregateId->value . '"',
                 1552595396
             );
         }
@@ -480,7 +488,7 @@ trait ConstraintChecks
         if ($nodeAggregate->occupiesDimensionSpacePoint($originDimensionSpacePoint)) {
             throw new DimensionSpacePointIsAlreadyOccupied(
                 'Dimension space point ' . json_encode($originDimensionSpacePoint, JSON_PARTIAL_OUTPUT_ON_ERROR)
-                    . ' is already occupied by node aggregate "' . $nodeAggregate->nodeAggregateId->value . '"',
+                . ' is already occupied by node aggregate "' . $nodeAggregate->nodeAggregateId->value . '"',
                 1552595441
             );
         }
