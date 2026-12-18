@@ -125,6 +125,16 @@ interface ContentGraphInterface extends ProjectionStateInterface
     ): NodeAggregateIds;
 
     /**
+     * In contrast to {@see findAncestorNodeAggregateIds()}, the ancestors of each ancestor are resolved in all dimension
+     * space points, even in those where the entry node aggregate is not located below it.
+     *
+     * @internal only for consumption inside the Command Handler. The returned order of node aggregate ids is undefined and not to be relied upon
+     */
+    public function findAncestorNodeAggregateIdsAcrossDimensions(
+        NodeAggregateId $entryNodeAggregateId
+    ): NodeAggregateIds;
+
+    /**
      * @internal only for consumption inside the Command Handler
      */
     public function findChildNodeAggregates(

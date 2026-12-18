@@ -191,22 +191,9 @@ final class ContentGraph implements ContentGraphInterface
     public function findAncestorNodeAggregateIds(NodeAggregateId $entryNodeAggregateId): NodeAggregateIds
     {
         $nodeAggregateIdCondition = NodeAggregateIdCondition::forNodeAggregateId($entryNodeAggregateId);
-        $queryBuilderHierarchy = $this->hierarchyRelationQuery->withPossibleChildNodeAggregateId($nodeAggregateIdCondition);
-
-        $queryBuilderEntryNodeSortPaths = $this->createQueryBuilder()
+        $queryBuilderEntryNodeSortPaths = $this->nodeQueryBuilder->buildBasicNodeAggregateQuery($this->hierarchyRelationQuery->withPossibleChildNodeAggregateId($nodeAggregateIdCondition))
             ->select('h.sortpath, dsp.dimensionspacepoint')
-            ->from($this->tableNames->node(), 'c')
-            ->innerJoinTableSubquery(
-                'c',
-                $queryBuilderHierarchy,
-                'h',
-                'h.childnodeanchor = c.relationanchorpoint'
-            )
-            ->innerJoin('h', $this->tableNames->dimensionSpacePoints(), 'dsp', 'dsp.hash = h.dimensionspacepointhash')
-            ->where('c.nodeaggregateid = :nodeAggregateId')
-            ->setParameter('nodeAggregateId', $entryNodeAggregateId->value)
-            ->mergeParameters($queryBuilderHierarchy->getParameters())
-        ;
+            ->whereCondition('n', $nodeAggregateIdCondition);
 
         $dimensionSpacePointsBySortPath = [];
         foreach ($this->fetchRows($queryBuilderEntryNodeSortPaths) as $row) {
@@ -219,18 +206,108 @@ final class ContentGraph implements ContentGraphInterface
             if ($sortPath->isRoot()) {
                 continue;
             }
-            $queryBuilderNodeAggregateIds = $this->createQueryBuilder()
-                ->select('n.nodeaggregateid')
-                ->fromTableSubquery(
-                    $this->hierarchyRelationQuery
-                        ->withDimensionSpacePoints(DimensionSpacePointSet::fromArray($dimensionSpacePoints))
-                        ->withWhereCondition(NodeSortPathsInCondition::forNodeSortPaths(...$sortPath->getAncestors())),
-                    'h'
-                )
-                ->innerJoin('h', $this->tableNames->node(), 'n', 'n.relationanchorpoint = h.childnodeanchor');
+            $queryBuilderNodeAggregateIds = $this->nodeQueryBuilder->buildBasicNodeQuery(
+                $this->hierarchyRelationQuery
+                    ->withDimensionSpacePoints(DimensionSpacePointSet::fromArray($dimensionSpacePoints))
+                    ->withWhereCondition(NodeSortPathsInCondition::forNodeSortPaths(...$sortPath->getAncestors())),
+                select: 'n.nodeaggregateid'
+            );
 
             foreach ($this->fetchRows($queryBuilderNodeAggregateIds) as $row) {
                 $ancestorNodeAggregateIds[$row['nodeaggregateid']] = NodeAggregateId::fromString((string)$row['nodeaggregateid']);
+            }
+        }
+
+        return NodeAggregateIds::fromArray(array_values($ancestorNodeAggregateIds));
+    }
+
+    /**
+     * The sort path of a node contains the sort paths of all its ancestors in that dimension space point, so they are fetched at once.
+     * As each ancestor can have other parents in other dimension space points, this is repeated for the found ancestors
+     * until there are no unvisited sort paths left. If the hierarchies do not differ, the second iteration finds none.
+     *
+     * Example: Find the ancestors of "c", which has different ancestors in the dimension space points "de" and "en"
+     *
+     *     de                        en
+     *
+     *     root  a0                  root  a0
+     *      ├── a  a0/a1              ├── a  a0/a1
+     *      │   └── b  a0/a1/a0       └── b  a0/a2
+     *      └── c  a0/a3                  └── c  a0/a2/a0
+     *
+     *     Iteration | Pending | Sort paths of pending | New sort paths above | Nodes at these paths
+     *     ----------+---------+-----------------------+----------------------+---------------------
+     *     1         | c       | de: a0/a3             | de: a0               | root
+     *               |         | en: a0/a2/a0          | en: a0/a2, a0        | b, root
+     *     ----------+---------+-----------------------+----------------------+---------------------
+     *     2         | root, b | de: a0, a0/a1/a0      | de: a0/a1            | a
+     *               |         | en: a0, a0/a2         | en: -                | -
+     *     ----------+---------+-----------------------+----------------------+---------------------
+     *     3         | a       | de: a0/a1             | de: -                | -
+     *               |         | en: a0/a1             | en: -                | -
+     *
+     * "a" is only found, because "b" is an ancestor of "c" in "en", but is located below "a" in "de".
+     */
+    public function findAncestorNodeAggregateIdsAcrossDimensions(NodeAggregateId $entryNodeAggregateId): NodeAggregateIds
+    {
+        $ancestorNodeAggregateIds = [];
+        $visitedSortPaths = [];
+        $pendingNodeAggregateIds = [$entryNodeAggregateId];
+
+        while ($pendingNodeAggregateIds !== []) {
+            // Locate the pending node aggregates in all dimension space points
+            $nodeAggregateIdCondition = NodeAggregateIdCondition::forNodeAggregateIds(NodeAggregateIds::fromArray($pendingNodeAggregateIds));
+            $queryBuilderSortPaths = $this->nodeQueryBuilder->buildBasicNodeAggregateQuery($this->hierarchyRelationQuery->withPossibleChildNodeAggregateId($nodeAggregateIdCondition))
+                ->select('h.sortpath, h.dimensionspacepointhash, dsp.dimensionspacepoint')
+                ->whereCondition('n', $nodeAggregateIdCondition);
+
+            $rows = $this->fetchRows($queryBuilderSortPaths);
+            foreach ($rows as $row) {
+                $visitedSortPaths[$row['dimensionspacepointhash']][$row['sortpath']] = true;
+            }
+
+            $unvisitedSortPaths = [];
+            $dimensionSpacePoints = [];
+            foreach ($rows as $row) {
+                $dimensionSpacePointHash = $row['dimensionspacepointhash'];
+                $sortPath = NodeSortPath::fromString($row['sortpath']);
+                while (!$sortPath->isRoot()) {
+                    $sortPath = $sortPath->getParent();
+                    if (isset($visitedSortPaths[$dimensionSpacePointHash][$sortPath->value])) {
+                        // The ancestors of a visited sort path are visited as well
+                        break;
+                    }
+                    $visitedSortPaths[$dimensionSpacePointHash][$sortPath->value] = true;
+                    $unvisitedSortPaths[$dimensionSpacePointHash][$sortPath->value] = $sortPath;
+                    $dimensionSpacePoints[$dimensionSpacePointHash] = DimensionSpacePoint::fromJsonString($row['dimensionspacepoint']);
+                }
+            }
+
+            // Usually the sort paths are the same in all dimension space points, so a single query is sufficient
+            $sortPathGroups = [];
+            foreach ($unvisitedSortPaths as $dimensionSpacePointHash => $sortPaths) {
+                ksort($sortPaths);
+                $groupKey = implode('|', array_keys($sortPaths));
+                $sortPathGroups[$groupKey]['sortPaths'] = array_values($sortPaths);
+                $sortPathGroups[$groupKey]['dimensionSpacePoints'][] = $dimensionSpacePoints[$dimensionSpacePointHash];
+            }
+
+            $pendingNodeAggregateIds = [];
+            foreach ($sortPathGroups as $sortPathGroup) {
+                $queryBuilderNodeAggregateIds = $this->nodeQueryBuilder->buildBasicNodeQuery(
+                    $this->hierarchyRelationQuery
+                        ->withDimensionSpacePoints(DimensionSpacePointSet::fromArray($sortPathGroup['dimensionSpacePoints']))
+                        ->withWhereCondition(NodeSortPathsInCondition::forNodeSortPaths(...$sortPathGroup['sortPaths'])),
+                    select: 'n.nodeaggregateid'
+                );
+
+                foreach ($this->fetchRows($queryBuilderNodeAggregateIds) as $row) {
+                    if (!isset($ancestorNodeAggregateIds[$row['nodeaggregateid']])) {
+                        $nodeAggregateId = NodeAggregateId::fromString((string)$row['nodeaggregateid']);
+                        $ancestorNodeAggregateIds[$row['nodeaggregateid']] = $nodeAggregateId;
+                        $pendingNodeAggregateIds[] = $nodeAggregateId;
+                    }
+                }
             }
         }
 

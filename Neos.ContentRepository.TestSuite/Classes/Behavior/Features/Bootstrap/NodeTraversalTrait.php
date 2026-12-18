@@ -391,6 +391,18 @@ trait NodeTraversalTrait
     }
 
     /**
+     * @When /^I execute the findAncestorNodeAggregateIdsAcrossDimensions query for entry node aggregate id "(?<entryNodeIdSerialized>[^"]*)" I expect (?:the nodes "(?<expectedNodeIdsSerialized>[^"]*)" to be returned in any order|no nodes to be returned)$/
+     */
+    public function iExecuteTheFindAncestorNodeAggregateIdsAcrossDimensionsQueryIExpectTheFollowingNodes(string $entryNodeIdSerialized, string $expectedNodeIdsSerialized = ''): void
+    {
+        $entryNodeAggregateId = NodeAggregateId::fromString($entryNodeIdSerialized);
+        $expectedNodeIds = array_filter(explode(',', $expectedNodeIdsSerialized));
+        $contentGraph = $this->currentContentRepository->getContentGraph($this->currentWorkspaceName);
+        $actualNodeIds = $contentGraph->findAncestorNodeAggregateIdsAcrossDimensions($entryNodeAggregateId)->toStringArray();
+        Assert::assertEqualsCanonicalizing($expectedNodeIds, $actualNodeIds, 'findAncestorNodeAggregateIdsAcrossDimensions returned an unexpected result');
+    }
+
+    /**
      * @When /^I execute the findClosestNode query for entry node aggregate id "(?<entryNodeIdSerialized>[^"]*)"(?: and filter '(?<filterSerialized>[^']*)')? I expect (?:the node "(?<expectedNodeId>[^"]*)"|no node) to be returned?$/
      */
     public function iExecuteTheFindClosestNodeQueryIExpectTheFollowingNodes(string $entryNodeIdSerialized, string $filterSerialized = '', ?string $expectedNodeId = null): void
