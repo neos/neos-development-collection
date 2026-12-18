@@ -60,7 +60,7 @@ trait NodeRemoval
                   childnodeanchor,
                   sortpath,
                   depth,
-                  subtreetags,
+                  tagsetid,
                   dimensionspacepointhash,
                   contentstreamlayer
                 )
@@ -70,7 +70,7 @@ trait NodeRemoval
                   NULL as childnodeanchor,
                   NULL as sortpath,
                   NULL as depth,
-                  NULL as subtreetags,
+                  NULL as tagsetid,
                   NULL as dimensionspacepointhash,
                   :targetContentStreamLayer as contentstreamlayer
                 FROM
@@ -79,7 +79,7 @@ trait NodeRemoval
                 WHERE 
                     id = :id
                     AND contentstreamlayer = :contentStreamLayer
-                ON DUPLICATE KEY UPDATE parentnodeanchor = NULL, childnodeanchor = NULL, sortpath = NULL, depth = NULL, subtreetags = NULL, dimensionspacepointhash = NULL
+                ON DUPLICATE KEY UPDATE parentnodeanchor = NULL, childnodeanchor = NULL, sortpath = NULL, depth = NULL, tagsetid = NULL, dimensionspacepointhash = NULL
             SQL;
 
             try {
