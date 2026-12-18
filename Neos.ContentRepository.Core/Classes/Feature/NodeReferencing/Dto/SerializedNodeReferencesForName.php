@@ -55,7 +55,7 @@ final readonly class SerializedNodeReferencesForName implements \JsonSerializabl
 
     public static function fromTargets(ReferenceName $referenceName, NodeAggregateIds $nodeAggregateIds): self
     {
-        $references = array_map(SerializedNodeReference::fromTarget(...), iterator_to_array($nodeAggregateIds));
+        $references = $nodeAggregateIds->map(SerializedNodeReference::fromTarget(...));
         return new self($referenceName, ...$references);
     }
 

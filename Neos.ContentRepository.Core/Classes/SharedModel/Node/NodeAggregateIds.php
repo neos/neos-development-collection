@@ -82,10 +82,10 @@ final class NodeAggregateIds implements \IteratorAggregate, \Countable, \JsonSer
 
     public function merge(self $other): self
     {
-        return new self(array_merge(
-            $this->nodeAggregateIds,
-            $other->nodeAggregateIds
-        ));
+        return self::fromArray([
+            ...array_values($this->nodeAggregateIds),
+            ...array_values($other->nodeAggregateIds),
+        ]);
     }
 
     public function contain(NodeAggregateId $nodeAggregateId): bool

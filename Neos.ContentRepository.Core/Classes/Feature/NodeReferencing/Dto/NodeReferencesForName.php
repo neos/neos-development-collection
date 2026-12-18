@@ -56,7 +56,7 @@ final readonly class NodeReferencesForName
 
     public static function fromTargets(ReferenceName $name, NodeAggregateIds $nodeAggregateIds): self
     {
-        $references = array_map(NodeReferenceToWrite::fromTarget(...), iterator_to_array($nodeAggregateIds));
+        $references = $nodeAggregateIds->map(NodeReferenceToWrite::fromTarget(...));
         return new self($name, ...$references);
     }
 
