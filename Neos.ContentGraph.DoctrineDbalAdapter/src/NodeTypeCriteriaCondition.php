@@ -30,10 +30,10 @@ final readonly class NodeTypeCriteriaCondition implements SqlWhereConditionInter
     {
         $parameters = [];
         if (!$this->constraintsWithSubNodeTypes->explicitlyAllowedNodeTypeNames->isEmpty()) {
-            $parameters[] = Parameter::stringArray('explicitlyAllowedNodeTypeNames', $this->constraintsWithSubNodeTypes->explicitlyAllowedNodeTypeNames->toStringArray());
+            $parameters[] = Parameter::stringArray('explicitlyAllowedNodeTypeNames', array_values($this->constraintsWithSubNodeTypes->explicitlyAllowedNodeTypeNames->toStringArray()));
         }
         if (!$this->constraintsWithSubNodeTypes->explicitlyDisallowedNodeTypeNames->isEmpty()) {
-            $parameters[] = Parameter::stringArray('explicitlyDisallowedNodeTypeNames', $this->constraintsWithSubNodeTypes->explicitlyDisallowedNodeTypeNames->toStringArray());
+            $parameters[] = Parameter::stringArray('explicitlyDisallowedNodeTypeNames', array_values($this->constraintsWithSubNodeTypes->explicitlyDisallowedNodeTypeNames->toStringArray()));
         }
         return Parameters::create(...$parameters);
     }

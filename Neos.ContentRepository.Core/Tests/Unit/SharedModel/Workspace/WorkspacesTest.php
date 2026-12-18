@@ -239,6 +239,24 @@ class WorkspacesTest extends TestCase
         ];
     }
 
+    public function testFromArrayAcceptsArraysWithMixedKeys(): void
+    {
+        $workspaces = Workspaces::fromArray([
+            '2025q1' => self::workspace('2025q1', null),
+            '2026' => self::workspace('2026', null),
+        ]);
+        Assert::assertSame(2, $workspaces->count());
+    }
+
+    public function testFilterAcceptsWorkspacesWithNumericNames(): void
+    {
+        $workspaces = Workspaces::fromArray([
+            self::workspace('2025q1', null),
+            self::workspace('2026', null),
+        ]);
+        Assert::assertSame(2, $workspaces->filter(fn () => true)->count());
+    }
+
     private static function workspace(string $name, string|null $baseWorkspace): Workspace
     {
         return Workspace::create(

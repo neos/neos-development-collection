@@ -159,7 +159,7 @@ class ContentCache
      * @param array<string, array{type: string, value: mixed}> $serializedContext Serialized Fusion context variables which are needed to correctly render the specified Fusion object
      * @param array $cacheIdentifierValues
      * @param array $tags Tags to add to the cache entry
-     * @param integer $lifetime Lifetime of the cache segment in seconds. NULL for the default lifetime and 0 for unlimited lifetime.
+     * @param integer|null $lifetime Lifetime of the cache segment in seconds. NULL for the default lifetime and 0 for unlimited lifetime.
      * @param string $cacheDiscriminator The evaluated cache discriminator value
      * @return string The original content, but with additional markers added
      */
@@ -297,11 +297,13 @@ class ContentCache
      * @param string $content
      * @param boolean $addCacheSegmentMarkersToPlaceholders
      * @return integer|boolean Number of replaced placeholders or false if a placeholder couldn't be found
+     * @param-out string $content
      */
     protected function replaceCachePlaceholders(&$content, $addCacheSegmentMarkersToPlaceholders)
     {
         $cache = $this->cache;
         $foundMissingIdentifier = false;
+        /** @phpstan-ignore paramOut.type (the pattern is constant and will always yield a string) */
         $content = preg_replace_callback(self::CACHE_PLACEHOLDER_REGEX, function ($match) use ($cache, &$foundMissingIdentifier, $addCacheSegmentMarkersToPlaceholders) {
             // Only placeholders written by the cache itself may be resolved; so elements without valid HMAC are prohibited.
             // We treat missing signatures like a cache miss.
@@ -339,11 +341,13 @@ class ContentCache
      * @param \Closure $uncachedCommandCallback
      * @param string $content The content potentially containing not cacheable segments marked by the respective tokens
      * @return integer|boolean Number of replaced placeholders or false if a placeholder is not signed
+     * @param-out string $content
      */
     protected function replaceUncachedPlaceholders(\Closure $uncachedCommandCallback, &$content)
     {
         $cache = $this->cache;
         $foundUnsignedPlaceholder = false;
+        /** @phpstan-ignore paramOut.type (the pattern is constant and will always yield a string) */
         $content = preg_replace_callback(self::EVAL_PLACEHOLDER_REGEX, function ($match) use ($uncachedCommandCallback, $cache, &$foundUnsignedPlaceholder) {
             // Only placeholders written by the cache itself may be resolved; so elements without HMAC are prohibited.
             // missing signature -> cache miss

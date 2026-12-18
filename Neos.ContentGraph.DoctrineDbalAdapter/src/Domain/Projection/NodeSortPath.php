@@ -39,6 +39,11 @@ final readonly class NodeSortPath
     private const string SEPARATOR = '/';
 
     /**
+     * The character following {@see self::SEPARATOR} in byte order
+     */
+    private const string SEPARATOR_SUCCESSOR = '0';
+
+    /**
      * Above this, the sibling set is rebalanced instead of the key being used as-is.
      *
      * Fractional keys grow by roughly 0.2 characters per insert into the *same* gap, so this is reached
@@ -129,7 +134,7 @@ final readonly class NodeSortPath
     /**
      * Returns all ancestor SortNodePaths.
      *
-     * @return array<NodeSortPath>
+     * @return list<NodeSortPath>
      */
     public function getAncestors(): array
     {
@@ -195,7 +200,7 @@ final readonly class NodeSortPath
      */
     public function rangeEnd(): string
     {
-        return $this->value . chr(ord(self::SEPARATOR) + 1);
+        return $this->value . self::SEPARATOR_SUCCESSOR;
     }
 
     private function validateMaxLength(string $value): void
