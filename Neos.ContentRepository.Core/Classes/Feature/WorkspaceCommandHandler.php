@@ -55,6 +55,7 @@ use Neos\ContentRepository\Core\Feature\WorkspaceRebase\Exception\WorkspaceRebas
 use Neos\ContentRepository\Core\SharedModel\Exception\ContentStreamAlreadyExists;
 use Neos\ContentRepository\Core\SharedModel\Exception\WorkspaceContainsPublishableChanges;
 use Neos\ContentRepository\Core\SharedModel\Exception\WorkspaceDoesNotExist;
+use Neos\ContentRepository\Core\SharedModel\Exception\WorkspaceHasDependentWorkspaces;
 use Neos\ContentRepository\Core\SharedModel\Exception\WorkspaceHasNoBaseWorkspaceName;
 use Neos\ContentRepository\Core\SharedModel\Workspace\ContentStreamId;
 use Neos\ContentRepository\Core\SharedModel\Workspace\Workspace;
@@ -735,11 +736,13 @@ final readonly class WorkspaceCommandHandler implements CommandHandlerInterface
 
     /**
      * @throws WorkspaceDoesNotExist
+     * @throws WorkspaceHasDependentWorkspaces
      */
     private function handleDeleteWorkspace(
         DeleteWorkspace $command,
     ): EventsToPublish {
         $workspace = $this->requireWorkspace($command->workspaceName);
+        $this->requireWorkspaceToHaveNoDependentWorkspaces($workspace);
         $contentStreamVersion = $this->requireContentStreamVersion($workspace);
 
         $eventsToPublish = EventsToPublish::createEventsForStreamAndExpectedVersion(
