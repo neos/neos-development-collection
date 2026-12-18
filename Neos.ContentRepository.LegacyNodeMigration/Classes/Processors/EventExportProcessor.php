@@ -392,24 +392,26 @@ final class EventExportProcessor implements ProcessorInterface
             $variantType = $this->interDimensionalVariationGraph->getVariantType($originDimensionSpacePoint->toDimensionSpacePoint(), $alreadyVisitedOriginDimensionSpacePoint->toDimensionSpacePoint());
             $variantCreatedEvent = match ($variantType) {
                 VariantType::TYPE_SPECIALIZATION => new NodeSpecializationVariantWasCreated(
-                    $this->workspaceName,
-                    $this->contentStreamId,
-                    $nodeAggregateId,
-                    $alreadyVisitedOriginDimensionSpacePoint,
-                    $originDimensionSpacePoint,
-                    InterdimensionalSiblings::fromDimensionSpacePointSetWithoutSucceedingSiblings(
+                    workspaceName: $this->workspaceName,
+                    contentStreamId: $this->contentStreamId,
+                    nodeAggregateId: $nodeAggregateId,
+                    sourceOrigin: $alreadyVisitedOriginDimensionSpacePoint,
+                    specializationOrigin: $originDimensionSpacePoint,
+                    specializationSiblings: InterdimensionalSiblings::fromDimensionSpacePointSetWithoutSucceedingSiblings(
                         $coveredDimensionSpacePoints
-                    )
+                    ),
+                    parentNodeAggregateId: null,
                 ),
                 VariantType::TYPE_GENERALIZATION => new NodeGeneralizationVariantWasCreated(
-                    $this->workspaceName,
-                    $this->contentStreamId,
-                    $nodeAggregateId,
-                    $alreadyVisitedOriginDimensionSpacePoint,
-                    $originDimensionSpacePoint,
-                    InterdimensionalSiblings::fromDimensionSpacePointSetWithoutSucceedingSiblings(
+                    workspaceName: $this->workspaceName,
+                    contentStreamId: $this->contentStreamId,
+                    nodeAggregateId: $nodeAggregateId,
+                    sourceOrigin: $alreadyVisitedOriginDimensionSpacePoint,
+                    generalizationOrigin: $originDimensionSpacePoint,
+                    variantSucceedingSiblings: InterdimensionalSiblings::fromDimensionSpacePointSetWithoutSucceedingSiblings(
                         $coveredDimensionSpacePoints,
-                    )
+                    ),
+                    parentNodeAggregateId: null,
                 ),
                 VariantType::TYPE_PEER => new NodePeerVariantWasCreated(
                     $this->workspaceName,

@@ -72,30 +72,41 @@ trait NodeVariation
                     $this->dbal,
                     $this->tableNames
                 );
+                $newSortPath = null;
+                $oldSortPath = $hierarchyRelation->sortPath;
                 if ($newParentAnchor) {
+                    $newSortPath = $this->determineRelationNodeSortPath(
+                        parentAnchorPoint: $newParentAnchor,
+                        succeedingSiblingAnchorPoint: $succeedingSiblingAnchor,
+                        contentStreamLayers: $contentStreamLayers,
+                        dimensionSpacePoint: $hierarchyRelation->dimensionSpacePoint,
+                    )->nodeSortPath;
                     $hierarchyRelation->assignNewParentNode(
-                        $newParentAnchor,
-                        $this->getRelationPosition(
-                            parentAnchorPoint: $newParentAnchor,
-                            childAnchorPoint: $specializedNode->relationAnchorPoint,
-                            succeedingSiblingAnchorPoint: $succeedingSiblingAnchor,
-                            contentStreamLayers: $contentStreamLayers,
-                            dimensionSpacePoint: $hierarchyRelation->dimensionSpacePoint,
-                        ),
+                        parentAnchorPoint: $newParentAnchor,
+                        sortPath: $newSortPath,
+                        databaseConnection: $this->dbal,
+                        tableNames: $this->tableNames,
+                    );
+                } elseif ($succeedingSiblingAnchor) {
+                    $newSortPath = $this->determineRelationNodeSortPath(
+                        parentAnchorPoint: $hierarchyRelation->parentNodeAnchor,
+                        succeedingSiblingAnchorPoint: $succeedingSiblingAnchor,
+                        contentStreamLayers: $contentStreamLayers,
+                        dimensionSpacePoint: $hierarchyRelation->dimensionSpacePoint,
+                    )->nodeSortPath;
+                    $hierarchyRelation->assignNewSortPath(
+                        $newSortPath,
                         $this->dbal,
                         $this->tableNames,
                     );
-                } elseif ($succeedingSiblingAnchor) {
-                    $hierarchyRelation->assignNewPosition(
-                        $this->getRelationPosition(
-                            parentAnchorPoint: $hierarchyRelation->parentNodeAnchor,
-                            childAnchorPoint: $hierarchyRelation->childNodeAnchor,
-                            succeedingSiblingAnchorPoint: $succeedingSiblingAnchor,
-                            contentStreamLayers: $contentStreamLayers,
-                            dimensionSpacePoint: $hierarchyRelation->dimensionSpacePoint,
-                        ),
-                        $this->dbal,
-                        $this->tableNames,
+                }
+
+                if ($newSortPath) {
+                    $this->repathDescendants(
+                        contentStreamLayers: $contentStreamLayers,
+                        dimensionSpacePoint: $hierarchyRelation->dimensionSpacePoint,
+                        oldSortPath: $oldSortPath,
+                        newSortPath: $newSortPath,
                     );
                 }
             } else {
@@ -231,12 +242,12 @@ trait NodeVariation
                     $existingIngoingHierarchyRelation->dimensionSpacePoint,
                 )?->relationAnchorPoint
                 : null;
-            $succeedingSiblingNodeAggregateId = $variantSucceedingSiblings->getSucceedingSiblingIdForDimensionSpacePoint($hierarchyRelation->dimensionSpacePoint);
+            $succeedingSiblingNodeAggregateId = $variantSucceedingSiblings->getSucceedingSiblingIdForDimensionSpacePoint($existingIngoingHierarchyRelation->dimensionSpacePoint);
             $succeedingSiblingAnchor = $succeedingSiblingNodeAggregateId
                 ? $this->projectionContentGraph->findNodeInAggregate(
                     $contentStreamLayers,
                     $succeedingSiblingNodeAggregateId,
-                    $hierarchyRelation->dimensionSpacePoint,
+                    $existingIngoingHierarchyRelation->dimensionSpacePoint,
                 )?->relationAnchorPoint
                 : null;
 
@@ -248,26 +259,24 @@ trait NodeVariation
                 );
                 if ($newParentAnchor) {
                     $existingIngoingHierarchyRelation->assignNewParentNode(
-                        $newParentAnchor,
-                        $this->getRelationPosition(
+                        parentAnchorPoint: $newParentAnchor,
+                        sortPath: $this->determineRelationNodeSortPath(
                             parentAnchorPoint: $newParentAnchor,
-                            childAnchorPoint: $generalizedNode->relationAnchorPoint,
                             succeedingSiblingAnchorPoint: $succeedingSiblingAnchor,
                             contentStreamLayers: $contentStreamLayers,
                             dimensionSpacePoint: $existingIngoingHierarchyRelation->dimensionSpacePoint,
-                        ),
-                        $this->dbal,
-                        $this->tableNames,
+                        )->nodeSortPath,
+                        databaseConnection: $this->dbal,
+                        tableNames: $this->tableNames,
                     );
                 } elseif ($succeedingSiblingAnchor) {
-                    $existingIngoingHierarchyRelation->assignNewPosition(
-                        $this->getRelationPosition(
+                    $existingIngoingHierarchyRelation->assignNewSortPath(
+                        $this->determineRelationNodeSortPath(
                             parentAnchorPoint: $existingIngoingHierarchyRelation->parentNodeAnchor,
-                            childAnchorPoint: $existingIngoingHierarchyRelation->childNodeAnchor,
                             succeedingSiblingAnchorPoint: $succeedingSiblingAnchor,
                             contentStreamLayers: $contentStreamLayers,
                             dimensionSpacePoint: $existingIngoingHierarchyRelation->dimensionSpacePoint,
-                        ),
+                        )->nodeSortPath,
                         $this->dbal,
                         $this->tableNames,
                     );

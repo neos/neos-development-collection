@@ -1,5 +1,5 @@
 @contentrepository @adapters=DoctrineDBAL,Postgres
-Feature: Create node specialization
+Feature: Create node generalization with a different parent
   As a user of the CR I want to create a variant of a node within an aggregate
   to a more general dimension space point
   and assign that variant to a different parent
@@ -379,8 +379,8 @@ Feature: Create node specialization
 
     And I expect node aggregate identifier "eldest-mc-nodeface" to lead to node cs-identifier;eldest-mc-nodeface;{"example":"general"}
     And I expect this node to have the following preceding siblings:
-      | NodeDiscriminator                                        |
-      | cs-identifier;nody-mc-nodeface;{"example":"general"}     |
+      | NodeDiscriminator                                    |
+      | cs-identifier;nody-mc-nodeface;{"example":"general"} |
     And I expect this node to have the following succeeding siblings:
       | NodeDiscriminator                                        |
       | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
@@ -399,8 +399,8 @@ Feature: Create node specialization
 
     And I expect node aggregate identifier "nody-mc-nodeface" to lead to node cs-identifier;nody-mc-nodeface;{"example":"general"}
     And I expect this node to have the following child nodes:
-      | Name          | NodeDiscriminator                                          |
-      | tethered-node | cs-identifier;nodewyn-tetherton;{"example":"general"}      |
+      | Name          | NodeDiscriminator                                     |
+      | tethered-node | cs-identifier;nodewyn-tetherton;{"example":"general"} |
     And I expect this node to have no preceding siblings
     And I expect this node to have the following succeeding siblings:
       | NodeDiscriminator                                        |
@@ -434,59 +434,439 @@ Feature: Create node specialization
       | cs-identifier;nody-mc-nodeface;{"example":"general"}    |
     And I expect this node to have no succeeding siblings
 
-  # Scenario: Create specialization variant to a new parent before the first of its new siblings - which does not exist in all variants
-  # As this requires deletion of a specialization: @see ../07-NodeRemoval/07-CreateNodeSpecializationVariant-NewParent-AfterDeletion.feature
-
-  # Scenario: Create specialization variant to a new parent before one of its new siblings, which is partially the first
-  # As this requires deletion of a specialization: @see ../07-NodeRemoval/07-CreateNodeSpecializationVariant-NewParent-AfterDeletion.feature
-
-  Scenario: Create specialization variant to a new parent before one of its new siblings, which is not the first
+  Scenario: Create generalization variant to a new parent before the first of its new siblings
     When the command CreateNodeVariant is executed with payload:
       | Key                              | Value                    |
       | nodeAggregateId                  | "nody-mc-nodeface"       |
-      | sourceOrigin                     | {"example":"general"}    |
-      | targetOrigin                     | {"example":"source"}     |
+      | sourceOrigin                     | {"example":"source"}     |
+      | targetOrigin                     | {"example":"general"}    |
+      | parentNodeAggregateId            | "sir-david-nodenborough" |
+      | succeedingSiblingNodeAggregateId | "eldest-mc-nodeface"     |
+    Then I expect exactly 15 events to be published on stream "ContentStream:cs-identifier"
+    And event at index 12 is of type "NodeGeneralizationVariantWasCreated" with payload:
+      | Key                       | Expected                                                                                                                                                                 |
+      | contentStreamId           | "cs-identifier"                                                                                                                                                          |
+      | nodeAggregateId           | "nody-mc-nodeface"                                                                                                                                                       |
+      | sourceOrigin              | {"example":"source"}                                                                                                                                                     |
+      | generalizationOrigin      | {"example":"general"}                                                                                                                                                    |
+      | variantSucceedingSiblings | [{"dimensionSpacePoint":{"example":"general"},"nodeAggregateId":"eldest-mc-nodeface"},{"dimensionSpacePoint":{"example":"peer"},"nodeAggregateId":"eldest-mc-nodeface"}] |
+      | parentNodeAggregateId     | "sir-david-nodenborough"                                                                                                                                                 |
+    And event at index 13 is of type "NodeGeneralizationVariantWasCreated" with payload:
+      | Key                       | Expected                                                                                                                                 |
+      | contentStreamId           | "cs-identifier"                                                                                                                          |
+      | nodeAggregateId           | "nodewyn-tetherton"                                                                                                                      |
+      | sourceOrigin              | {"example":"source"}                                                                                                                     |
+      | generalizationOrigin      | {"example":"general"}                                                                                                                    |
+      | variantSucceedingSiblings | [{"dimensionSpacePoint":{"example":"general"},"nodeAggregateId":null},{"dimensionSpacePoint":{"example":"peer"},"nodeAggregateId":null}] |
+      | parentNodeAggregateId     | null                                                                                                                                     |
+    And event at index 14 is of type "NodeGeneralizationVariantWasCreated" with payload:
+      | Key                       | Expected                                                                                                                                 |
+      | contentStreamId           | "cs-identifier"                                                                                                                          |
+      | nodeAggregateId           | "nodimer-tetherton"                                                                                                                      |
+      | sourceOrigin              | {"example":"source"}                                                                                                                     |
+      | generalizationOrigin      | {"example":"general"}                                                                                                                    |
+      | variantSucceedingSiblings | [{"dimensionSpacePoint":{"example":"general"},"nodeAggregateId":null},{"dimensionSpacePoint":{"example":"peer"},"nodeAggregateId":null}] |
+      | parentNodeAggregateId     | null                                                                                                                                     |
+
+    And I expect the graph projection to consist of exactly 14 nodes
+    And I expect a node identified by cs-identifier;lady-eleonode-rootford;{} to exist in the content graph
+    And I expect a node identified by cs-identifier;nody-mc-nodeface;{"example":"source"} to exist in the content graph
+    And I expect a node identified by cs-identifier;nody-mc-nodeface;{"example":"general"} to exist in the content graph
+    And I expect a node identified by cs-identifier;nodewyn-tetherton;{"example":"source"} to exist in the content graph
+    And I expect a node identified by cs-identifier;nodewyn-tetherton;{"example":"general"} to exist in the content graph
+    And I expect a node identified by cs-identifier;nodimer-tetherton;{"example":"source"} to exist in the content graph
+    And I expect a node identified by cs-identifier;nodimer-tetherton;{"example":"general"} to exist in the content graph
+    And I expect a node identified by cs-identifier;eldest-mc-nodeface;{"example":"general"} to exist in the content graph
+    And I expect a node identified by cs-identifier;elder-mc-nodeface;{"example":"general"} to exist in the content graph
+    And I expect a node identified by cs-identifier;younger-mc-nodeface;{"example":"general"} to exist in the content graph
+    And I expect a node identified by cs-identifier;youngest-mc-nodeface;{"example":"general"} to exist in the content graph
+    And I expect a node identified by cs-identifier;invariable-mc-nodeface;{"example":"source"} to exist in the content graph
+
+    When I am in workspace "live"
+
+    And I expect the node aggregate "nody-mc-nodeface" to exist
+    And I expect this node aggregate to occupy dimension space points [{"example":"general"},{"example":"source"}]
+    And I expect this node aggregate to cover dimension space points [{"example":"general"},{"example":"source"},{"example":"spec"},{"example":"peer"}]
+
+    And I expect the node aggregate "nodewyn-tetherton" to exist
+    And I expect this node aggregate to occupy dimension space points [{"example":"general"},{"example":"source"}]
+    And I expect this node aggregate to cover dimension space points [{"example":"general"},{"example":"source"},{"example":"spec"},{"example":"peer"}]
+
+    And I expect the node aggregate "nodimer-tetherton" to exist
+    And I expect this node aggregate to occupy dimension space points [{"example":"general"},{"example":"source"}]
+    And I expect this node aggregate to cover dimension space points [{"example":"general"},{"example":"source"},{"example":"spec"},{"example":"peer"}]
+
+    And I expect the node aggregate "invariable-mc-nodeface" to exist
+    And I expect this node aggregate to occupy dimension space points [{"example":"source"}]
+    And I expect this node aggregate to cover dimension space points [{"example":"source"},{"example":"spec"}]
+
+
+    When I am in workspace "live" and dimension space point {"example":"source"}
+    Then I expect the subgraph projection to consist of exactly 11 nodes
+    And I expect node aggregate identifier "lady-eleonode-rootford" to lead to node cs-identifier;lady-eleonode-rootford;{}
+    And the subtree for node aggregate "lady-eleonode-rootford" with node types "" and 4 levels deep should be:
+      | Level | nodeAggregateId            |
+      | 0     | lady-eleonode-rootford     |
+      | 1     | sir-david-nodenborough     |
+      | 2     | eldest-mc-nodeface         |
+      | 2     | elder-mc-nodeface          |
+      | 2     | younger-mc-nodeface        |
+      | 2     | youngest-mc-nodeface       |
+      | 1     | sir-nodeward-nodington-iii |
+      | 2     | nody-mc-nodeface           |
+      | 3     | nodewyn-tetherton          |
+      | 4     | nodimer-tetherton          |
+      | 3     | invariable-mc-nodeface     |
+
+    And I expect node aggregate identifier "sir-david-nodenborough" to lead to node cs-identifier;sir-david-nodenborough;{"example":"general"}
+    And I expect this node to have the following child nodes:
+      | Name              | NodeDiscriminator                                        |
+      | eldest-document   | cs-identifier;eldest-mc-nodeface;{"example":"general"}   |
+      | elder-document    | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
+      | younger-document  | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
+      | youngest-document | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
+
+    And I expect node aggregate identifier "eldest-mc-nodeface" to lead to node cs-identifier;eldest-mc-nodeface;{"example":"general"}
+    And I expect this node to have no preceding siblings
+    And I expect this node to have the following succeeding siblings:
+      | NodeDiscriminator                                        |
+      | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
+      | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
+      | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
+
+    And I expect node aggregate identifier "elder-mc-nodeface" to lead to node cs-identifier;elder-mc-nodeface;{"example":"general"}
+    And I expect this node to have the following preceding siblings:
+      | NodeDiscriminator                                      |
+      | cs-identifier;eldest-mc-nodeface;{"example":"general"} |
+    And I expect this node to have the following succeeding siblings:
+      | NodeDiscriminator                                        |
+      | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
+      | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
+
+    And I expect node aggregate identifier "nody-mc-nodeface" to lead to node cs-identifier;nody-mc-nodeface;{"example":"source"}
+    And I expect this node to have the following child nodes:
+      | Name          | NodeDiscriminator                                         |
+      | tethered-node | cs-identifier;nodewyn-tetherton;{"example":"source"}      |
+      | invariable    | cs-identifier;invariable-mc-nodeface;{"example":"source"} |
+    And I expect this node to have no preceding siblings
+    And I expect this node to have no succeeding siblings
+    And I expect node aggregate identifier "nodewyn-tetherton" to lead to node cs-identifier;nodewyn-tetherton;{"example":"source"}
+    And I expect this node to have the following child nodes:
+      | Name          | NodeDiscriminator                                    |
+      | tethered-leaf | cs-identifier;nodimer-tetherton;{"example":"source"} |
+    And I expect this node to have the following succeeding siblings:
+      | NodeDiscriminator                                         |
+      | cs-identifier;invariable-mc-nodeface;{"example":"source"} |
+    And I expect node aggregate identifier "nodimer-tetherton" to lead to node cs-identifier;nodimer-tetherton;{"example":"source"}
+    And I expect node aggregate identifier "invariable-mc-nodeface" to lead to node cs-identifier;invariable-mc-nodeface;{"example":"source"}
+
+    And I expect node aggregate identifier "younger-mc-nodeface" to lead to node cs-identifier;younger-mc-nodeface;{"example":"general"}
+    And I expect this node to have the following preceding siblings:
+      | NodeDiscriminator                                      |
+      | cs-identifier;elder-mc-nodeface;{"example":"general"}  |
+      | cs-identifier;eldest-mc-nodeface;{"example":"general"} |
+    And I expect this node to have the following succeeding siblings:
+      | NodeDiscriminator                                        |
+      | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
+
+    And I expect node aggregate identifier "youngest-mc-nodeface" to lead to node cs-identifier;youngest-mc-nodeface;{"example":"general"}
+    And I expect this node to have the following preceding siblings:
+      | NodeDiscriminator                                       |
+      | cs-identifier;younger-mc-nodeface;{"example":"general"} |
+      | cs-identifier;elder-mc-nodeface;{"example":"general"}   |
+      | cs-identifier;eldest-mc-nodeface;{"example":"general"}  |
+    And I expect this node to have no succeeding siblings
+
+
+    When I am in workspace "live" and dimension space point {"example":"general"}
+    Then I expect the subgraph projection to consist of exactly 9 nodes
+    And I expect node aggregate identifier "lady-eleonode-rootford" to lead to node cs-identifier;lady-eleonode-rootford;{}
+    And the subtree for node aggregate "lady-eleonode-rootford" with node types "" and 4 levels deep should be:
+      | Level | nodeAggregateId        |
+      | 0     | lady-eleonode-rootford |
+      | 1     | sir-david-nodenborough |
+      | 2     | nody-mc-nodeface       |
+      | 3     | nodewyn-tetherton      |
+      | 4     | nodimer-tetherton      |
+      | 2     | eldest-mc-nodeface     |
+      | 2     | elder-mc-nodeface      |
+      | 2     | younger-mc-nodeface    |
+      | 2     | youngest-mc-nodeface   |
+
+    And I expect node aggregate identifier "sir-david-nodenborough" to lead to node cs-identifier;sir-david-nodenborough;{"example":"general"}
+    And I expect this node to have the following child nodes:
+      | Name              | NodeDiscriminator                                        |
+      | document          | cs-identifier;nody-mc-nodeface;{"example":"general"}     |
+      | eldest-document   | cs-identifier;eldest-mc-nodeface;{"example":"general"}   |
+      | elder-document    | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
+      | younger-document  | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
+      | youngest-document | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
+
+    And I expect node aggregate identifier "eldest-mc-nodeface" to lead to node cs-identifier;eldest-mc-nodeface;{"example":"general"}
+    And I expect this node to have the following preceding siblings:
+      | NodeDiscriminator                                    |
+      | cs-identifier;nody-mc-nodeface;{"example":"general"} |
+    And I expect this node to have the following succeeding siblings:
+      | NodeDiscriminator                                        |
+      | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
+      | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
+      | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
+
+    And I expect node aggregate identifier "elder-mc-nodeface" to lead to node cs-identifier;elder-mc-nodeface;{"example":"general"}
+    And I expect this node to have the following preceding siblings:
+      | NodeDiscriminator                                      |
+      | cs-identifier;eldest-mc-nodeface;{"example":"general"} |
+      | cs-identifier;nody-mc-nodeface;{"example":"general"}   |
+    And I expect this node to have the following succeeding siblings:
+      | NodeDiscriminator                                        |
+      | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
+      | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
+
+    And I expect node aggregate identifier "nody-mc-nodeface" to lead to node cs-identifier;nody-mc-nodeface;{"example":"general"}
+    And I expect this node to have the following child nodes:
+      | Name          | NodeDiscriminator                                     |
+      | tethered-node | cs-identifier;nodewyn-tetherton;{"example":"general"} |
+    And I expect this node to have no preceding siblings
+    And I expect this node to have the following succeeding siblings:
+      | NodeDiscriminator                                        |
+      | cs-identifier;eldest-mc-nodeface;{"example":"general"}   |
+      | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
+      | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
+      | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
+    And I expect node aggregate identifier "nodewyn-tetherton" to lead to node cs-identifier;nodewyn-tetherton;{"example":"general"}
+    And I expect this node to have the following child nodes:
+      | Name          | NodeDiscriminator                                     |
+      | tethered-leaf | cs-identifier;nodimer-tetherton;{"example":"general"} |
+    And I expect node aggregate identifier "nodimer-tetherton" to lead to node cs-identifier;nodimer-tetherton;{"example":"general"}
+    And I expect node aggregate identifier "invariable-mc-nodeface" to lead to no node
+
+    And I expect node aggregate identifier "younger-mc-nodeface" to lead to node cs-identifier;younger-mc-nodeface;{"example":"general"}
+    And I expect this node to have the following preceding siblings:
+      | NodeDiscriminator                                      |
+      | cs-identifier;elder-mc-nodeface;{"example":"general"}  |
+      | cs-identifier;eldest-mc-nodeface;{"example":"general"} |
+      | cs-identifier;nody-mc-nodeface;{"example":"general"}   |
+    And I expect this node to have the following succeeding siblings:
+      | NodeDiscriminator                                        |
+      | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
+
+    And I expect node aggregate identifier "youngest-mc-nodeface" to lead to node cs-identifier;youngest-mc-nodeface;{"example":"general"}
+    And I expect this node to have the following preceding siblings:
+      | NodeDiscriminator                                       |
+      | cs-identifier;younger-mc-nodeface;{"example":"general"} |
+      | cs-identifier;elder-mc-nodeface;{"example":"general"}   |
+      | cs-identifier;eldest-mc-nodeface;{"example":"general"}  |
+      | cs-identifier;nody-mc-nodeface;{"example":"general"}    |
+    And I expect this node to have no succeeding siblings
+
+
+    When I am in workspace "live" and dimension space point {"example":"spec"}
+    Then I expect the subgraph projection to consist of exactly 11 nodes
+    And I expect node aggregate identifier "lady-eleonode-rootford" to lead to node cs-identifier;lady-eleonode-rootford;{}
+    And the subtree for node aggregate "lady-eleonode-rootford" with node types "" and 4 levels deep should be:
+      | Level | nodeAggregateId            |
+      | 0     | lady-eleonode-rootford     |
+      | 1     | sir-david-nodenborough     |
+      | 2     | eldest-mc-nodeface         |
+      | 2     | elder-mc-nodeface          |
+      | 2     | younger-mc-nodeface        |
+      | 2     | youngest-mc-nodeface       |
+      | 1     | sir-nodeward-nodington-iii |
+      | 2     | nody-mc-nodeface           |
+      | 3     | nodewyn-tetherton          |
+      | 4     | nodimer-tetherton          |
+      | 3     | invariable-mc-nodeface     |
+
+    And I expect node aggregate identifier "sir-david-nodenborough" to lead to node cs-identifier;sir-david-nodenborough;{"example":"general"}
+    And I expect this node to have the following child nodes:
+      | Name              | NodeDiscriminator                                        |
+      | eldest-document   | cs-identifier;eldest-mc-nodeface;{"example":"general"}   |
+      | elder-document    | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
+      | younger-document  | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
+      | youngest-document | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
+
+    And I expect node aggregate identifier "eldest-mc-nodeface" to lead to node cs-identifier;eldest-mc-nodeface;{"example":"general"}
+    And I expect this node to have no preceding siblings
+    And I expect this node to have the following succeeding siblings:
+      | NodeDiscriminator                                        |
+      | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
+      | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
+      | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
+
+    And I expect node aggregate identifier "elder-mc-nodeface" to lead to node cs-identifier;elder-mc-nodeface;{"example":"general"}
+    And I expect this node to have the following preceding siblings:
+      | NodeDiscriminator                                      |
+      | cs-identifier;eldest-mc-nodeface;{"example":"general"} |
+    And I expect this node to have the following succeeding siblings:
+      | NodeDiscriminator                                        |
+      | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
+      | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
+
+    And I expect node aggregate identifier "nody-mc-nodeface" to lead to node cs-identifier;nody-mc-nodeface;{"example":"source"}
+    And I expect this node to have the following child nodes:
+      | Name          | NodeDiscriminator                                         |
+      | tethered-node | cs-identifier;nodewyn-tetherton;{"example":"source"}      |
+      | invariable    | cs-identifier;invariable-mc-nodeface;{"example":"source"} |
+    And I expect this node to have no preceding siblings
+    And I expect this node to have no succeeding siblings
+    And I expect node aggregate identifier "nodewyn-tetherton" to lead to node cs-identifier;nodewyn-tetherton;{"example":"source"}
+    And I expect this node to have the following child nodes:
+      | Name          | NodeDiscriminator                                    |
+      | tethered-leaf | cs-identifier;nodimer-tetherton;{"example":"source"} |
+    And I expect node aggregate identifier "nodimer-tetherton" to lead to node cs-identifier;nodimer-tetherton;{"example":"source"}
+    And I expect node aggregate identifier "invariable-mc-nodeface" to lead to node cs-identifier;invariable-mc-nodeface;{"example":"source"}
+
+    And I expect node aggregate identifier "younger-mc-nodeface" to lead to node cs-identifier;younger-mc-nodeface;{"example":"general"}
+    And I expect this node to have the following preceding siblings:
+      | NodeDiscriminator                                      |
+      | cs-identifier;elder-mc-nodeface;{"example":"general"}  |
+      | cs-identifier;eldest-mc-nodeface;{"example":"general"} |
+    And I expect this node to have the following succeeding siblings:
+      | NodeDiscriminator                                        |
+      | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
+
+    And I expect node aggregate identifier "youngest-mc-nodeface" to lead to node cs-identifier;youngest-mc-nodeface;{"example":"general"}
+    And I expect this node to have the following preceding siblings:
+      | NodeDiscriminator                                       |
+      | cs-identifier;younger-mc-nodeface;{"example":"general"} |
+      | cs-identifier;elder-mc-nodeface;{"example":"general"}   |
+      | cs-identifier;eldest-mc-nodeface;{"example":"general"}  |
+    And I expect this node to have no succeeding siblings
+
+    When I am in workspace "live" and dimension space point {"example":"peer"}
+    Then I expect the subgraph projection to consist of exactly 9 nodes
+    And I expect node aggregate identifier "lady-eleonode-rootford" to lead to node cs-identifier;lady-eleonode-rootford;{}
+    And the subtree for node aggregate "lady-eleonode-rootford" with node types "" and 4 levels deep should be:
+      | Level | nodeAggregateId        |
+      | 0     | lady-eleonode-rootford |
+      | 1     | sir-david-nodenborough |
+      | 2     | nody-mc-nodeface       |
+      | 3     | nodewyn-tetherton      |
+      | 4     | nodimer-tetherton      |
+      | 2     | eldest-mc-nodeface     |
+      | 2     | elder-mc-nodeface      |
+      | 2     | younger-mc-nodeface    |
+      | 2     | youngest-mc-nodeface   |
+
+    And I expect node aggregate identifier "sir-david-nodenborough" to lead to node cs-identifier;sir-david-nodenborough;{"example":"general"}
+    And I expect this node to have the following child nodes:
+      | Name              | NodeDiscriminator                                        |
+      | document          | cs-identifier;nody-mc-nodeface;{"example":"general"}     |
+      | eldest-document   | cs-identifier;eldest-mc-nodeface;{"example":"general"}   |
+      | elder-document    | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
+      | younger-document  | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
+      | youngest-document | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
+
+    And I expect node aggregate identifier "eldest-mc-nodeface" to lead to node cs-identifier;eldest-mc-nodeface;{"example":"general"}
+    And I expect this node to have the following preceding siblings:
+      | NodeDiscriminator                                    |
+      | cs-identifier;nody-mc-nodeface;{"example":"general"} |
+    And I expect this node to have the following succeeding siblings:
+      | NodeDiscriminator                                        |
+      | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
+      | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
+      | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
+
+    And I expect node aggregate identifier "elder-mc-nodeface" to lead to node cs-identifier;elder-mc-nodeface;{"example":"general"}
+    And I expect this node to have the following preceding siblings:
+      | NodeDiscriminator                                      |
+      | cs-identifier;eldest-mc-nodeface;{"example":"general"} |
+      | cs-identifier;nody-mc-nodeface;{"example":"general"}   |
+    And I expect this node to have the following succeeding siblings:
+      | NodeDiscriminator                                        |
+      | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
+      | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
+
+    And I expect node aggregate identifier "nody-mc-nodeface" to lead to node cs-identifier;nody-mc-nodeface;{"example":"general"}
+    And I expect this node to have the following child nodes:
+      | Name          | NodeDiscriminator                                     |
+      | tethered-node | cs-identifier;nodewyn-tetherton;{"example":"general"} |
+    And I expect this node to have no preceding siblings
+    And I expect this node to have the following succeeding siblings:
+      | NodeDiscriminator                                        |
+      | cs-identifier;eldest-mc-nodeface;{"example":"general"}   |
+      | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
+      | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
+      | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
+    And I expect node aggregate identifier "nodewyn-tetherton" to lead to node cs-identifier;nodewyn-tetherton;{"example":"general"}
+    And I expect this node to have the following child nodes:
+      | Name          | NodeDiscriminator                                     |
+      | tethered-leaf | cs-identifier;nodimer-tetherton;{"example":"general"} |
+    And I expect node aggregate identifier "nodimer-tetherton" to lead to node cs-identifier;nodimer-tetherton;{"example":"general"}
+    And I expect node aggregate identifier "invariable-mc-nodeface" to lead to no node
+
+    And I expect node aggregate identifier "younger-mc-nodeface" to lead to node cs-identifier;younger-mc-nodeface;{"example":"general"}
+    And I expect this node to have the following preceding siblings:
+      | NodeDiscriminator                                      |
+      | cs-identifier;elder-mc-nodeface;{"example":"general"}  |
+      | cs-identifier;eldest-mc-nodeface;{"example":"general"} |
+      | cs-identifier;nody-mc-nodeface;{"example":"general"}   |
+    And I expect this node to have the following succeeding siblings:
+      | NodeDiscriminator                                        |
+      | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
+
+    And I expect node aggregate identifier "youngest-mc-nodeface" to lead to node cs-identifier;youngest-mc-nodeface;{"example":"general"}
+    And I expect this node to have the following preceding siblings:
+      | NodeDiscriminator                                       |
+      | cs-identifier;younger-mc-nodeface;{"example":"general"} |
+      | cs-identifier;elder-mc-nodeface;{"example":"general"}   |
+      | cs-identifier;eldest-mc-nodeface;{"example":"general"}  |
+      | cs-identifier;nody-mc-nodeface;{"example":"general"}    |
+    And I expect this node to have no succeeding siblings
+
+  # Scenario: Create generalization variant to a new parent before the first of its new siblings - which does not exist in all variants
+  # As this requires deletion of a generalization: @see ../07-NodeRemoval/08-CreateNodeGeneralizationVariant-NewParent-AfterRemoval.feature
+
+  # Scenario: Create generalization variant to a new parent before one of its new siblings, which is partially the first
+  # As this requires deletion of a generalization: @see ../07-NodeRemoval/08-CreateNodeGeneralizationVariant-NewParent-AfterRemoval.feature
+
+  Scenario: Create generalization variant to a new parent before one of its new siblings, which is not the first
+    When the command CreateNodeVariant is executed with payload:
+      | Key                              | Value                    |
+      | nodeAggregateId                  | "nody-mc-nodeface"       |
+      | sourceOrigin                     | {"example":"source"}     |
+      | targetOrigin                     | {"example":"general"}    |
       | parentNodeAggregateId            | "sir-david-nodenborough" |
       | succeedingSiblingNodeAggregateId | "elder-mc-nodeface"      |
     Then I expect exactly 15 events to be published on stream "ContentStream:cs-identifier"
-    And event at index 12 is of type "NodeSpecializationVariantWasCreated" with payload:
-      | Key                    | Expected                                                                                                                                                              |
-      | contentStreamId        | "cs-identifier"                                                                                                                                                       |
-      | nodeAggregateId        | "nody-mc-nodeface"                                                                                                                                                    |
-      | sourceOrigin           | {"example":"general"}                                                                                                                                                 |
-      | generalizationOrigin   | {"example":"source"}                                                                                                                                                  |
-      | generalizationSiblings | [{"dimensionSpacePoint":{"example":"source"},"nodeAggregateId":"elder-mc-nodeface"},{"dimensionSpacePoint":{"example":"spec"},"nodeAggregateId":"elder-mc-nodeface"}] |
-      | parentNodeAggregateId  | "sir-david-nodenborough"                                                                                                                                              |
-    And event at index 13 is of type "NodeSpecializationVariantWasCreated" with payload:
-      | Key                    | Expected                                                                                                                                                                        |
-      | contentStreamId        | "cs-identifier"                                                                                                                                                                 |
-      | nodeAggregateId        | "nodewyn-tetherton"                                                                                                                                                             |
-      | sourceOrigin           | {"example":"general"}                                                                                                                                                           |
-      | generalizationOrigin   | {"example":"source"}                                                                                                                                                            |
-      | generalizationSiblings | [{"dimensionSpacePoint":{"example":"source"},"nodeAggregateId":"invariable-mc-nodeface"},{"dimensionSpacePoint":{"example":"spec"},"nodeAggregateId":"invariable-mc-nodeface"}] |
-      | parentNodeAggregateId  | null                                                                                                                                                                            |
-    And event at index 14 is of type "NodeSpecializationVariantWasCreated" with payload:
-      | Key                    | Expected                                                                                                                                |
-      | contentStreamId        | "cs-identifier"                                                                                                                         |
-      | nodeAggregateId        | "nodimer-tetherton"                                                                                                                     |
-      | sourceOrigin           | {"example":"general"}                                                                                                                   |
-      | generalizationOrigin   | {"example":"source"}                                                                                                                    |
-      | generalizationSiblings | [{"dimensionSpacePoint":{"example":"source"},"nodeAggregateId":null},{"dimensionSpacePoint":{"example":"spec"},"nodeAggregateId":null}] |
-      | parentNodeAggregateId  | null                                                                                                                                    |
+    And event at index 12 is of type "NodeGeneralizationVariantWasCreated" with payload:
+      | Key                       | Expected                                                                                                                                                               |
+      | contentStreamId           | "cs-identifier"                                                                                                                                                        |
+      | nodeAggregateId           | "nody-mc-nodeface"                                                                                                                                                     |
+      | sourceOrigin              | {"example":"source"}                                                                                                                                                   |
+      | generalizationOrigin      | {"example":"general"}                                                                                                                                                  |
+      | variantSucceedingSiblings | [{"dimensionSpacePoint":{"example":"general"},"nodeAggregateId":"elder-mc-nodeface"},{"dimensionSpacePoint":{"example":"peer"},"nodeAggregateId":"elder-mc-nodeface"}] |
+      | parentNodeAggregateId     | "sir-david-nodenborough"                                                                                                                                               |
+    And event at index 13 is of type "NodeGeneralizationVariantWasCreated" with payload:
+      | Key                       | Expected                                                                                                                                 |
+      | contentStreamId           | "cs-identifier"                                                                                                                          |
+      | nodeAggregateId           | "nodewyn-tetherton"                                                                                                                      |
+      | sourceOrigin              | {"example":"source"}                                                                                                                     |
+      | generalizationOrigin      | {"example":"general"}                                                                                                                    |
+      | variantSucceedingSiblings | [{"dimensionSpacePoint":{"example":"general"},"nodeAggregateId":null},{"dimensionSpacePoint":{"example":"peer"},"nodeAggregateId":null}] |
+      | parentNodeAggregateId     | null                                                                                                                                     |
+    And event at index 14 is of type "NodeGeneralizationVariantWasCreated" with payload:
+      | Key                       | Expected                                                                                                                                 |
+      | contentStreamId           | "cs-identifier"                                                                                                                          |
+      | nodeAggregateId           | "nodimer-tetherton"                                                                                                                      |
+      | sourceOrigin              | {"example":"source"}                                                                                                                     |
+      | generalizationOrigin      | {"example":"general"}                                                                                                                    |
+      | variantSucceedingSiblings | [{"dimensionSpacePoint":{"example":"general"},"nodeAggregateId":null},{"dimensionSpacePoint":{"example":"peer"},"nodeAggregateId":null}] |
+      | parentNodeAggregateId     | null                                                                                                                                     |
 
     And I expect the graph projection to consist of exactly 14 nodes
     And I expect a node identified by cs-identifier;lady-eleonode-rootford;{} to exist in the content graph
-    And I expect a node identified by cs-identifier;nody-mc-nodeface;{"example":"general"} to exist in the content graph
     And I expect a node identified by cs-identifier;nody-mc-nodeface;{"example":"source"} to exist in the content graph
-    And I expect a node identified by cs-identifier;nodewyn-tetherton;{"example":"general"} to exist in the content graph
+    And I expect a node identified by cs-identifier;nody-mc-nodeface;{"example":"general"} to exist in the content graph
     And I expect a node identified by cs-identifier;nodewyn-tetherton;{"example":"source"} to exist in the content graph
-    And I expect a node identified by cs-identifier;nodimer-tetherton;{"example":"general"} to exist in the content graph
+    And I expect a node identified by cs-identifier;nodewyn-tetherton;{"example":"general"} to exist in the content graph
     And I expect a node identified by cs-identifier;nodimer-tetherton;{"example":"source"} to exist in the content graph
+    And I expect a node identified by cs-identifier;nodimer-tetherton;{"example":"general"} to exist in the content graph
     And I expect a node identified by cs-identifier;eldest-mc-nodeface;{"example":"general"} to exist in the content graph
     And I expect a node identified by cs-identifier;elder-mc-nodeface;{"example":"general"} to exist in the content graph
     And I expect a node identified by cs-identifier;younger-mc-nodeface;{"example":"general"} to exist in the content graph
     And I expect a node identified by cs-identifier;youngest-mc-nodeface;{"example":"general"} to exist in the content graph
-    And I expect a node identified by cs-identifier;invariable-mc-nodeface;{"example":"general"} to exist in the content graph
+    And I expect a node identified by cs-identifier;invariable-mc-nodeface;{"example":"source"} to exist in the content graph
 
     When I am in workspace "live"
 
@@ -503,8 +883,8 @@ Feature: Create node specialization
     And I expect this node aggregate to cover dimension space points [{"example":"general"},{"example":"source"},{"example":"spec"},{"example":"peer"}]
 
     And I expect the node aggregate "invariable-mc-nodeface" to exist
-    And I expect this node aggregate to occupy dimension space points [{"example":"general"}]
-    And I expect this node aggregate to cover dimension space points [{"example":"general"},{"example":"source"},{"example":"spec"},{"example":"peer"}]
+    And I expect this node aggregate to occupy dimension space points [{"example":"source"}]
+    And I expect this node aggregate to cover dimension space points [{"example":"source"},{"example":"spec"}]
 
     When I am in workspace "live" and dimension space point {"example":"source"}
     Then I expect the subgraph projection to consist of exactly 11 nodes
@@ -514,20 +894,19 @@ Feature: Create node specialization
       | 0     | lady-eleonode-rootford     |
       | 1     | sir-david-nodenborough     |
       | 2     | eldest-mc-nodeface         |
-      | 2     | nody-mc-nodeface           |
-      | 3     | nodewyn-tetherton          |
-      | 4     | nodimer-tetherton          |
-      | 3     | invariable-mc-nodeface     |
       | 2     | elder-mc-nodeface          |
       | 2     | younger-mc-nodeface        |
       | 2     | youngest-mc-nodeface       |
       | 1     | sir-nodeward-nodington-iii |
+      | 2     | nody-mc-nodeface           |
+      | 3     | nodewyn-tetherton          |
+      | 4     | nodimer-tetherton          |
+      | 3     | invariable-mc-nodeface     |
 
     And I expect node aggregate identifier "sir-david-nodenborough" to lead to node cs-identifier;sir-david-nodenborough;{"example":"general"}
     And I expect this node to have the following child nodes:
       | Name              | NodeDiscriminator                                        |
       | eldest-document   | cs-identifier;eldest-mc-nodeface;{"example":"general"}   |
-      | document          | cs-identifier;nody-mc-nodeface;{"example":"source"}      |
       | elder-document    | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
       | younger-document  | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
       | youngest-document | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
@@ -536,7 +915,6 @@ Feature: Create node specialization
     And I expect this node to have no preceding siblings
     And I expect this node to have the following succeeding siblings:
       | NodeDiscriminator                                        |
-      | cs-identifier;nody-mc-nodeface;{"example":"source"}      |
       | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
       | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
       | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
@@ -544,7 +922,6 @@ Feature: Create node specialization
     And I expect node aggregate identifier "elder-mc-nodeface" to lead to node cs-identifier;elder-mc-nodeface;{"example":"general"}
     And I expect this node to have the following preceding siblings:
       | NodeDiscriminator                                      |
-      | cs-identifier;nody-mc-nodeface;{"example":"source"}    |
       | cs-identifier;eldest-mc-nodeface;{"example":"general"} |
     And I expect this node to have the following succeeding siblings:
       | NodeDiscriminator                                        |
@@ -553,29 +930,22 @@ Feature: Create node specialization
 
     And I expect node aggregate identifier "nody-mc-nodeface" to lead to node cs-identifier;nody-mc-nodeface;{"example":"source"}
     And I expect this node to have the following child nodes:
-      | Name          | NodeDiscriminator                                          |
-      | tethered-node | cs-identifier;nodewyn-tetherton;{"example":"source"}       |
-      | invariable    | cs-identifier;invariable-mc-nodeface;{"example":"general"} |
-    And I expect this node to have the following preceding siblings:
-      | NodeDiscriminator                                      |
-      | cs-identifier;eldest-mc-nodeface;{"example":"general"} |
-    And I expect this node to have the following succeeding siblings:
-      | NodeDiscriminator                                        |
-      | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
-      | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
-      | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
+      | Name          | NodeDiscriminator                                         |
+      | tethered-node | cs-identifier;nodewyn-tetherton;{"example":"source"}      |
+      | invariable    | cs-identifier;invariable-mc-nodeface;{"example":"source"} |
+    And I expect this node to have no preceding siblings
+    And I expect this node to have no succeeding siblings
     And I expect node aggregate identifier "nodewyn-tetherton" to lead to node cs-identifier;nodewyn-tetherton;{"example":"source"}
     And I expect this node to have the following child nodes:
       | Name          | NodeDiscriminator                                    |
       | tethered-leaf | cs-identifier;nodimer-tetherton;{"example":"source"} |
     And I expect node aggregate identifier "nodimer-tetherton" to lead to node cs-identifier;nodimer-tetherton;{"example":"source"}
-    And I expect node aggregate identifier "invariable-mc-nodeface" to lead to node cs-identifier;invariable-mc-nodeface;{"example":"general"}
+    And I expect node aggregate identifier "invariable-mc-nodeface" to lead to node cs-identifier;invariable-mc-nodeface;{"example":"source"}
 
     And I expect node aggregate identifier "younger-mc-nodeface" to lead to node cs-identifier;younger-mc-nodeface;{"example":"general"}
     And I expect this node to have the following preceding siblings:
       | NodeDiscriminator                                      |
       | cs-identifier;elder-mc-nodeface;{"example":"general"}  |
-      | cs-identifier;nody-mc-nodeface;{"example":"source"}    |
       | cs-identifier;eldest-mc-nodeface;{"example":"general"} |
     And I expect this node to have the following succeeding siblings:
       | NodeDiscriminator                                        |
@@ -586,40 +956,38 @@ Feature: Create node specialization
       | NodeDiscriminator                                       |
       | cs-identifier;younger-mc-nodeface;{"example":"general"} |
       | cs-identifier;elder-mc-nodeface;{"example":"general"}   |
-      | cs-identifier;nody-mc-nodeface;{"example":"source"}     |
       | cs-identifier;eldest-mc-nodeface;{"example":"general"}  |
     And I expect this node to have no succeeding siblings
 
 
     When I am in workspace "live" and dimension space point {"example":"general"}
-    Then I expect the subgraph projection to consist of exactly 11 nodes
+    Then I expect the subgraph projection to consist of exactly 9 nodes
     And I expect node aggregate identifier "lady-eleonode-rootford" to lead to node cs-identifier;lady-eleonode-rootford;{}
     And the subtree for node aggregate "lady-eleonode-rootford" with node types "" and 4 levels deep should be:
-      | Level | nodeAggregateId            |
-      | 0     | lady-eleonode-rootford     |
-      | 1     | sir-david-nodenborough     |
-      | 2     | eldest-mc-nodeface         |
-      | 2     | elder-mc-nodeface          |
-      | 2     | younger-mc-nodeface        |
-      | 2     | youngest-mc-nodeface       |
-      | 1     | sir-nodeward-nodington-iii |
-      | 2     | nody-mc-nodeface           |
-      | 3     | nodewyn-tetherton          |
-      | 4     | nodimer-tetherton          |
-      | 3     | invariable-mc-nodeface     |
+      | Level | nodeAggregateId        |
+      | 0     | lady-eleonode-rootford |
+      | 1     | sir-david-nodenborough |
+      | 2     | eldest-mc-nodeface     |
+      | 2     | nody-mc-nodeface       |
+      | 3     | nodewyn-tetherton      |
+      | 4     | nodimer-tetherton      |
+      | 2     | elder-mc-nodeface      |
+      | 2     | younger-mc-nodeface    |
+      | 2     | youngest-mc-nodeface   |
 
     And I expect node aggregate identifier "sir-david-nodenborough" to lead to node cs-identifier;sir-david-nodenborough;{"example":"general"}
     And I expect this node to have the following child nodes:
       | Name              | NodeDiscriminator                                        |
       | eldest-document   | cs-identifier;eldest-mc-nodeface;{"example":"general"}   |
+      | document          | cs-identifier;nody-mc-nodeface;{"example":"general"}     |
       | elder-document    | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
       | younger-document  | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
       | youngest-document | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
 
     And I expect node aggregate identifier "eldest-mc-nodeface" to lead to node cs-identifier;eldest-mc-nodeface;{"example":"general"}
-    And I expect this node to have no preceding siblings
     And I expect this node to have the following succeeding siblings:
       | NodeDiscriminator                                        |
+      | cs-identifier;nody-mc-nodeface;{"example":"general"}     |
       | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
       | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
       | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
@@ -627,6 +995,7 @@ Feature: Create node specialization
     And I expect node aggregate identifier "elder-mc-nodeface" to lead to node cs-identifier;elder-mc-nodeface;{"example":"general"}
     And I expect this node to have the following preceding siblings:
       | NodeDiscriminator                                      |
+      | cs-identifier;nody-mc-nodeface;{"example":"general"}   |
       | cs-identifier;eldest-mc-nodeface;{"example":"general"} |
     And I expect this node to have the following succeeding siblings:
       | NodeDiscriminator                                        |
@@ -635,22 +1004,29 @@ Feature: Create node specialization
 
     And I expect node aggregate identifier "nody-mc-nodeface" to lead to node cs-identifier;nody-mc-nodeface;{"example":"general"}
     And I expect this node to have the following child nodes:
-      | Name          | NodeDiscriminator                                          |
-      | tethered-node | cs-identifier;nodewyn-tetherton;{"example":"general"}      |
-      | invariable    | cs-identifier;invariable-mc-nodeface;{"example":"general"} |
-    And I expect this node to have no preceding siblings
-    And I expect this node to have no succeeding siblings
+      | Name          | NodeDiscriminator                                     |
+      | tethered-node | cs-identifier;nodewyn-tetherton;{"example":"general"} |
+    And I expect this node to have the following preceding siblings:
+      | NodeDiscriminator                                      |
+      | cs-identifier;eldest-mc-nodeface;{"example":"general"} |
+    And I expect this node to have the following succeeding siblings:
+      | NodeDiscriminator                                        |
+      | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
+      | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
+      | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
+
     And I expect node aggregate identifier "nodewyn-tetherton" to lead to node cs-identifier;nodewyn-tetherton;{"example":"general"}
     And I expect this node to have the following child nodes:
       | Name          | NodeDiscriminator                                     |
       | tethered-leaf | cs-identifier;nodimer-tetherton;{"example":"general"} |
     And I expect node aggregate identifier "nodimer-tetherton" to lead to node cs-identifier;nodimer-tetherton;{"example":"general"}
-    And I expect node aggregate identifier "invariable-mc-nodeface" to lead to node cs-identifier;invariable-mc-nodeface;{"example":"general"}
+    And I expect node aggregate identifier "invariable-mc-nodeface" to lead to no node
 
     And I expect node aggregate identifier "younger-mc-nodeface" to lead to node cs-identifier;younger-mc-nodeface;{"example":"general"}
     And I expect this node to have the following preceding siblings:
       | NodeDiscriminator                                      |
       | cs-identifier;elder-mc-nodeface;{"example":"general"}  |
+      | cs-identifier;nody-mc-nodeface;{"example":"general"}   |
       | cs-identifier;eldest-mc-nodeface;{"example":"general"} |
     And I expect this node to have the following succeeding siblings:
       | NodeDiscriminator                                        |
@@ -661,6 +1037,7 @@ Feature: Create node specialization
       | NodeDiscriminator                                       |
       | cs-identifier;younger-mc-nodeface;{"example":"general"} |
       | cs-identifier;elder-mc-nodeface;{"example":"general"}   |
+      | cs-identifier;nody-mc-nodeface;{"example":"general"}    |
       | cs-identifier;eldest-mc-nodeface;{"example":"general"}  |
     And I expect this node to have no succeeding siblings
 
@@ -673,20 +1050,19 @@ Feature: Create node specialization
       | 0     | lady-eleonode-rootford     |
       | 1     | sir-david-nodenborough     |
       | 2     | eldest-mc-nodeface         |
-      | 2     | nody-mc-nodeface           |
-      | 3     | nodewyn-tetherton          |
-      | 4     | nodimer-tetherton          |
-      | 3     | invariable-mc-nodeface     |
       | 2     | elder-mc-nodeface          |
       | 2     | younger-mc-nodeface        |
       | 2     | youngest-mc-nodeface       |
       | 1     | sir-nodeward-nodington-iii |
+      | 2     | nody-mc-nodeface           |
+      | 3     | nodewyn-tetherton          |
+      | 4     | nodimer-tetherton          |
+      | 3     | invariable-mc-nodeface     |
 
     And I expect node aggregate identifier "sir-david-nodenborough" to lead to node cs-identifier;sir-david-nodenborough;{"example":"general"}
     And I expect this node to have the following child nodes:
       | Name              | NodeDiscriminator                                        |
       | eldest-document   | cs-identifier;eldest-mc-nodeface;{"example":"general"}   |
-      | document          | cs-identifier;nody-mc-nodeface;{"example":"source"}      |
       | elder-document    | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
       | younger-document  | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
       | youngest-document | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
@@ -694,14 +1070,12 @@ Feature: Create node specialization
     And I expect this node to have no preceding siblings
     And I expect this node to have the following succeeding siblings:
       | NodeDiscriminator                                        |
-      | cs-identifier;nody-mc-nodeface;{"example":"source"}      |
       | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
       | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
       | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
     And I expect node aggregate identifier "elder-mc-nodeface" to lead to node cs-identifier;elder-mc-nodeface;{"example":"general"}
     And I expect this node to have the following preceding siblings:
       | NodeDiscriminator                                      |
-      | cs-identifier;nody-mc-nodeface;{"example":"source"}    |
       | cs-identifier;eldest-mc-nodeface;{"example":"general"} |
     And I expect this node to have the following succeeding siblings:
       | NodeDiscriminator                                        |
@@ -709,28 +1083,22 @@ Feature: Create node specialization
       | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
     And I expect node aggregate identifier "nody-mc-nodeface" to lead to node cs-identifier;nody-mc-nodeface;{"example":"source"}
     And I expect this node to have the following child nodes:
-      | Name          | NodeDiscriminator                                          |
-      | tethered-node | cs-identifier;nodewyn-tetherton;{"example":"source"}       |
-      | invariable    | cs-identifier;invariable-mc-nodeface;{"example":"general"} |
-    And I expect this node to have the following preceding siblings:
-      | NodeDiscriminator                                      |
-      | cs-identifier;eldest-mc-nodeface;{"example":"general"} |
-    And I expect this node to have the following succeeding siblings:
-      | NodeDiscriminator                                        |
-      | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
-      | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
-      | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
+      | Name          | NodeDiscriminator                                         |
+      | tethered-node | cs-identifier;nodewyn-tetherton;{"example":"source"}      |
+      | invariable    | cs-identifier;invariable-mc-nodeface;{"example":"source"} |
+    And I expect this node to have no preceding siblings
+    And I expect this node to have no succeeding siblings
+
     And I expect node aggregate identifier "nodewyn-tetherton" to lead to node cs-identifier;nodewyn-tetherton;{"example":"source"}
     And I expect this node to have the following child nodes:
       | Name          | NodeDiscriminator                                    |
       | tethered-leaf | cs-identifier;nodimer-tetherton;{"example":"source"} |
     And I expect node aggregate identifier "nodimer-tetherton" to lead to node cs-identifier;nodimer-tetherton;{"example":"source"}
-    And I expect node aggregate identifier "invariable-mc-nodeface" to lead to node cs-identifier;invariable-mc-nodeface;{"example":"general"}
+    And I expect node aggregate identifier "invariable-mc-nodeface" to lead to node cs-identifier;invariable-mc-nodeface;{"example":"source"}
     And I expect node aggregate identifier "younger-mc-nodeface" to lead to node cs-identifier;younger-mc-nodeface;{"example":"general"}
     And I expect this node to have the following preceding siblings:
       | NodeDiscriminator                                      |
       | cs-identifier;elder-mc-nodeface;{"example":"general"}  |
-      | cs-identifier;nody-mc-nodeface;{"example":"source"}    |
       | cs-identifier;eldest-mc-nodeface;{"example":"general"} |
     And I expect this node to have the following succeeding siblings:
       | NodeDiscriminator                                        |
@@ -740,32 +1108,30 @@ Feature: Create node specialization
       | NodeDiscriminator                                       |
       | cs-identifier;younger-mc-nodeface;{"example":"general"} |
       | cs-identifier;elder-mc-nodeface;{"example":"general"}   |
-      | cs-identifier;nody-mc-nodeface;{"example":"source"}     |
       | cs-identifier;eldest-mc-nodeface;{"example":"general"}  |
     And I expect this node to have no succeeding siblings
 
 
     When I am in workspace "live" and dimension space point {"example":"peer"}
-    Then I expect the subgraph projection to consist of exactly 11 nodes
+    Then I expect the subgraph projection to consist of exactly 9 nodes
     And I expect node aggregate identifier "lady-eleonode-rootford" to lead to node cs-identifier;lady-eleonode-rootford;{}
     And the subtree for node aggregate "lady-eleonode-rootford" with node types "" and 4 levels deep should be:
-      | Level | nodeAggregateId            |
-      | 0     | lady-eleonode-rootford     |
-      | 1     | sir-david-nodenborough     |
-      | 2     | eldest-mc-nodeface         |
-      | 2     | elder-mc-nodeface          |
-      | 2     | younger-mc-nodeface        |
-      | 2     | youngest-mc-nodeface       |
-      | 1     | sir-nodeward-nodington-iii |
-      | 2     | nody-mc-nodeface           |
-      | 3     | nodewyn-tetherton          |
-      | 4     | nodimer-tetherton          |
-      | 3     | invariable-mc-nodeface     |
+      | Level | nodeAggregateId        |
+      | 0     | lady-eleonode-rootford |
+      | 1     | sir-david-nodenborough |
+      | 2     | eldest-mc-nodeface     |
+      | 2     | nody-mc-nodeface       |
+      | 3     | nodewyn-tetherton      |
+      | 4     | nodimer-tetherton      |
+      | 2     | elder-mc-nodeface      |
+      | 2     | younger-mc-nodeface    |
+      | 2     | youngest-mc-nodeface   |
 
     And I expect node aggregate identifier "sir-david-nodenborough" to lead to node cs-identifier;sir-david-nodenborough;{"example":"general"}
     And I expect this node to have the following child nodes:
       | Name              | NodeDiscriminator                                        |
       | eldest-document   | cs-identifier;eldest-mc-nodeface;{"example":"general"}   |
+      | document          | cs-identifier;nody-mc-nodeface;{"example":"general"}     |
       | elder-document    | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
       | younger-document  | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
       | youngest-document | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
@@ -774,6 +1140,7 @@ Feature: Create node specialization
     And I expect this node to have no preceding siblings
     And I expect this node to have the following succeeding siblings:
       | NodeDiscriminator                                        |
+      | cs-identifier;nody-mc-nodeface;{"example":"general"}     |
       | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
       | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
       | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
@@ -781,6 +1148,7 @@ Feature: Create node specialization
     And I expect node aggregate identifier "elder-mc-nodeface" to lead to node cs-identifier;elder-mc-nodeface;{"example":"general"}
     And I expect this node to have the following preceding siblings:
       | NodeDiscriminator                                      |
+      | cs-identifier;nody-mc-nodeface;{"example":"general"}   |
       | cs-identifier;eldest-mc-nodeface;{"example":"general"} |
     And I expect this node to have the following succeeding siblings:
       | NodeDiscriminator                                        |
@@ -789,22 +1157,28 @@ Feature: Create node specialization
 
     And I expect node aggregate identifier "nody-mc-nodeface" to lead to node cs-identifier;nody-mc-nodeface;{"example":"general"}
     And I expect this node to have the following child nodes:
-      | Name          | NodeDiscriminator                                          |
-      | tethered-node | cs-identifier;nodewyn-tetherton;{"example":"general"}      |
-      | invariable    | cs-identifier;invariable-mc-nodeface;{"example":"general"} |
-    And I expect this node to have no preceding siblings
-    And I expect this node to have no succeeding siblings
+      | Name          | NodeDiscriminator                                     |
+      | tethered-node | cs-identifier;nodewyn-tetherton;{"example":"general"} |
+    And I expect this node to have the following preceding siblings:
+      | NodeDiscriminator                                      |
+      | cs-identifier;eldest-mc-nodeface;{"example":"general"} |
+    And I expect this node to have the following succeeding siblings:
+      | NodeDiscriminator                                        |
+      | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
+      | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
+      | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
+
     And I expect node aggregate identifier "nodewyn-tetherton" to lead to node cs-identifier;nodewyn-tetherton;{"example":"general"}
     And I expect this node to have the following child nodes:
       | Name          | NodeDiscriminator                                     |
       | tethered-leaf | cs-identifier;nodimer-tetherton;{"example":"general"} |
     And I expect node aggregate identifier "nodimer-tetherton" to lead to node cs-identifier;nodimer-tetherton;{"example":"general"}
-    And I expect node aggregate identifier "invariable-mc-nodeface" to lead to node cs-identifier;invariable-mc-nodeface;{"example":"general"}
 
     And I expect node aggregate identifier "younger-mc-nodeface" to lead to node cs-identifier;younger-mc-nodeface;{"example":"general"}
     And I expect this node to have the following preceding siblings:
       | NodeDiscriminator                                      |
       | cs-identifier;elder-mc-nodeface;{"example":"general"}  |
+      | cs-identifier;nody-mc-nodeface;{"example":"general"}   |
       | cs-identifier;eldest-mc-nodeface;{"example":"general"} |
     And I expect this node to have the following succeeding siblings:
       | NodeDiscriminator                                        |
@@ -815,62 +1189,63 @@ Feature: Create node specialization
       | NodeDiscriminator                                       |
       | cs-identifier;younger-mc-nodeface;{"example":"general"} |
       | cs-identifier;elder-mc-nodeface;{"example":"general"}   |
+      | cs-identifier;nody-mc-nodeface;{"example":"general"}    |
       | cs-identifier;eldest-mc-nodeface;{"example":"general"}  |
     And I expect this node to have no succeeding siblings
 
-  # Scenario: Create specialization variant to a new parent before one of its new siblings, which is not the first and does not exist in all variants
-  # As this requires deletion of a specialization: @see ../07-NodeRemoval/07-CreateNodeSpecializationVariant-NewParent-AfterDeletion.feature
+  # Scenario: Create generalization variant to a new parent before one of its new siblings, which is not the first and does not exist in all variants
+  # As this requires deletion of a generalization: @see ../07-NodeRemoval/08-CreateNodeGeneralizationVariant-NewParent-AfterRemoval.feature
 
-  # Scenario: Create specialization variant to a new parent before one of its new siblings, which is the last and does not exist in all variants
-  # As this requires deletion of a specialization: @see ../07-NodeRemoval/07-CreateNodeSpecializationVariant-NewParent-AfterDeletion.feature
+  # Scenario: Create generalization variant to a new parent before one of its new siblings, which is the last and does not exist in all variants
+  # As this requires deletion of a generalization: @see ../07-NodeRemoval/08-CreateNodeGeneralizationVariant-NewParent-AfterRemoval.feature
 
-  Scenario: Create specialization variant to a new parent after one of its new siblings, which is not the last
+  Scenario: Create generalization variant to a new parent after one of its new siblings, which is not the last
     When the command CreateNodeVariant is executed with payload:
       | Key                             | Value                    |
       | nodeAggregateId                 | "nody-mc-nodeface"       |
-      | sourceOrigin                    | {"example":"general"}    |
-      | targetOrigin                    | {"example":"source"}     |
+      | sourceOrigin                    | {"example":"source"}     |
+      | targetOrigin                    | {"example":"general"}    |
       | parentNodeAggregateId           | "sir-david-nodenborough" |
       | precedingSiblingNodeAggregateId | "younger-mc-nodeface"    |
     Then I expect exactly 15 events to be published on stream "ContentStream:cs-identifier"
-    And event at index 12 is of type "NodeSpecializationVariantWasCreated" with payload:
-      | Key                    | Expected                                                                                                                                                                    |
-      | contentStreamId        | "cs-identifier"                                                                                                                                                             |
-      | nodeAggregateId        | "nody-mc-nodeface"                                                                                                                                                          |
-      | sourceOrigin           | {"example":"general"}                                                                                                                                                       |
-      | generalizationOrigin   | {"example":"source"}                                                                                                                                                        |
-      | generalizationSiblings | [{"dimensionSpacePoint":{"example":"source"},"nodeAggregateId":"youngest-mc-nodeface"},{"dimensionSpacePoint":{"example":"spec"},"nodeAggregateId":"youngest-mc-nodeface"}] |
-      | parentNodeAggregateId  | "sir-david-nodenborough"                                                                                                                                                    |
-    And event at index 13 is of type "NodeSpecializationVariantWasCreated" with payload:
-      | Key                    | Expected                                                                                                                                                                        |
-      | contentStreamId        | "cs-identifier"                                                                                                                                                                 |
-      | nodeAggregateId        | "nodewyn-tetherton"                                                                                                                                                             |
-      | sourceOrigin           | {"example":"general"}                                                                                                                                                           |
-      | generalizationOrigin   | {"example":"source"}                                                                                                                                                            |
-      | generalizationSiblings | [{"dimensionSpacePoint":{"example":"source"},"nodeAggregateId":"invariable-mc-nodeface"},{"dimensionSpacePoint":{"example":"spec"},"nodeAggregateId":"invariable-mc-nodeface"}] |
-      | parentNodeAggregateId  | null                                                                                                                                                                            |
-    And event at index 14 is of type "NodeSpecializationVariantWasCreated" with payload:
-      | Key                    | Expected                                                                                                                                |
-      | contentStreamId        | "cs-identifier"                                                                                                                         |
-      | nodeAggregateId        | "nodimer-tetherton"                                                                                                                     |
-      | sourceOrigin           | {"example":"general"}                                                                                                                   |
-      | generalizationOrigin   | {"example":"source"}                                                                                                                    |
-      | generalizationSiblings | [{"dimensionSpacePoint":{"example":"source"},"nodeAggregateId":null},{"dimensionSpacePoint":{"example":"spec"},"nodeAggregateId":null}] |
-      | parentNodeAggregateId  | null                                                                                                                                    |
+    And event at index 12 is of type "NodeGeneralizationVariantWasCreated" with payload:
+      | Key                       | Expected                                                                                                                                                                     |
+      | contentStreamId           | "cs-identifier"                                                                                                                                                              |
+      | nodeAggregateId           | "nody-mc-nodeface"                                                                                                                                                           |
+      | sourceOrigin              | {"example":"source"}                                                                                                                                                         |
+      | generalizationOrigin      | {"example":"general"}                                                                                                                                                        |
+      | variantSucceedingSiblings | [{"dimensionSpacePoint":{"example":"general"},"nodeAggregateId":"youngest-mc-nodeface"},{"dimensionSpacePoint":{"example":"peer"},"nodeAggregateId":"youngest-mc-nodeface"}] |
+      | parentNodeAggregateId     | "sir-david-nodenborough"                                                                                                                                                     |
+    And event at index 13 is of type "NodeGeneralizationVariantWasCreated" with payload:
+      | Key                       | Expected                                                                                                                                 |
+      | contentStreamId           | "cs-identifier"                                                                                                                          |
+      | nodeAggregateId           | "nodewyn-tetherton"                                                                                                                      |
+      | sourceOrigin              | {"example":"source"}                                                                                                                     |
+      | generalizationOrigin      | {"example":"general"}                                                                                                                    |
+      | variantSucceedingSiblings | [{"dimensionSpacePoint":{"example":"general"},"nodeAggregateId":null},{"dimensionSpacePoint":{"example":"peer"},"nodeAggregateId":null}] |
+      | parentNodeAggregateId     | null                                                                                                                                     |
+    And event at index 14 is of type "NodeGeneralizationVariantWasCreated" with payload:
+      | Key                       | Expected                                                                                                                                 |
+      | contentStreamId           | "cs-identifier"                                                                                                                          |
+      | nodeAggregateId           | "nodimer-tetherton"                                                                                                                      |
+      | sourceOrigin              | {"example":"source"}                                                                                                                     |
+      | generalizationOrigin      | {"example":"general"}                                                                                                                    |
+      | variantSucceedingSiblings | [{"dimensionSpacePoint":{"example":"general"},"nodeAggregateId":null},{"dimensionSpacePoint":{"example":"peer"},"nodeAggregateId":null}] |
+      | parentNodeAggregateId     | null                                                                                                                                     |
 
     And I expect the graph projection to consist of exactly 14 nodes
     And I expect a node identified by cs-identifier;lady-eleonode-rootford;{} to exist in the content graph
-    And I expect a node identified by cs-identifier;nody-mc-nodeface;{"example":"general"} to exist in the content graph
     And I expect a node identified by cs-identifier;nody-mc-nodeface;{"example":"source"} to exist in the content graph
-    And I expect a node identified by cs-identifier;nodewyn-tetherton;{"example":"general"} to exist in the content graph
+    And I expect a node identified by cs-identifier;nody-mc-nodeface;{"example":"general"} to exist in the content graph
     And I expect a node identified by cs-identifier;nodewyn-tetherton;{"example":"source"} to exist in the content graph
-    And I expect a node identified by cs-identifier;nodimer-tetherton;{"example":"general"} to exist in the content graph
+    And I expect a node identified by cs-identifier;nodewyn-tetherton;{"example":"general"} to exist in the content graph
     And I expect a node identified by cs-identifier;nodimer-tetherton;{"example":"source"} to exist in the content graph
+    And I expect a node identified by cs-identifier;nodimer-tetherton;{"example":"general"} to exist in the content graph
     And I expect a node identified by cs-identifier;eldest-mc-nodeface;{"example":"general"} to exist in the content graph
     And I expect a node identified by cs-identifier;elder-mc-nodeface;{"example":"general"} to exist in the content graph
     And I expect a node identified by cs-identifier;younger-mc-nodeface;{"example":"general"} to exist in the content graph
     And I expect a node identified by cs-identifier;youngest-mc-nodeface;{"example":"general"} to exist in the content graph
-    And I expect a node identified by cs-identifier;invariable-mc-nodeface;{"example":"general"} to exist in the content graph
+    And I expect a node identified by cs-identifier;invariable-mc-nodeface;{"example":"source"} to exist in the content graph
 
     When I am in workspace "live"
 
@@ -887,8 +1262,8 @@ Feature: Create node specialization
     And I expect this node aggregate to cover dimension space points [{"example":"general"},{"example":"source"},{"example":"spec"},{"example":"peer"}]
 
     And I expect the node aggregate "invariable-mc-nodeface" to exist
-    And I expect this node aggregate to occupy dimension space points [{"example":"general"}]
-    And I expect this node aggregate to cover dimension space points [{"example":"general"},{"example":"source"},{"example":"spec"},{"example":"peer"}]
+    And I expect this node aggregate to occupy dimension space points [{"example":"source"}]
+    And I expect this node aggregate to cover dimension space points [{"example":"source"},{"example":"spec"}]
 
 
     When I am in workspace "live" and dimension space point {"example":"source"}
@@ -901,12 +1276,12 @@ Feature: Create node specialization
       | 2     | eldest-mc-nodeface         |
       | 2     | elder-mc-nodeface          |
       | 2     | younger-mc-nodeface        |
+      | 2     | youngest-mc-nodeface       |
+      | 1     | sir-nodeward-nodington-iii |
       | 2     | nody-mc-nodeface           |
       | 3     | nodewyn-tetherton          |
       | 4     | nodimer-tetherton          |
       | 3     | invariable-mc-nodeface     |
-      | 2     | youngest-mc-nodeface       |
-      | 1     | sir-nodeward-nodington-iii |
 
     And I expect node aggregate identifier "sir-david-nodenborough" to lead to node cs-identifier;sir-david-nodenborough;{"example":"general"}
     And I expect this node to have the following child nodes:
@@ -914,7 +1289,6 @@ Feature: Create node specialization
       | eldest-document   | cs-identifier;eldest-mc-nodeface;{"example":"general"}   |
       | elder-document    | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
       | younger-document  | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
-      | document          | cs-identifier;nody-mc-nodeface;{"example":"source"}      |
       | youngest-document | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
 
     And I expect node aggregate identifier "eldest-mc-nodeface" to lead to node cs-identifier;eldest-mc-nodeface;{"example":"general"}
@@ -923,7 +1297,6 @@ Feature: Create node specialization
       | NodeDiscriminator                                        |
       | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
       | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
-      | cs-identifier;nody-mc-nodeface;{"example":"source"}      |
       | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
 
     And I expect node aggregate identifier "elder-mc-nodeface" to lead to node cs-identifier;elder-mc-nodeface;{"example":"general"}
@@ -933,28 +1306,21 @@ Feature: Create node specialization
     And I expect this node to have the following succeeding siblings:
       | NodeDiscriminator                                        |
       | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
-      | cs-identifier;nody-mc-nodeface;{"example":"source"}      |
       | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
 
     And I expect node aggregate identifier "nody-mc-nodeface" to lead to node cs-identifier;nody-mc-nodeface;{"example":"source"}
     And I expect this node to have the following child nodes:
-      | Name          | NodeDiscriminator                                          |
-      | tethered-node | cs-identifier;nodewyn-tetherton;{"example":"source"}       |
-      | invariable    | cs-identifier;invariable-mc-nodeface;{"example":"general"} |
-    And I expect this node to have the following preceding siblings:
-      | NodeDiscriminator                                       |
-      | cs-identifier;younger-mc-nodeface;{"example":"general"} |
-      | cs-identifier;elder-mc-nodeface;{"example":"general"}   |
-      | cs-identifier;eldest-mc-nodeface;{"example":"general"}  |
-    And I expect this node to have the following succeeding siblings:
-      | NodeDiscriminator                                        |
-      | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
+      | Name          | NodeDiscriminator                                         |
+      | tethered-node | cs-identifier;nodewyn-tetherton;{"example":"source"}      |
+      | invariable    | cs-identifier;invariable-mc-nodeface;{"example":"source"} |
+    And I expect this node to have no preceding siblings
+    And I expect this node to have no succeeding siblings
     And I expect node aggregate identifier "nodewyn-tetherton" to lead to node cs-identifier;nodewyn-tetherton;{"example":"source"}
     And I expect this node to have the following child nodes:
       | Name          | NodeDiscriminator                                    |
       | tethered-leaf | cs-identifier;nodimer-tetherton;{"example":"source"} |
     And I expect node aggregate identifier "nodimer-tetherton" to lead to node cs-identifier;nodimer-tetherton;{"example":"source"}
-    And I expect node aggregate identifier "invariable-mc-nodeface" to lead to node cs-identifier;invariable-mc-nodeface;{"example":"general"}
+    And I expect node aggregate identifier "invariable-mc-nodeface" to lead to node cs-identifier;invariable-mc-nodeface;{"example":"source"}
 
     And I expect node aggregate identifier "younger-mc-nodeface" to lead to node cs-identifier;younger-mc-nodeface;{"example":"general"}
     And I expect this node to have the following preceding siblings:
@@ -963,13 +1329,11 @@ Feature: Create node specialization
       | cs-identifier;eldest-mc-nodeface;{"example":"general"} |
     And I expect this node to have the following succeeding siblings:
       | NodeDiscriminator                                        |
-      | cs-identifier;nody-mc-nodeface;{"example":"source"}      |
       | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
 
     And I expect node aggregate identifier "youngest-mc-nodeface" to lead to node cs-identifier;youngest-mc-nodeface;{"example":"general"}
     And I expect this node to have the following preceding siblings:
       | NodeDiscriminator                                       |
-      | cs-identifier;nody-mc-nodeface;{"example":"source"}     |
       | cs-identifier;younger-mc-nodeface;{"example":"general"} |
       | cs-identifier;elder-mc-nodeface;{"example":"general"}   |
       | cs-identifier;eldest-mc-nodeface;{"example":"general"}  |
@@ -977,21 +1341,19 @@ Feature: Create node specialization
 
 
     When I am in workspace "live" and dimension space point {"example":"general"}
-    Then I expect the subgraph projection to consist of exactly 11 nodes
+    Then I expect the subgraph projection to consist of exactly 9 nodes
     And I expect node aggregate identifier "lady-eleonode-rootford" to lead to node cs-identifier;lady-eleonode-rootford;{}
     And the subtree for node aggregate "lady-eleonode-rootford" with node types "" and 4 levels deep should be:
-      | Level | nodeAggregateId            |
-      | 0     | lady-eleonode-rootford     |
-      | 1     | sir-david-nodenborough     |
-      | 2     | eldest-mc-nodeface         |
-      | 2     | elder-mc-nodeface          |
-      | 2     | younger-mc-nodeface        |
-      | 2     | youngest-mc-nodeface       |
-      | 1     | sir-nodeward-nodington-iii |
-      | 2     | nody-mc-nodeface           |
-      | 3     | nodewyn-tetherton          |
-      | 4     | nodimer-tetherton          |
-      | 3     | invariable-mc-nodeface     |
+      | Level | nodeAggregateId        |
+      | 0     | lady-eleonode-rootford |
+      | 1     | sir-david-nodenborough |
+      | 2     | eldest-mc-nodeface     |
+      | 2     | elder-mc-nodeface      |
+      | 2     | younger-mc-nodeface    |
+      | 2     | nody-mc-nodeface       |
+      | 3     | nodewyn-tetherton      |
+      | 4     | nodimer-tetherton      |
+      | 2     | youngest-mc-nodeface   |
 
     And I expect node aggregate identifier "sir-david-nodenborough" to lead to node cs-identifier;sir-david-nodenborough;{"example":"general"}
     And I expect this node to have the following child nodes:
@@ -999,6 +1361,7 @@ Feature: Create node specialization
       | eldest-document   | cs-identifier;eldest-mc-nodeface;{"example":"general"}   |
       | elder-document    | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
       | younger-document  | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
+      | document          | cs-identifier;nody-mc-nodeface;{"example":"general"}     |
       | youngest-document | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
 
     And I expect node aggregate identifier "eldest-mc-nodeface" to lead to node cs-identifier;eldest-mc-nodeface;{"example":"general"}
@@ -1007,6 +1370,7 @@ Feature: Create node specialization
       | NodeDiscriminator                                        |
       | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
       | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
+      | cs-identifier;nody-mc-nodeface;{"example":"general"}     |
       | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
 
     And I expect node aggregate identifier "elder-mc-nodeface" to lead to node cs-identifier;elder-mc-nodeface;{"example":"general"}
@@ -1016,21 +1380,28 @@ Feature: Create node specialization
     And I expect this node to have the following succeeding siblings:
       | NodeDiscriminator                                        |
       | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
+      | cs-identifier;nody-mc-nodeface;{"example":"general"}     |
       | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
 
     And I expect node aggregate identifier "nody-mc-nodeface" to lead to node cs-identifier;nody-mc-nodeface;{"example":"general"}
     And I expect this node to have the following child nodes:
-      | Name          | NodeDiscriminator                                          |
-      | tethered-node | cs-identifier;nodewyn-tetherton;{"example":"general"}      |
-      | invariable    | cs-identifier;invariable-mc-nodeface;{"example":"general"} |
-    And I expect this node to have no preceding siblings
-    And I expect this node to have no succeeding siblings
+      | Name          | NodeDiscriminator                                     |
+      | tethered-node | cs-identifier;nodewyn-tetherton;{"example":"general"} |
+    And I expect this node to have the following preceding siblings:
+      | NodeDiscriminator                                       |
+      | cs-identifier;younger-mc-nodeface;{"example":"general"} |
+      | cs-identifier;elder-mc-nodeface;{"example":"general"}   |
+      | cs-identifier;eldest-mc-nodeface;{"example":"general"}  |
+    And I expect this node to have the following succeeding siblings:
+      | NodeDiscriminator                                        |
+      | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
+
     And I expect node aggregate identifier "nodewyn-tetherton" to lead to node cs-identifier;nodewyn-tetherton;{"example":"general"}
     And I expect this node to have the following child nodes:
       | Name          | NodeDiscriminator                                     |
       | tethered-leaf | cs-identifier;nodimer-tetherton;{"example":"general"} |
     And I expect node aggregate identifier "nodimer-tetherton" to lead to node cs-identifier;nodimer-tetherton;{"example":"general"}
-    And I expect node aggregate identifier "invariable-mc-nodeface" to lead to node cs-identifier;invariable-mc-nodeface;{"example":"general"}
+    And I expect node aggregate identifier "invariable-mc-nodeface" to lead to no node
 
     And I expect node aggregate identifier "younger-mc-nodeface" to lead to node cs-identifier;younger-mc-nodeface;{"example":"general"}
     And I expect this node to have the following preceding siblings:
@@ -1039,11 +1410,13 @@ Feature: Create node specialization
       | cs-identifier;eldest-mc-nodeface;{"example":"general"} |
     And I expect this node to have the following succeeding siblings:
       | NodeDiscriminator                                        |
+      | cs-identifier;nody-mc-nodeface;{"example":"general"}     |
       | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
 
     And I expect node aggregate identifier "youngest-mc-nodeface" to lead to node cs-identifier;youngest-mc-nodeface;{"example":"general"}
     And I expect this node to have the following preceding siblings:
       | NodeDiscriminator                                       |
+      | cs-identifier;nody-mc-nodeface;{"example":"general"}    |
       | cs-identifier;younger-mc-nodeface;{"example":"general"} |
       | cs-identifier;elder-mc-nodeface;{"example":"general"}   |
       | cs-identifier;eldest-mc-nodeface;{"example":"general"}  |
@@ -1060,12 +1433,12 @@ Feature: Create node specialization
       | 2     | eldest-mc-nodeface         |
       | 2     | elder-mc-nodeface          |
       | 2     | younger-mc-nodeface        |
+      | 2     | youngest-mc-nodeface       |
+      | 1     | sir-nodeward-nodington-iii |
       | 2     | nody-mc-nodeface           |
       | 3     | nodewyn-tetherton          |
       | 4     | nodimer-tetherton          |
       | 3     | invariable-mc-nodeface     |
-      | 2     | youngest-mc-nodeface       |
-      | 1     | sir-nodeward-nodington-iii |
 
     And I expect node aggregate identifier "sir-david-nodenborough" to lead to node cs-identifier;sir-david-nodenborough;{"example":"general"}
     And I expect this node to have the following child nodes:
@@ -1073,7 +1446,6 @@ Feature: Create node specialization
       | eldest-document   | cs-identifier;eldest-mc-nodeface;{"example":"general"}   |
       | elder-document    | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
       | younger-document  | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
-      | document          | cs-identifier;nody-mc-nodeface;{"example":"source"}      |
       | youngest-document | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
 
     And I expect node aggregate identifier "eldest-mc-nodeface" to lead to node cs-identifier;eldest-mc-nodeface;{"example":"general"}
@@ -1082,7 +1454,6 @@ Feature: Create node specialization
       | NodeDiscriminator                                        |
       | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
       | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
-      | cs-identifier;nody-mc-nodeface;{"example":"source"}      |
       | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
 
     And I expect node aggregate identifier "elder-mc-nodeface" to lead to node cs-identifier;elder-mc-nodeface;{"example":"general"}
@@ -1092,28 +1463,22 @@ Feature: Create node specialization
     And I expect this node to have the following succeeding siblings:
       | NodeDiscriminator                                        |
       | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
-      | cs-identifier;nody-mc-nodeface;{"example":"source"}      |
       | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
 
     And I expect node aggregate identifier "nody-mc-nodeface" to lead to node cs-identifier;nody-mc-nodeface;{"example":"source"}
     And I expect this node to have the following child nodes:
-      | Name          | NodeDiscriminator                                          |
-      | tethered-node | cs-identifier;nodewyn-tetherton;{"example":"source"}       |
-      | invariable    | cs-identifier;invariable-mc-nodeface;{"example":"general"} |
-    And I expect this node to have the following preceding siblings:
-      | NodeDiscriminator                                       |
-      | cs-identifier;younger-mc-nodeface;{"example":"general"} |
-      | cs-identifier;elder-mc-nodeface;{"example":"general"}   |
-      | cs-identifier;eldest-mc-nodeface;{"example":"general"}  |
-    And I expect this node to have the following succeeding siblings:
-      | NodeDiscriminator                                        |
-      | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
+      | Name          | NodeDiscriminator                                         |
+      | tethered-node | cs-identifier;nodewyn-tetherton;{"example":"source"}      |
+      | invariable    | cs-identifier;invariable-mc-nodeface;{"example":"source"} |
+    And I expect this node to have no preceding siblings
+    And I expect this node to have no succeeding siblings
+
     And I expect node aggregate identifier "nodewyn-tetherton" to lead to node cs-identifier;nodewyn-tetherton;{"example":"source"}
     And I expect this node to have the following child nodes:
       | Name          | NodeDiscriminator                                    |
       | tethered-leaf | cs-identifier;nodimer-tetherton;{"example":"source"} |
     And I expect node aggregate identifier "nodimer-tetherton" to lead to node cs-identifier;nodimer-tetherton;{"example":"source"}
-    And I expect node aggregate identifier "invariable-mc-nodeface" to lead to node cs-identifier;invariable-mc-nodeface;{"example":"general"}
+    And I expect node aggregate identifier "invariable-mc-nodeface" to lead to node cs-identifier;invariable-mc-nodeface;{"example":"source"}
 
     And I expect node aggregate identifier "younger-mc-nodeface" to lead to node cs-identifier;younger-mc-nodeface;{"example":"general"}
     And I expect this node to have the following preceding siblings:
@@ -1122,13 +1487,11 @@ Feature: Create node specialization
       | cs-identifier;eldest-mc-nodeface;{"example":"general"} |
     And I expect this node to have the following succeeding siblings:
       | NodeDiscriminator                                        |
-      | cs-identifier;nody-mc-nodeface;{"example":"source"}      |
       | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
 
     And I expect node aggregate identifier "youngest-mc-nodeface" to lead to node cs-identifier;youngest-mc-nodeface;{"example":"general"}
     And I expect this node to have the following preceding siblings:
       | NodeDiscriminator                                       |
-      | cs-identifier;nody-mc-nodeface;{"example":"source"}     |
       | cs-identifier;younger-mc-nodeface;{"example":"general"} |
       | cs-identifier;elder-mc-nodeface;{"example":"general"}   |
       | cs-identifier;eldest-mc-nodeface;{"example":"general"}  |
@@ -1136,21 +1499,19 @@ Feature: Create node specialization
 
 
     When I am in workspace "live" and dimension space point {"example":"peer"}
-    Then I expect the subgraph projection to consist of exactly 11 nodes
+    Then I expect the subgraph projection to consist of exactly 9 nodes
     And I expect node aggregate identifier "lady-eleonode-rootford" to lead to node cs-identifier;lady-eleonode-rootford;{}
     And the subtree for node aggregate "lady-eleonode-rootford" with node types "" and 4 levels deep should be:
-      | Level | nodeAggregateId            |
-      | 0     | lady-eleonode-rootford     |
-      | 1     | sir-david-nodenborough     |
-      | 2     | eldest-mc-nodeface         |
-      | 2     | elder-mc-nodeface          |
-      | 2     | younger-mc-nodeface        |
-      | 2     | youngest-mc-nodeface       |
-      | 1     | sir-nodeward-nodington-iii |
-      | 2     | nody-mc-nodeface           |
-      | 3     | nodewyn-tetherton          |
-      | 4     | nodimer-tetherton          |
-      | 3     | invariable-mc-nodeface     |
+      | Level | nodeAggregateId        |
+      | 0     | lady-eleonode-rootford |
+      | 1     | sir-david-nodenborough |
+      | 2     | eldest-mc-nodeface     |
+      | 2     | elder-mc-nodeface      |
+      | 2     | younger-mc-nodeface    |
+      | 2     | nody-mc-nodeface       |
+      | 3     | nodewyn-tetherton      |
+      | 4     | nodimer-tetherton      |
+      | 2     | youngest-mc-nodeface   |
 
     And I expect node aggregate identifier "sir-david-nodenborough" to lead to node cs-identifier;sir-david-nodenborough;{"example":"general"}
     And I expect this node to have the following child nodes:
@@ -1158,6 +1519,7 @@ Feature: Create node specialization
       | eldest-document   | cs-identifier;eldest-mc-nodeface;{"example":"general"}   |
       | elder-document    | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
       | younger-document  | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
+      | document          | cs-identifier;nody-mc-nodeface;{"example":"general"}     |
       | youngest-document | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
 
     And I expect node aggregate identifier "eldest-mc-nodeface" to lead to node cs-identifier;eldest-mc-nodeface;{"example":"general"}
@@ -1166,6 +1528,7 @@ Feature: Create node specialization
       | NodeDiscriminator                                        |
       | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
       | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
+      | cs-identifier;nody-mc-nodeface;{"example":"general"}     |
       | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
 
     And I expect node aggregate identifier "elder-mc-nodeface" to lead to node cs-identifier;elder-mc-nodeface;{"example":"general"}
@@ -1175,21 +1538,28 @@ Feature: Create node specialization
     And I expect this node to have the following succeeding siblings:
       | NodeDiscriminator                                        |
       | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
+      | cs-identifier;nody-mc-nodeface;{"example":"general"}     |
       | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
 
     And I expect node aggregate identifier "nody-mc-nodeface" to lead to node cs-identifier;nody-mc-nodeface;{"example":"general"}
     And I expect this node to have the following child nodes:
-      | Name          | NodeDiscriminator                                          |
-      | tethered-node | cs-identifier;nodewyn-tetherton;{"example":"general"}      |
-      | invariable    | cs-identifier;invariable-mc-nodeface;{"example":"general"} |
-    And I expect this node to have no preceding siblings
-    And I expect this node to have no succeeding siblings
+      | Name          | NodeDiscriminator                                     |
+      | tethered-node | cs-identifier;nodewyn-tetherton;{"example":"general"} |
+    And I expect this node to have the following preceding siblings:
+      | NodeDiscriminator                                       |
+      | cs-identifier;younger-mc-nodeface;{"example":"general"} |
+      | cs-identifier;elder-mc-nodeface;{"example":"general"}   |
+      | cs-identifier;eldest-mc-nodeface;{"example":"general"}  |
+    And I expect this node to have the following succeeding siblings:
+      | NodeDiscriminator                                        |
+      | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
+
     And I expect node aggregate identifier "nodewyn-tetherton" to lead to node cs-identifier;nodewyn-tetherton;{"example":"general"}
     And I expect this node to have the following child nodes:
       | Name          | NodeDiscriminator                                     |
       | tethered-leaf | cs-identifier;nodimer-tetherton;{"example":"general"} |
     And I expect node aggregate identifier "nodimer-tetherton" to lead to node cs-identifier;nodimer-tetherton;{"example":"general"}
-    And I expect node aggregate identifier "invariable-mc-nodeface" to lead to node cs-identifier;invariable-mc-nodeface;{"example":"general"}
+    And I expect node aggregate identifier "invariable-mc-nodeface" to lead to no node
 
     And I expect node aggregate identifier "younger-mc-nodeface" to lead to node cs-identifier;younger-mc-nodeface;{"example":"general"}
     And I expect this node to have the following preceding siblings:
@@ -1198,66 +1568,68 @@ Feature: Create node specialization
       | cs-identifier;eldest-mc-nodeface;{"example":"general"} |
     And I expect this node to have the following succeeding siblings:
       | NodeDiscriminator                                        |
+      | cs-identifier;nody-mc-nodeface;{"example":"general"}     |
       | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
 
     And I expect node aggregate identifier "youngest-mc-nodeface" to lead to node cs-identifier;youngest-mc-nodeface;{"example":"general"}
     And I expect this node to have the following preceding siblings:
       | NodeDiscriminator                                       |
+      | cs-identifier;nody-mc-nodeface;{"example":"general"}    |
       | cs-identifier;younger-mc-nodeface;{"example":"general"} |
       | cs-identifier;elder-mc-nodeface;{"example":"general"}   |
       | cs-identifier;eldest-mc-nodeface;{"example":"general"}  |
     And I expect this node to have no succeeding siblings
 
   # Scenario: Create specialization variant to a new parent after one of its new siblings, which is partially the last
-  # As this is implemented via deletion of a specialization: @see ../07-NodeRemoval/07-CreateNodeSpecializationVariant-NewParent-AfterDeletion.feature
+  # As this is implemented via deletion of a specialization: @see ../07-NodeRemoval/08-CreateNodeGeneralizationVariant-NewParent-AfterRemoval.feature
 
-  Scenario: Create specialization variant to a new parent after the last of its new siblings
+  Scenario: Create generalization variant to a new parent after the last of its new siblings
     When the command CreateNodeVariant is executed with payload:
       | Key                             | Value                    |
       | nodeAggregateId                 | "nody-mc-nodeface"       |
-      | sourceOrigin                    | {"example":"general"}    |
-      | targetOrigin                    | {"example":"source"}     |
+      | sourceOrigin                    | {"example":"source"}     |
+      | targetOrigin                    | {"example":"general"}    |
       | parentNodeAggregateId           | "sir-david-nodenborough" |
       | precedingSiblingNodeAggregateId | "youngest-mc-nodeface"   |
     Then I expect exactly 15 events to be published on stream "ContentStream:cs-identifier"
-    And event at index 12 is of type "NodeSpecializationVariantWasCreated" with payload:
-      | Key                    | Expected                                                                                                                                |
-      | contentStreamId        | "cs-identifier"                                                                                                                         |
-      | nodeAggregateId        | "nody-mc-nodeface"                                                                                                                      |
-      | sourceOrigin           | {"example":"general"}                                                                                                                   |
-      | generalizationOrigin   | {"example":"source"}                                                                                                                    |
-      | generalizationSiblings | [{"dimensionSpacePoint":{"example":"source"},"nodeAggregateId":null},{"dimensionSpacePoint":{"example":"spec"},"nodeAggregateId":null}] |
-      | parentNodeAggregateId  | "sir-david-nodenborough"                                                                                                                |
-    And event at index 13 is of type "NodeSpecializationVariantWasCreated" with payload:
-      | Key                    | Expected                                                                                                                                                                        |
-      | contentStreamId        | "cs-identifier"                                                                                                                                                                 |
-      | nodeAggregateId        | "nodewyn-tetherton"                                                                                                                                                             |
-      | sourceOrigin           | {"example":"general"}                                                                                                                                                           |
-      | generalizationOrigin   | {"example":"source"}                                                                                                                                                            |
-      | generalizationSiblings | [{"dimensionSpacePoint":{"example":"source"},"nodeAggregateId":"invariable-mc-nodeface"},{"dimensionSpacePoint":{"example":"spec"},"nodeAggregateId":"invariable-mc-nodeface"}] |
-      | parentNodeAggregateId  | null                                                                                                                                                                            |
-    And event at index 14 is of type "NodeSpecializationVariantWasCreated" with payload:
-      | Key                    | Expected                                                                                                                                |
-      | contentStreamId        | "cs-identifier"                                                                                                                         |
-      | nodeAggregateId        | "nodimer-tetherton"                                                                                                                     |
-      | sourceOrigin           | {"example":"general"}                                                                                                                   |
-      | generalizationOrigin   | {"example":"source"}                                                                                                                    |
-      | generalizationSiblings | [{"dimensionSpacePoint":{"example":"source"},"nodeAggregateId":null},{"dimensionSpacePoint":{"example":"spec"},"nodeAggregateId":null}] |
-      | parentNodeAggregateId  | null                                                                                                                                    |
+    And event at index 12 is of type "NodeGeneralizationVariantWasCreated" with payload:
+      | Key                       | Expected                                                                                                                                 |
+      | contentStreamId           | "cs-identifier"                                                                                                                          |
+      | nodeAggregateId           | "nody-mc-nodeface"                                                                                                                       |
+      | sourceOrigin              | {"example":"source"}                                                                                                                     |
+      | generalizationOrigin      | {"example":"general"}                                                                                                                    |
+      | variantSucceedingSiblings | [{"dimensionSpacePoint":{"example":"general"},"nodeAggregateId":null},{"dimensionSpacePoint":{"example":"peer"},"nodeAggregateId":null}] |
+      | parentNodeAggregateId     | "sir-david-nodenborough"                                                                                                                 |
+    And event at index 13 is of type "NodeGeneralizationVariantWasCreated" with payload:
+      | Key                       | Expected                                                                                                                                 |
+      | contentStreamId           | "cs-identifier"                                                                                                                          |
+      | nodeAggregateId           | "nodewyn-tetherton"                                                                                                                      |
+      | sourceOrigin              | {"example":"source"}                                                                                                                     |
+      | generalizationOrigin      | {"example":"general"}                                                                                                                    |
+      | variantSucceedingSiblings | [{"dimensionSpacePoint":{"example":"general"},"nodeAggregateId":null},{"dimensionSpacePoint":{"example":"peer"},"nodeAggregateId":null}] |
+      | parentNodeAggregateId     | null                                                                                                                                     |
+    And event at index 14 is of type "NodeGeneralizationVariantWasCreated" with payload:
+      | Key                       | Expected                                                                                                                                 |
+      | contentStreamId           | "cs-identifier"                                                                                                                          |
+      | nodeAggregateId           | "nodimer-tetherton"                                                                                                                      |
+      | sourceOrigin              | {"example":"source"}                                                                                                                     |
+      | generalizationOrigin      | {"example":"general"}                                                                                                                    |
+      | variantSucceedingSiblings | [{"dimensionSpacePoint":{"example":"general"},"nodeAggregateId":null},{"dimensionSpacePoint":{"example":"peer"},"nodeAggregateId":null}] |
+      | parentNodeAggregateId     | null                                                                                                                                     |
 
     And I expect the graph projection to consist of exactly 14 nodes
     And I expect a node identified by cs-identifier;lady-eleonode-rootford;{} to exist in the content graph
-    And I expect a node identified by cs-identifier;nody-mc-nodeface;{"example":"general"} to exist in the content graph
     And I expect a node identified by cs-identifier;nody-mc-nodeface;{"example":"source"} to exist in the content graph
-    And I expect a node identified by cs-identifier;nodewyn-tetherton;{"example":"general"} to exist in the content graph
+    And I expect a node identified by cs-identifier;nody-mc-nodeface;{"example":"general"} to exist in the content graph
     And I expect a node identified by cs-identifier;nodewyn-tetherton;{"example":"source"} to exist in the content graph
-    And I expect a node identified by cs-identifier;nodimer-tetherton;{"example":"general"} to exist in the content graph
+    And I expect a node identified by cs-identifier;nodewyn-tetherton;{"example":"general"} to exist in the content graph
     And I expect a node identified by cs-identifier;nodimer-tetherton;{"example":"source"} to exist in the content graph
+    And I expect a node identified by cs-identifier;nodimer-tetherton;{"example":"general"} to exist in the content graph
     And I expect a node identified by cs-identifier;eldest-mc-nodeface;{"example":"general"} to exist in the content graph
     And I expect a node identified by cs-identifier;elder-mc-nodeface;{"example":"general"} to exist in the content graph
     And I expect a node identified by cs-identifier;younger-mc-nodeface;{"example":"general"} to exist in the content graph
     And I expect a node identified by cs-identifier;youngest-mc-nodeface;{"example":"general"} to exist in the content graph
-    And I expect a node identified by cs-identifier;invariable-mc-nodeface;{"example":"general"} to exist in the content graph
+    And I expect a node identified by cs-identifier;invariable-mc-nodeface;{"example":"source"} to exist in the content graph
 
     When I am in workspace "live"
 
@@ -1274,8 +1646,8 @@ Feature: Create node specialization
     And I expect this node aggregate to cover dimension space points [{"example":"general"},{"example":"source"},{"example":"spec"},{"example":"peer"}]
 
     And I expect the node aggregate "invariable-mc-nodeface" to exist
-    And I expect this node aggregate to occupy dimension space points [{"example":"general"}]
-    And I expect this node aggregate to cover dimension space points [{"example":"general"},{"example":"source"},{"example":"spec"},{"example":"peer"}]
+    And I expect this node aggregate to occupy dimension space points [{"example":"source"}]
+    And I expect this node aggregate to cover dimension space points [{"example":"source"},{"example":"spec"}]
 
 
     When I am in workspace "live" and dimension space point {"example":"source"}
@@ -1289,11 +1661,11 @@ Feature: Create node specialization
       | 2     | elder-mc-nodeface          |
       | 2     | younger-mc-nodeface        |
       | 2     | youngest-mc-nodeface       |
+      | 1     | sir-nodeward-nodington-iii |
       | 2     | nody-mc-nodeface           |
       | 3     | nodewyn-tetherton          |
       | 4     | nodimer-tetherton          |
       | 3     | invariable-mc-nodeface     |
-      | 1     | sir-nodeward-nodington-iii |
 
     And I expect node aggregate identifier "sir-david-nodenborough" to lead to node cs-identifier;sir-david-nodenborough;{"example":"general"}
     And I expect this node to have the following child nodes:
@@ -1302,7 +1674,6 @@ Feature: Create node specialization
       | elder-document    | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
       | younger-document  | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
       | youngest-document | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
-      | document          | cs-identifier;nody-mc-nodeface;{"example":"source"}      |
 
     And I expect node aggregate identifier "eldest-mc-nodeface" to lead to node cs-identifier;eldest-mc-nodeface;{"example":"general"}
     And I expect this node to have no preceding siblings
@@ -1311,7 +1682,6 @@ Feature: Create node specialization
       | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
       | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
       | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
-      | cs-identifier;nody-mc-nodeface;{"example":"source"}      |
 
     And I expect node aggregate identifier "elder-mc-nodeface" to lead to node cs-identifier;elder-mc-nodeface;{"example":"general"}
     And I expect this node to have the following preceding siblings:
@@ -1321,13 +1691,87 @@ Feature: Create node specialization
       | NodeDiscriminator                                        |
       | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
       | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
-      | cs-identifier;nody-mc-nodeface;{"example":"source"}      |
 
     And I expect node aggregate identifier "nody-mc-nodeface" to lead to node cs-identifier;nody-mc-nodeface;{"example":"source"}
     And I expect this node to have the following child nodes:
-      | Name          | NodeDiscriminator                                          |
-      | tethered-node | cs-identifier;nodewyn-tetherton;{"example":"source"}       |
-      | invariable    | cs-identifier;invariable-mc-nodeface;{"example":"general"} |
+      | Name          | NodeDiscriminator                                         |
+      | tethered-node | cs-identifier;nodewyn-tetherton;{"example":"source"}      |
+      | invariable    | cs-identifier;invariable-mc-nodeface;{"example":"source"} |
+    And I expect this node to have no preceding siblings
+    And I expect this node to have no succeeding siblings
+
+    And I expect node aggregate identifier "nodewyn-tetherton" to lead to node cs-identifier;nodewyn-tetherton;{"example":"source"}
+    And I expect this node to have the following child nodes:
+      | Name          | NodeDiscriminator                                    |
+      | tethered-leaf | cs-identifier;nodimer-tetherton;{"example":"source"} |
+    And I expect node aggregate identifier "nodimer-tetherton" to lead to node cs-identifier;nodimer-tetherton;{"example":"source"}
+    And I expect node aggregate identifier "invariable-mc-nodeface" to lead to node cs-identifier;invariable-mc-nodeface;{"example":"source"}
+
+    And I expect node aggregate identifier "younger-mc-nodeface" to lead to node cs-identifier;younger-mc-nodeface;{"example":"general"}
+    And I expect this node to have the following preceding siblings:
+      | NodeDiscriminator                                      |
+      | cs-identifier;elder-mc-nodeface;{"example":"general"}  |
+      | cs-identifier;eldest-mc-nodeface;{"example":"general"} |
+    And I expect this node to have the following succeeding siblings:
+      | NodeDiscriminator                                        |
+      | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
+
+    And I expect node aggregate identifier "youngest-mc-nodeface" to lead to node cs-identifier;youngest-mc-nodeface;{"example":"general"}
+    And I expect this node to have the following preceding siblings:
+      | NodeDiscriminator                                       |
+      | cs-identifier;younger-mc-nodeface;{"example":"general"} |
+      | cs-identifier;elder-mc-nodeface;{"example":"general"}   |
+      | cs-identifier;eldest-mc-nodeface;{"example":"general"}  |
+    And I expect this node to have no succeeding siblings
+
+
+    When I am in workspace "live" and dimension space point {"example":"general"}
+    Then I expect the subgraph projection to consist of exactly 9 nodes
+    And I expect node aggregate identifier "lady-eleonode-rootford" to lead to node cs-identifier;lady-eleonode-rootford;{}
+    And the subtree for node aggregate "lady-eleonode-rootford" with node types "" and 4 levels deep should be:
+      | Level | nodeAggregateId        |
+      | 0     | lady-eleonode-rootford |
+      | 1     | sir-david-nodenborough |
+      | 2     | eldest-mc-nodeface     |
+      | 2     | elder-mc-nodeface      |
+      | 2     | younger-mc-nodeface    |
+      | 2     | youngest-mc-nodeface   |
+      | 2     | nody-mc-nodeface       |
+      | 3     | nodewyn-tetherton      |
+      | 4     | nodimer-tetherton      |
+
+    And I expect node aggregate identifier "sir-david-nodenborough" to lead to node cs-identifier;sir-david-nodenborough;{"example":"general"}
+    And I expect this node to have the following child nodes:
+      | Name              | NodeDiscriminator                                        |
+      | eldest-document   | cs-identifier;eldest-mc-nodeface;{"example":"general"}   |
+      | elder-document    | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
+      | younger-document  | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
+      | youngest-document | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
+      | document          | cs-identifier;nody-mc-nodeface;{"example":"general"}     |
+
+    And I expect node aggregate identifier "eldest-mc-nodeface" to lead to node cs-identifier;eldest-mc-nodeface;{"example":"general"}
+    And I expect this node to have no preceding siblings
+    And I expect this node to have the following succeeding siblings:
+      | NodeDiscriminator                                        |
+      | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
+      | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
+      | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
+      | cs-identifier;nody-mc-nodeface;{"example":"general"}     |
+
+    And I expect node aggregate identifier "elder-mc-nodeface" to lead to node cs-identifier;elder-mc-nodeface;{"example":"general"}
+    And I expect this node to have the following preceding siblings:
+      | NodeDiscriminator                                      |
+      | cs-identifier;eldest-mc-nodeface;{"example":"general"} |
+    And I expect this node to have the following succeeding siblings:
+      | NodeDiscriminator                                        |
+      | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
+      | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
+      | cs-identifier;nody-mc-nodeface;{"example":"general"}     |
+
+    And I expect node aggregate identifier "nody-mc-nodeface" to lead to node cs-identifier;nody-mc-nodeface;{"example":"general"}
+    And I expect this node to have the following child nodes:
+      | Name          | NodeDiscriminator                                     |
+      | tethered-node | cs-identifier;nodewyn-tetherton;{"example":"general"} |
     And I expect this node to have the following preceding siblings:
       | NodeDiscriminator                                        |
       | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
@@ -1335,89 +1779,13 @@ Feature: Create node specialization
       | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
       | cs-identifier;eldest-mc-nodeface;{"example":"general"}   |
     And I expect this node to have no succeeding siblings
-    And I expect node aggregate identifier "nodewyn-tetherton" to lead to node cs-identifier;nodewyn-tetherton;{"example":"source"}
-    And I expect this node to have the following child nodes:
-      | Name          | NodeDiscriminator                                    |
-      | tethered-leaf | cs-identifier;nodimer-tetherton;{"example":"source"} |
-    And I expect node aggregate identifier "nodimer-tetherton" to lead to node cs-identifier;nodimer-tetherton;{"example":"source"}
-    And I expect node aggregate identifier "invariable-mc-nodeface" to lead to node cs-identifier;invariable-mc-nodeface;{"example":"general"}
 
-    And I expect node aggregate identifier "younger-mc-nodeface" to lead to node cs-identifier;younger-mc-nodeface;{"example":"general"}
-    And I expect this node to have the following preceding siblings:
-      | NodeDiscriminator                                      |
-      | cs-identifier;elder-mc-nodeface;{"example":"general"}  |
-      | cs-identifier;eldest-mc-nodeface;{"example":"general"} |
-    And I expect this node to have the following succeeding siblings:
-      | NodeDiscriminator                                        |
-      | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
-      | cs-identifier;nody-mc-nodeface;{"example":"source"}      |
-
-    And I expect node aggregate identifier "youngest-mc-nodeface" to lead to node cs-identifier;youngest-mc-nodeface;{"example":"general"}
-    And I expect this node to have the following preceding siblings:
-      | NodeDiscriminator                                       |
-      | cs-identifier;younger-mc-nodeface;{"example":"general"} |
-      | cs-identifier;elder-mc-nodeface;{"example":"general"}   |
-      | cs-identifier;eldest-mc-nodeface;{"example":"general"}  |
-    And I expect this node to have the following succeeding siblings:
-      | NodeDiscriminator                                   |
-      | cs-identifier;nody-mc-nodeface;{"example":"source"} |
-
-
-    When I am in workspace "live" and dimension space point {"example":"general"}
-    Then I expect the subgraph projection to consist of exactly 11 nodes
-    And I expect node aggregate identifier "lady-eleonode-rootford" to lead to node cs-identifier;lady-eleonode-rootford;{}
-    And the subtree for node aggregate "lady-eleonode-rootford" with node types "" and 4 levels deep should be:
-      | Level | nodeAggregateId            |
-      | 0     | lady-eleonode-rootford     |
-      | 1     | sir-david-nodenborough     |
-      | 2     | eldest-mc-nodeface         |
-      | 2     | elder-mc-nodeface          |
-      | 2     | younger-mc-nodeface        |
-      | 2     | youngest-mc-nodeface       |
-      | 1     | sir-nodeward-nodington-iii |
-      | 2     | nody-mc-nodeface           |
-      | 3     | nodewyn-tetherton          |
-      | 4     | nodimer-tetherton          |
-      | 3     | invariable-mc-nodeface     |
-
-    And I expect node aggregate identifier "sir-david-nodenborough" to lead to node cs-identifier;sir-david-nodenborough;{"example":"general"}
-    And I expect this node to have the following child nodes:
-      | Name              | NodeDiscriminator                                        |
-      | eldest-document   | cs-identifier;eldest-mc-nodeface;{"example":"general"}   |
-      | elder-document    | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
-      | younger-document  | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
-      | youngest-document | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
-
-    And I expect node aggregate identifier "eldest-mc-nodeface" to lead to node cs-identifier;eldest-mc-nodeface;{"example":"general"}
-    And I expect this node to have no preceding siblings
-    And I expect this node to have the following succeeding siblings:
-      | NodeDiscriminator                                        |
-      | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
-      | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
-      | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
-
-    And I expect node aggregate identifier "elder-mc-nodeface" to lead to node cs-identifier;elder-mc-nodeface;{"example":"general"}
-    And I expect this node to have the following preceding siblings:
-      | NodeDiscriminator                                      |
-      | cs-identifier;eldest-mc-nodeface;{"example":"general"} |
-    And I expect this node to have the following succeeding siblings:
-      | NodeDiscriminator                                        |
-      | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
-      | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
-
-    And I expect node aggregate identifier "nody-mc-nodeface" to lead to node cs-identifier;nody-mc-nodeface;{"example":"general"}
-    And I expect this node to have the following child nodes:
-      | Name          | NodeDiscriminator                                          |
-      | tethered-node | cs-identifier;nodewyn-tetherton;{"example":"general"}      |
-      | invariable    | cs-identifier;invariable-mc-nodeface;{"example":"general"} |
-    And I expect this node to have no preceding siblings
-    And I expect this node to have no succeeding siblings
     And I expect node aggregate identifier "nodewyn-tetherton" to lead to node cs-identifier;nodewyn-tetherton;{"example":"general"}
     And I expect this node to have the following child nodes:
       | Name          | NodeDiscriminator                                     |
       | tethered-leaf | cs-identifier;nodimer-tetherton;{"example":"general"} |
     And I expect node aggregate identifier "nodimer-tetherton" to lead to node cs-identifier;nodimer-tetherton;{"example":"general"}
-    And I expect node aggregate identifier "invariable-mc-nodeface" to lead to node cs-identifier;invariable-mc-nodeface;{"example":"general"}
+    And I expect node aggregate identifier "invariable-mc-nodeface" to lead to no node
 
     And I expect node aggregate identifier "younger-mc-nodeface" to lead to node cs-identifier;younger-mc-nodeface;{"example":"general"}
     And I expect this node to have the following preceding siblings:
@@ -1427,6 +1795,7 @@ Feature: Create node specialization
     And I expect this node to have the following succeeding siblings:
       | NodeDiscriminator                                        |
       | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
+      | cs-identifier;nody-mc-nodeface;{"example":"general"}     |
 
     And I expect node aggregate identifier "youngest-mc-nodeface" to lead to node cs-identifier;youngest-mc-nodeface;{"example":"general"}
     And I expect this node to have the following preceding siblings:
@@ -1434,8 +1803,9 @@ Feature: Create node specialization
       | cs-identifier;younger-mc-nodeface;{"example":"general"} |
       | cs-identifier;elder-mc-nodeface;{"example":"general"}   |
       | cs-identifier;eldest-mc-nodeface;{"example":"general"}  |
-    And I expect this node to have no succeeding siblings
-
+    And I expect this node to have the following succeeding siblings:
+      | NodeDiscriminator                                    |
+      | cs-identifier;nody-mc-nodeface;{"example":"general"} |
 
     When I am in workspace "live" and dimension space point {"example":"spec"}
     Then I expect the subgraph projection to consist of exactly 11 nodes
@@ -1448,11 +1818,11 @@ Feature: Create node specialization
       | 2     | elder-mc-nodeface          |
       | 2     | younger-mc-nodeface        |
       | 2     | youngest-mc-nodeface       |
+      | 1     | sir-nodeward-nodington-iii |
       | 2     | nody-mc-nodeface           |
       | 3     | nodewyn-tetherton          |
       | 4     | nodimer-tetherton          |
       | 3     | invariable-mc-nodeface     |
-      | 1     | sir-nodeward-nodington-iii |
 
     And I expect node aggregate identifier "sir-david-nodenborough" to lead to node cs-identifier;sir-david-nodenborough;{"example":"general"}
     And I expect this node to have the following child nodes:
@@ -1461,7 +1831,6 @@ Feature: Create node specialization
       | elder-document    | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
       | younger-document  | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
       | youngest-document | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
-      | document          | cs-identifier;nody-mc-nodeface;{"example":"source"}      |
 
     And I expect node aggregate identifier "eldest-mc-nodeface" to lead to node cs-identifier;eldest-mc-nodeface;{"example":"general"}
     And I expect this node to have no preceding siblings
@@ -1470,7 +1839,6 @@ Feature: Create node specialization
       | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
       | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
       | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
-      | cs-identifier;nody-mc-nodeface;{"example":"source"}      |
 
     And I expect node aggregate identifier "elder-mc-nodeface" to lead to node cs-identifier;elder-mc-nodeface;{"example":"general"}
     And I expect this node to have the following preceding siblings:
@@ -1480,13 +1848,87 @@ Feature: Create node specialization
       | NodeDiscriminator                                        |
       | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
       | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
-      | cs-identifier;nody-mc-nodeface;{"example":"source"}      |
 
     And I expect node aggregate identifier "nody-mc-nodeface" to lead to node cs-identifier;nody-mc-nodeface;{"example":"source"}
     And I expect this node to have the following child nodes:
-      | Name          | NodeDiscriminator                                          |
-      | tethered-node | cs-identifier;nodewyn-tetherton;{"example":"source"}       |
-      | invariable    | cs-identifier;invariable-mc-nodeface;{"example":"general"} |
+      | Name          | NodeDiscriminator                                         |
+      | tethered-node | cs-identifier;nodewyn-tetherton;{"example":"source"}      |
+      | invariable    | cs-identifier;invariable-mc-nodeface;{"example":"source"} |
+    And I expect this node to have no preceding siblings
+    And I expect this node to have no succeeding siblings
+
+    And I expect node aggregate identifier "nodewyn-tetherton" to lead to node cs-identifier;nodewyn-tetherton;{"example":"source"}
+    And I expect this node to have the following child nodes:
+      | Name          | NodeDiscriminator                                    |
+      | tethered-leaf | cs-identifier;nodimer-tetherton;{"example":"source"} |
+    And I expect node aggregate identifier "nodimer-tetherton" to lead to node cs-identifier;nodimer-tetherton;{"example":"source"}
+    And I expect node aggregate identifier "invariable-mc-nodeface" to lead to node cs-identifier;invariable-mc-nodeface;{"example":"source"}
+
+    And I expect node aggregate identifier "younger-mc-nodeface" to lead to node cs-identifier;younger-mc-nodeface;{"example":"general"}
+    And I expect this node to have the following preceding siblings:
+      | NodeDiscriminator                                      |
+      | cs-identifier;elder-mc-nodeface;{"example":"general"}  |
+      | cs-identifier;eldest-mc-nodeface;{"example":"general"} |
+    And I expect this node to have the following succeeding siblings:
+      | NodeDiscriminator                                        |
+      | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
+
+    And I expect node aggregate identifier "youngest-mc-nodeface" to lead to node cs-identifier;youngest-mc-nodeface;{"example":"general"}
+    And I expect this node to have the following preceding siblings:
+      | NodeDiscriminator                                       |
+      | cs-identifier;younger-mc-nodeface;{"example":"general"} |
+      | cs-identifier;elder-mc-nodeface;{"example":"general"}   |
+      | cs-identifier;eldest-mc-nodeface;{"example":"general"}  |
+    And I expect this node to have no succeeding siblings
+
+
+    When I am in workspace "live" and dimension space point {"example":"peer"}
+    Then I expect the subgraph projection to consist of exactly 9 nodes
+    And I expect node aggregate identifier "lady-eleonode-rootford" to lead to node cs-identifier;lady-eleonode-rootford;{}
+    And the subtree for node aggregate "lady-eleonode-rootford" with node types "" and 4 levels deep should be:
+      | Level | nodeAggregateId        |
+      | 0     | lady-eleonode-rootford |
+      | 1     | sir-david-nodenborough |
+      | 2     | eldest-mc-nodeface     |
+      | 2     | elder-mc-nodeface      |
+      | 2     | younger-mc-nodeface    |
+      | 2     | youngest-mc-nodeface   |
+      | 2     | nody-mc-nodeface       |
+      | 3     | nodewyn-tetherton      |
+      | 4     | nodimer-tetherton      |
+
+    And I expect node aggregate identifier "sir-david-nodenborough" to lead to node cs-identifier;sir-david-nodenborough;{"example":"general"}
+    And I expect this node to have the following child nodes:
+      | Name              | NodeDiscriminator                                        |
+      | eldest-document   | cs-identifier;eldest-mc-nodeface;{"example":"general"}   |
+      | elder-document    | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
+      | younger-document  | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
+      | youngest-document | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
+      | document          | cs-identifier;nody-mc-nodeface;{"example":"general"}     |
+
+    And I expect node aggregate identifier "eldest-mc-nodeface" to lead to node cs-identifier;eldest-mc-nodeface;{"example":"general"}
+    And I expect this node to have no preceding siblings
+    And I expect this node to have the following succeeding siblings:
+      | NodeDiscriminator                                        |
+      | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
+      | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
+      | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
+      | cs-identifier;nody-mc-nodeface;{"example":"general"}     |
+
+    And I expect node aggregate identifier "elder-mc-nodeface" to lead to node cs-identifier;elder-mc-nodeface;{"example":"general"}
+    And I expect this node to have the following preceding siblings:
+      | NodeDiscriminator                                      |
+      | cs-identifier;eldest-mc-nodeface;{"example":"general"} |
+    And I expect this node to have the following succeeding siblings:
+      | NodeDiscriminator                                        |
+      | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
+      | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
+      | cs-identifier;nody-mc-nodeface;{"example":"general"}     |
+
+    And I expect node aggregate identifier "nody-mc-nodeface" to lead to node cs-identifier;nody-mc-nodeface;{"example":"general"}
+    And I expect this node to have the following child nodes:
+      | Name          | NodeDiscriminator                                     |
+      | tethered-node | cs-identifier;nodewyn-tetherton;{"example":"general"} |
     And I expect this node to have the following preceding siblings:
       | NodeDiscriminator                                        |
       | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
@@ -1494,89 +1936,13 @@ Feature: Create node specialization
       | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
       | cs-identifier;eldest-mc-nodeface;{"example":"general"}   |
     And I expect this node to have no succeeding siblings
-    And I expect node aggregate identifier "nodewyn-tetherton" to lead to node cs-identifier;nodewyn-tetherton;{"example":"source"}
-    And I expect this node to have the following child nodes:
-      | Name          | NodeDiscriminator                                    |
-      | tethered-leaf | cs-identifier;nodimer-tetherton;{"example":"source"} |
-    And I expect node aggregate identifier "nodimer-tetherton" to lead to node cs-identifier;nodimer-tetherton;{"example":"source"}
-    And I expect node aggregate identifier "invariable-mc-nodeface" to lead to node cs-identifier;invariable-mc-nodeface;{"example":"general"}
 
-    And I expect node aggregate identifier "younger-mc-nodeface" to lead to node cs-identifier;younger-mc-nodeface;{"example":"general"}
-    And I expect this node to have the following preceding siblings:
-      | NodeDiscriminator                                      |
-      | cs-identifier;elder-mc-nodeface;{"example":"general"}  |
-      | cs-identifier;eldest-mc-nodeface;{"example":"general"} |
-    And I expect this node to have the following succeeding siblings:
-      | NodeDiscriminator                                        |
-      | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
-      | cs-identifier;nody-mc-nodeface;{"example":"source"}      |
-
-    And I expect node aggregate identifier "youngest-mc-nodeface" to lead to node cs-identifier;youngest-mc-nodeface;{"example":"general"}
-    And I expect this node to have the following preceding siblings:
-      | NodeDiscriminator                                       |
-      | cs-identifier;younger-mc-nodeface;{"example":"general"} |
-      | cs-identifier;elder-mc-nodeface;{"example":"general"}   |
-      | cs-identifier;eldest-mc-nodeface;{"example":"general"}  |
-    And I expect this node to have the following succeeding siblings:
-      | NodeDiscriminator                                   |
-      | cs-identifier;nody-mc-nodeface;{"example":"source"} |
-
-
-    When I am in workspace "live" and dimension space point {"example":"peer"}
-    Then I expect the subgraph projection to consist of exactly 11 nodes
-    And I expect node aggregate identifier "lady-eleonode-rootford" to lead to node cs-identifier;lady-eleonode-rootford;{}
-    And the subtree for node aggregate "lady-eleonode-rootford" with node types "" and 4 levels deep should be:
-      | Level | nodeAggregateId            |
-      | 0     | lady-eleonode-rootford     |
-      | 1     | sir-david-nodenborough     |
-      | 2     | eldest-mc-nodeface         |
-      | 2     | elder-mc-nodeface          |
-      | 2     | younger-mc-nodeface        |
-      | 2     | youngest-mc-nodeface       |
-      | 1     | sir-nodeward-nodington-iii |
-      | 2     | nody-mc-nodeface           |
-      | 3     | nodewyn-tetherton          |
-      | 4     | nodimer-tetherton          |
-      | 3     | invariable-mc-nodeface     |
-
-    And I expect node aggregate identifier "sir-david-nodenborough" to lead to node cs-identifier;sir-david-nodenborough;{"example":"general"}
-    And I expect this node to have the following child nodes:
-      | Name              | NodeDiscriminator                                        |
-      | eldest-document   | cs-identifier;eldest-mc-nodeface;{"example":"general"}   |
-      | elder-document    | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
-      | younger-document  | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
-      | youngest-document | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
-
-    And I expect node aggregate identifier "eldest-mc-nodeface" to lead to node cs-identifier;eldest-mc-nodeface;{"example":"general"}
-    And I expect this node to have no preceding siblings
-    And I expect this node to have the following succeeding siblings:
-      | NodeDiscriminator                                        |
-      | cs-identifier;elder-mc-nodeface;{"example":"general"}    |
-      | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
-      | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
-
-    And I expect node aggregate identifier "elder-mc-nodeface" to lead to node cs-identifier;elder-mc-nodeface;{"example":"general"}
-    And I expect this node to have the following preceding siblings:
-      | NodeDiscriminator                                      |
-      | cs-identifier;eldest-mc-nodeface;{"example":"general"} |
-    And I expect this node to have the following succeeding siblings:
-      | NodeDiscriminator                                        |
-      | cs-identifier;younger-mc-nodeface;{"example":"general"}  |
-      | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
-
-    And I expect node aggregate identifier "nody-mc-nodeface" to lead to node cs-identifier;nody-mc-nodeface;{"example":"general"}
-    And I expect this node to have the following child nodes:
-      | Name          | NodeDiscriminator                                          |
-      | tethered-node | cs-identifier;nodewyn-tetherton;{"example":"general"}      |
-      | invariable    | cs-identifier;invariable-mc-nodeface;{"example":"general"} |
-    And I expect this node to have no preceding siblings
-    And I expect this node to have no succeeding siblings
     And I expect node aggregate identifier "nodewyn-tetherton" to lead to node cs-identifier;nodewyn-tetherton;{"example":"general"}
     And I expect this node to have the following child nodes:
       | Name          | NodeDiscriminator                                     |
       | tethered-leaf | cs-identifier;nodimer-tetherton;{"example":"general"} |
     And I expect node aggregate identifier "nodimer-tetherton" to lead to node cs-identifier;nodimer-tetherton;{"example":"general"}
-    And I expect node aggregate identifier "invariable-mc-nodeface" to lead to node cs-identifier;invariable-mc-nodeface;{"example":"general"}
+    And I expect node aggregate identifier "invariable-mc-nodeface" to lead to no node
 
     And I expect node aggregate identifier "younger-mc-nodeface" to lead to node cs-identifier;younger-mc-nodeface;{"example":"general"}
     And I expect this node to have the following preceding siblings:
@@ -1586,6 +1952,7 @@ Feature: Create node specialization
     And I expect this node to have the following succeeding siblings:
       | NodeDiscriminator                                        |
       | cs-identifier;youngest-mc-nodeface;{"example":"general"} |
+      | cs-identifier;nody-mc-nodeface;{"example":"general"}     |
 
     And I expect node aggregate identifier "youngest-mc-nodeface" to lead to node cs-identifier;youngest-mc-nodeface;{"example":"general"}
     And I expect this node to have the following preceding siblings:
@@ -1593,7 +1960,9 @@ Feature: Create node specialization
       | cs-identifier;younger-mc-nodeface;{"example":"general"} |
       | cs-identifier;elder-mc-nodeface;{"example":"general"}   |
       | cs-identifier;eldest-mc-nodeface;{"example":"general"}  |
-    And I expect this node to have no succeeding siblings
+    And I expect this node to have the following succeeding siblings:
+      | NodeDiscriminator                                    |
+      | cs-identifier;nody-mc-nodeface;{"example":"general"} |
 
   # Scenario: Create specialization variant to a new parent after the last of its new siblings, which does not exist in all variants
-  # As this is implemented via deletion of a specialization: @see ../07-NodeRemoval/07-CreateNodeSpecializationVariant-NewParent-AfterDeletion.feature
+  # As this is implemented via deletion of a specialization: @see ../07-NodeRemoval/08-CreateNodeGeneralizationVariant-NewParent-AfterRemoval.feature

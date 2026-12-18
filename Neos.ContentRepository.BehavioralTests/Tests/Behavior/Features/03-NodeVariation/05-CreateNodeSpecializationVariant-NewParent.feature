@@ -1,5 +1,5 @@
 @contentrepository @adapters=DoctrineDBAL,Postgres
-Feature: Create node specialization
+Feature: Create node specialization with a different parent
   As a user of the CR I want to create a variant of a node within an aggregate
   to a more specialized dimension space point
   and assign that variant to a different parent
