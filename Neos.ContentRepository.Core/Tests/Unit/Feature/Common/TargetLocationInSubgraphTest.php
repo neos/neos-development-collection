@@ -397,6 +397,11 @@ class TargetLocationInSubgraphTest extends TestCase
                 throw new \BadMethodCallException();
             }
 
+            public function findAncestorNodeAggregateIdsAcrossDimensions(NodeAggregateId $entryNodeAggregateId): NodeAggregateIds
+            {
+                throw new \BadMethodCallException();
+            }
+
             public function findChildNodeAggregates(NodeAggregateId $parentNodeAggregateId): NodeAggregates
             {
                 throw new \BadMethodCallException();

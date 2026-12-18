@@ -115,3 +115,20 @@ Feature: Find and count nodes using the findAncestorNodes, countAncestorNodes an
     When I execute the findAncestorNodeAggregateIds query for entry node aggregate id "a2a2c" I expect the nodes "a2a2,a2a,a2,b,a,home,lady-eleonode-rootford" to be returned in any order
 
     When I execute the findAncestorNodeAggregateIds query for entry node aggregate id "a2a2b" I expect the nodes "a2a2,a2a,a2,a,home,lady-eleonode-rootford" to be returned in any order
+
+  Scenario:
+    Contentgraph queries across dimensions
+    When I execute the findAncestorNodeAggregateIdsAcrossDimensions query for entry node aggregate id "non-existing" I expect no nodes to be returned
+    When I execute the findAncestorNodeAggregateIdsAcrossDimensions query for entry node aggregate id "lady-eleonode-rootford" I expect no nodes to be returned
+    When I execute the findAncestorNodeAggregateIdsAcrossDimensions query for entry node aggregate id "a2a2b" I expect the nodes "a2a2,a2a,a2,a,home,lady-eleonode-rootford" to be returned in any order
+
+    # a2a2c lives beneath b in dimension space point ch only, while b lives beneath a1 in dimension space point de only
+    When the command MoveNodeAggregate is executed with payload:
+      | Key                          | Value              |
+      | workspaceName                | "live"             |
+      | dimensionSpacePoint          | {"language": "de"} |
+      | relationDistributionStrategy | "scatter"          |
+      | nodeAggregateId              | "b"                |
+      | newParentNodeAggregateId     | "a1"               |
+    Then I execute the findAncestorNodeAggregateIds query for entry node aggregate id "a2a2c" I expect the nodes "a2a2,a2a,a2,b,a,home,lady-eleonode-rootford" to be returned in any order
+    And I execute the findAncestorNodeAggregateIdsAcrossDimensions query for entry node aggregate id "a2a2c" I expect the nodes "a2a2,a2a,a2,b,a1,a,home,lady-eleonode-rootford" to be returned in any order

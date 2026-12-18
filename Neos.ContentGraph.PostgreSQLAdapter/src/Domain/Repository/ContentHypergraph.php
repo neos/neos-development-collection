@@ -204,6 +204,23 @@ final class ContentHypergraph implements ContentGraphInterface
         return NodeAggregateIds::fromArray($ancestorNodeAggregateIds);
     }
 
+    public function findAncestorNodeAggregateIdsAcrossDimensions(NodeAggregateId $entryNodeAggregateId): NodeAggregateIds
+    {
+        $ancestorNodeAggregateIds = [];
+        $stack = [$entryNodeAggregateId];
+        while ($stack !== []) {
+            foreach ($this->findParentNodeAggregates(array_pop($stack)) as $parentNodeAggregate) {
+                $parentNodeAggregateId = $parentNodeAggregate->nodeAggregateId;
+                if (!isset($ancestorNodeAggregateIds[$parentNodeAggregateId->value])) {
+                    $ancestorNodeAggregateIds[$parentNodeAggregateId->value] = $parentNodeAggregateId;
+                    $stack[] = $parentNodeAggregateId;
+                }
+            }
+        }
+
+        return NodeAggregateIds::fromArray(array_values($ancestorNodeAggregateIds));
+    }
+
     public function findChildNodeAggregates(
         NodeAggregateId $parentNodeAggregateId
     ): NodeAggregates {

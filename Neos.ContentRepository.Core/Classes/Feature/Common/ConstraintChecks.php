@@ -341,7 +341,7 @@ trait ConstraintChecks
 
     /**
      * Node aggregates must not form a cycle, even if it only exists when combining the hierarchies of different
-     * dimension space points. Thus, the ancestors are resolved via all parents of each node aggregate, as
+     * dimension space points. Thus, the ancestors are resolved across all dimension space points, as
      * {@see ContentGraphInterface::findAncestorNodeAggregateIds()} does not necessarily combine them.
      *
      * This is a limitation of the current implementation and may be lifted in the future.
@@ -354,24 +354,16 @@ trait ConstraintChecks
         NodeAggregate $nodeAggregate,
         NodeAggregate $referenceNodeAggregate
     ): void {
-        $visitedNodeAggregateIds = [];
-        $stack = [$nodeAggregate->nodeAggregateId];
-        while ($stack !== []) {
-            $currentNodeAggregateId = array_pop($stack);
-            if ($currentNodeAggregateId->equals($referenceNodeAggregate->nodeAggregateId)) {
-                throw new NodeAggregateIsDescendant(
-                    'Node aggregate "' . $nodeAggregate->nodeAggregateId->value
-                    . '" is descendant of node aggregate "' . $referenceNodeAggregate->nodeAggregateId->value . '"',
-                    1554971124
-                );
-            }
-            if (isset($visitedNodeAggregateIds[$currentNodeAggregateId->value])) {
-                continue;
-            }
-            $visitedNodeAggregateIds[$currentNodeAggregateId->value] = true;
-            foreach ($contentGraph->findParentNodeAggregates($currentNodeAggregateId) as $parentNodeAggregate) {
-                $stack[] = $parentNodeAggregate->nodeAggregateId;
-            }
+        if (
+            $nodeAggregate->nodeAggregateId->equals($referenceNodeAggregate->nodeAggregateId)
+            || $contentGraph->findAncestorNodeAggregateIdsAcrossDimensions($nodeAggregate->nodeAggregateId)
+                ->contain($referenceNodeAggregate->nodeAggregateId)
+        ) {
+            throw new NodeAggregateIsDescendant(
+                'Node aggregate "' . $nodeAggregate->nodeAggregateId->value
+                . '" is descendant of node aggregate "' . $referenceNodeAggregate->nodeAggregateId->value . '"',
+                1554971124
+            );
         }
     }
 
