@@ -3,7 +3,7 @@
 Fusion ViewHelper Reference
 ###########################
 
-This reference was automatically generated from code on 2026-12-11
+This reference was automatically generated from code on 2026-12-18
 
 
 .. _`Fusion ViewHelper Reference: fusion:render`:
