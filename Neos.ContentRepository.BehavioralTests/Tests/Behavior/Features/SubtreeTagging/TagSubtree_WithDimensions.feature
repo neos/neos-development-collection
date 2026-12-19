@@ -120,6 +120,183 @@ Feature: Tag subtree with dimensions
       a1a (tag1,tag2)
     """
 
+  Scenario: Node generalizations inherit subtree tags which the parent only inherits itself
+    When the command CreateNodeVariant is executed with payload:
+      | Key             | Value              |
+      | nodeAggregateId | "a1"               |
+      | sourceOrigin    | {"language":"de"}  |
+      | targetOrigin    | {"language":"mul"} |
+
+    And the command TagSubtree is executed with payload:
+      | Key                          | Value                |
+      | nodeAggregateId              | "a"                  |
+      | coveredDimensionSpacePoint   | {"language":"mul"}   |
+      | nodeVariantSelectionStrategy | "allSpecializations" |
+      | tag                          | "tag1"               |
+
+    # in "mul" the parent "a1" does not carry the tag explicitly but inherits it from "a"
+    When the command CreateNodeVariant is executed with payload:
+      | Key             | Value              |
+      | nodeAggregateId | "a1a"              |
+      | sourceOrigin    | {"language":"de"}  |
+      | targetOrigin    | {"language":"mul"} |
+
+    When I am in dimension space point {"language":"mul"}
+    Then I expect node aggregate identifier "a" to lead to node cs-identifier;a;{"language":"mul"}
+    And I expect this node to have the following subtree with tags:
+    """
+    a (tag1*)
+     a1 (tag1)
+      a1a (tag1)
+    """
+
+  Scenario: Tagging the parent of a node generalization which already inherits the tag
+    When the command CreateNodeVariant is executed with payload:
+      | Key             | Value              |
+      | nodeAggregateId | "a1"               |
+      | sourceOrigin    | {"language":"de"}  |
+      | targetOrigin    | {"language":"mul"} |
+
+    And the command TagSubtree is executed with payload:
+      | Key                          | Value                |
+      | nodeAggregateId              | "a"                  |
+      | coveredDimensionSpacePoint   | {"language":"mul"}   |
+      | nodeVariantSelectionStrategy | "allSpecializations" |
+      | tag                          | "tag1"               |
+
+    # in "mul" the parent "a1" does not carry the tag explicitly but inherits it from "a"
+    When the command CreateNodeVariant is executed with payload:
+      | Key             | Value              |
+      | nodeAggregateId | "a1a"              |
+      | sourceOrigin    | {"language":"de"}  |
+      | targetOrigin    | {"language":"mul"} |
+
+    And the command TagSubtree is executed with payload:
+      | Key                          | Value                |
+      | nodeAggregateId              | "a1"                 |
+      | coveredDimensionSpacePoint   | {"language":"mul"}   |
+      | nodeVariantSelectionStrategy | "allSpecializations" |
+      | tag                          | "tag1"               |
+
+    When I am in dimension space point {"language":"mul"}
+    Then I expect node aggregate identifier "a" to lead to node cs-identifier;a;{"language":"mul"}
+    And I expect this node to have the following subtree with tags:
+    """
+    a (tag1*)
+     a1 (tag1*)
+      a1a (tag1)
+    """
+
+    # the generalization still inherits the tag from its parent once the grandparent is untagged
+    When the command UntagSubtree is executed with payload:
+      | Key                          | Value                |
+      | nodeAggregateId              | "a"                  |
+      | coveredDimensionSpacePoint   | {"language":"mul"}   |
+      | nodeVariantSelectionStrategy | "allSpecializations" |
+      | tag                          | "tag1"               |
+
+    When I am in dimension space point {"language":"mul"}
+    Then I expect node aggregate identifier "a" to lead to node cs-identifier;a;{"language":"mul"}
+    And I expect this node to have the following subtree with tags:
+    """
+    a
+     a1 (tag1*)
+      a1a (tag1)
+    """
+
+  Scenario: Moving the parent of a node generalization between parents with the same tag
+    Given the following CreateNodeAggregateWithNode commands are executed:
+      | nodeAggregateId | nodeTypeName                            | parentNodeAggregateId | nodeName | originDimensionSpacePoint |
+      | b               | Neos.ContentRepository.Testing:Document | root                  | b        | {"language":"mul"}        |
+
+    When the command CreateNodeVariant is executed with payload:
+      | Key             | Value              |
+      | nodeAggregateId | "a1"               |
+      | sourceOrigin    | {"language":"de"}  |
+      | targetOrigin    | {"language":"mul"} |
+
+    And the command TagSubtree is executed with payload:
+      | Key                          | Value                |
+      | nodeAggregateId              | "a"                  |
+      | coveredDimensionSpacePoint   | {"language":"mul"}   |
+      | nodeVariantSelectionStrategy | "allSpecializations" |
+      | tag                          | "tag1"               |
+
+    And the command TagSubtree is executed with payload:
+      | Key                          | Value                |
+      | nodeAggregateId              | "b"                  |
+      | coveredDimensionSpacePoint   | {"language":"mul"}   |
+      | nodeVariantSelectionStrategy | "allSpecializations" |
+      | tag                          | "tag1"               |
+
+    # in "mul" the parent "a1" does not carry the tag explicitly but inherits it from "a"
+    When the command CreateNodeVariant is executed with payload:
+      | Key             | Value              |
+      | nodeAggregateId | "a1a"              |
+      | sourceOrigin    | {"language":"de"}  |
+      | targetOrigin    | {"language":"mul"} |
+
+    And the command MoveNodeAggregate is executed with payload:
+      | Key                          | Value              |
+      | nodeAggregateId              | "a1"               |
+      | dimensionSpacePoint          | {"language":"mul"} |
+      | newParentNodeAggregateId     | "b"                |
+      | relationDistributionStrategy | "gatherAll"        |
+
+    When I am in dimension space point {"language":"mul"}
+    Then I expect node aggregate identifier "b" to lead to node cs-identifier;b;{"language":"mul"}
+    And I expect this node to have the following subtree with tags:
+    """
+    b (tag1*)
+     a1 (tag1)
+      a1a (tag1)
+    """
+
+  Scenario: Generalizing an explicitly tagged node whose target parent is explicitly tagged with the same tag
+    When the command CreateNodeVariant is executed with payload:
+      | Key             | Value              |
+      | nodeAggregateId | "a1"               |
+      | sourceOrigin    | {"language":"de"}  |
+      | targetOrigin    | {"language":"mul"} |
+
+    And the command TagSubtree is executed with payload:
+      | Key                          | Value                |
+      | nodeAggregateId              | "a1a"                |
+      | coveredDimensionSpacePoint   | {"language":"de"}    |
+      | nodeVariantSelectionStrategy | "allSpecializations" |
+      | tag                          | "tag1"               |
+
+    And the command TagSubtree is executed with payload:
+      | Key                          | Value                |
+      | nodeAggregateId              | "a1"                 |
+      | coveredDimensionSpacePoint   | {"language":"mul"}   |
+      | nodeVariantSelectionStrategy | "allSpecializations" |
+      | tag                          | "tag1"               |
+
+    When the command CreateNodeVariant is executed with payload:
+      | Key             | Value              |
+      | nodeAggregateId | "a1a"              |
+      | sourceOrigin    | {"language":"de"}  |
+      | targetOrigin    | {"language":"mul"} |
+
+    When I am in dimension space point {"language":"mul"}
+    Then I expect node aggregate identifier "a" to lead to node cs-identifier;a;{"language":"mul"}
+    And I expect this node to have the following subtree with tags:
+    """
+    a
+     a1 (tag1*)
+      a1a (tag1*)
+    """
+
+    When I am in dimension space point {"language":"de"}
+    Then I expect node aggregate identifier "a" to lead to node cs-identifier;a;{"language":"mul"}
+    And I expect this node to have the following subtree with tags:
+    """
+    a
+     a1 (tag1*)
+      a1a (tag1*)
+    """
+
   Scenario: Subtree tags are properly copied upon node variant recreation
     When the command CreateWorkspace is executed with payload:
       | Key                | Value        |
