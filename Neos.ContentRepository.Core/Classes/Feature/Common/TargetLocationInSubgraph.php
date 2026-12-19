@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Neos\ContentRepository\Core\Feature\Common;
 
 use Neos\ContentRepository\Core\DimensionSpace\DimensionSpacePoint;
+use Neos\ContentRepository\Core\Feature\NodeVariation\Command\CreateNodeVariant;
 use Neos\ContentRepository\Core\Projection\ContentGraph\ContentGraphInterface;
 use Neos\ContentRepository\Core\Projection\ContentGraph\ContentSubgraphInterface;
 use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\FindPrecedingSiblingNodesFilter;
@@ -27,7 +28,7 @@ use Neos\ContentRepository\Core\SharedModel\Node\NodeAggregateIds;
  *
  * Does not evaluate node type constraints
  *
- * @internal to be used by command handlers
+ * @api to be used by both command handlers and for resolving target locations for {@see CreateNodeVariant} in userland
  */
 final readonly class TargetLocationInSubgraph
 {

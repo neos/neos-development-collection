@@ -23,9 +23,9 @@ Feature: Create node generalization
     And I am in content repository "default"
     And I am user identified by "initiating-user-identifier"
     And the command CreateRootWorkspace is executed with payload:
-      | Key                  | Value                |
-      | workspaceName        | "live"               |
-      | newContentStreamId   | "cs-identifier"      |
+      | Key                | Value           |
+      | workspaceName      | "live"          |
+      | newContentStreamId | "cs-identifier" |
     And I am in workspace "live" and dimension space point {"example":"source"}
     And the command CreateRootNodeAggregateWithNode is executed with payload:
       | Key             | Value                         |
@@ -47,15 +47,17 @@ Feature: Create node generalization
 
   Scenario: Create generalization of node to dimension space point with further generalization and specializations
     When the command CreateNodeVariant is executed with payload:
-      | Key             | Value                 |
-      | nodeAggregateId | "nody-mc-nodeface"    |
-      | sourceOrigin    | {"example":"source"}  |
-      | targetOrigin    | {"example":"general"} |
+      | Key                              | Value                 |
+      | nodeAggregateId                  | "nody-mc-nodeface"    |
+      | sourceOrigin                     | {"example":"source"}  |
+      | targetOrigin                     | {"example":"general"} |
+      | succeedingSiblingNodeAggregateId | "younger-mc-nodeface"   |
     And the command CreateNodeVariant is executed with payload:
-      | Key             | Value                 |
-      | nodeAggregateId | "elder-mc-nodeface"   |
-      | sourceOrigin    | {"example":"source"}  |
-      | targetOrigin    | {"example":"general"} |
+      | Key                              | Value                  |
+      | nodeAggregateId                  | "elder-mc-nodeface"    |
+      | sourceOrigin                     | {"example":"source"}   |
+      | targetOrigin                     | {"example":"general"}  |
+      | succeedingSiblingNodeAggregateId | "nody-mc-nodeface"   |
     And the command CreateNodeVariant is executed with payload:
       | Key             | Value                  |
       | nodeAggregateId | "youngest-mc-nodeface" |
@@ -358,16 +360,18 @@ Feature: Create node generalization
 
   Scenario: Create generalization of a node to dimension space point with specializations that are partially occupied
     Given the command CreateNodeVariant is executed with payload:
-      | Key             | Value                |
-      | nodeAggregateId | "nody-mc-nodeface"   |
-      | sourceOrigin    | {"example":"source"} |
-      | targetOrigin    | {"example":"specB"}  |
+      | Key                              | Value                 |
+      | nodeAggregateId                  | "nody-mc-nodeface"    |
+      | sourceOrigin                     | {"example":"source"}  |
+      | targetOrigin                     | {"example":"specB"}   |
+      | succeedingSiblingNodeAggregateId | "younger-mc-nodeface" |
 
     When the command CreateNodeVariant is executed with payload:
-      | Key             | Value                 |
-      | nodeAggregateId | "nody-mc-nodeface"    |
-      | sourceOrigin    | {"example":"source"}  |
-      | targetOrigin    | {"example":"general"} |
+      | Key                              | Value                 |
+      | nodeAggregateId                  | "nody-mc-nodeface"    |
+      | sourceOrigin                     | {"example":"source"}  |
+      | targetOrigin                     | {"example":"general"} |
+      | succeedingSiblingNodeAggregateId | "younger-mc-nodeface" |
     Then I expect exactly 16 events to be published on stream "ContentStream:cs-identifier"
     And event at index 10 is of type "NodePeerVariantWasCreated" with payload:
       | Key                    | Expected                                                                              |
@@ -542,16 +546,18 @@ Feature: Create node generalization
 
   Scenario: Create generalization of a node to dimension space point with specializations that are partially covered
     Given the command CreateNodeVariant is executed with payload:
-      | Key             | Value                 |
-      | nodeAggregateId | "nody-mc-nodeface"    |
-      | sourceOrigin    | {"example":"source"}  |
-      | targetOrigin    | {"example":"general"} |
+      | Key                              | Value                 |
+      | nodeAggregateId                  | "nody-mc-nodeface"    |
+      | sourceOrigin                     | {"example":"source"}  |
+      | targetOrigin                     | {"example":"general"} |
+      | succeedingSiblingNodeAggregateId | "younger-mc-nodeface" |
 
     When the command CreateNodeVariant is executed with payload:
-      | Key             | Value                |
-      | nodeAggregateId | "nody-mc-nodeface"   |
-      | sourceOrigin    | {"example":"source"} |
-      | targetOrigin    | {"example":"specB"}  |
+      | Key                              | Value                 |
+      | nodeAggregateId                  | "nody-mc-nodeface"    |
+      | sourceOrigin                     | {"example":"source"}  |
+      | targetOrigin                     | {"example":"specB"}   |
+      | succeedingSiblingNodeAggregateId | "younger-mc-nodeface" |
     Then I expect exactly 16 events to be published on stream "ContentStream:cs-identifier"
     And event at index 10 is of type "NodeGeneralizationVariantWasCreated" with payload:
       | Key                       | Expected                                                                                                                                                                    |
@@ -736,6 +742,7 @@ Feature: Create node generalization
       | nodeAggregateId | "nody-mc-nodeface"    |
       | sourceOrigin    | {"example":"source"}  |
       | targetOrigin    | {"example":"general"} |
+      | succeedingSiblingNodeAggregateId | "younger-mc-nodeface" |
     Then I expect exactly 16 events to be published on stream "ContentStream:cs-identifier"
     And event at index 10 is of type "NodeGeneralizationVariantWasCreated" with payload:
       | Key                       | Expected                                                                                                                                                                                                                                             |
@@ -743,7 +750,7 @@ Feature: Create node generalization
       | nodeAggregateId           | "nody-mc-nodeface"                                                                                                                                                                                                                                   |
       | sourceOrigin              | {"example":"source"}                                                                                                                                                                                                                                 |
       | generalizationOrigin      | {"example":"rootGeneral"}                                                                                                                                                                                                                            |
-      | variantSucceedingSiblings | [{"dimensionSpacePoint":{"example":"rootGeneral"},"nodeAggregateId":null},{"dimensionSpacePoint":{"example":"general"},"nodeAggregateId":"younger-mc-nodeface"},{"dimensionSpacePoint":{"example":"specB"},"nodeAggregateId":"younger-mc-nodeface"}] |
+      | variantSucceedingSiblings | [{"dimensionSpacePoint":{"example":"rootGeneral"},"nodeAggregateId":null},{"dimensionSpacePoint":{"example":"general"},"nodeAggregateId":null},{"dimensionSpacePoint":{"example":"specB"},"nodeAggregateId":null}] |
     And event at index 11 is of type "NodeGeneralizationVariantWasCreated" with payload:
       | Key                       | Expected                                                                                                                                                                                                           |
       | contentStreamId           | "cs-identifier"                                                                                                                                                                                                    |

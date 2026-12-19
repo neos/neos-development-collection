@@ -25,8 +25,6 @@ use Neos\ContentRepository\Core\NodeType\NodeType;
 use Neos\ContentRepository\Core\NodeType\NodeTypeName;
 use Neos\ContentRepository\Core\Projection\ContentGraph\ContentGraphInterface;
 use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\FindChildNodesFilter;
-use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\FindPrecedingSiblingNodesFilter;
-use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\FindSucceedingSiblingNodesFilter;
 use Neos\ContentRepository\Core\Projection\ContentGraph\NodeAggregate;
 use Neos\ContentRepository\Core\Projection\ContentGraph\VisibilityConstraints;
 use Neos\ContentRepository\Core\SharedModel\Exception\DimensionSpacePointIsNotYetOccupied;
@@ -382,29 +380,28 @@ trait ConstraintChecks
         ContentGraphInterface $contentGraph,
         NodeAggregateId $referenceNodeAggregateId,
         NodeAggregateId $siblingNodeAggregateId,
-        DimensionSpacePoint $dimensionSpacePoint,
+        DimensionSpacePoint $sourceDimensionSpacePoint,
+        DimensionSpacePoint $targetDimensionSpacePoint,
     ): void {
-        $succeedingSiblings = $contentGraph->getSubgraph(
-            $dimensionSpacePoint,
+        $sourceSubgraph = $contentGraph->getSubgraph(
+            $sourceDimensionSpacePoint,
             VisibilityConstraints::createEmpty()
-        )->findSucceedingSiblingNodes($referenceNodeAggregateId, FindSucceedingSiblingNodesFilter::create());
-        if ($succeedingSiblings->toNodeAggregateIds()->contain($siblingNodeAggregateId)) {
-            return;
-        }
-
-        $precedingSiblings = $contentGraph->getSubgraph(
-            $dimensionSpacePoint,
-            VisibilityConstraints::createEmpty()
-        )->findPrecedingSiblingNodes($referenceNodeAggregateId, FindPrecedingSiblingNodesFilter::create());
-        if ($precedingSiblings->toNodeAggregateIds()->contain($siblingNodeAggregateId)) {
-            return;
-        }
-
-        throw NodeAggregateIsNoSibling::butWasExpectedToBeInDimensionSpacePoint(
-            $siblingNodeAggregateId,
-            $referenceNodeAggregateId,
-            $dimensionSpacePoint
         );
+        $targetSubgraph = $contentGraph->getSubgraph(
+            $targetDimensionSpacePoint,
+            VisibilityConstraints::createEmpty()
+        );
+
+        $sourceParent = $sourceSubgraph->findParentNode($referenceNodeAggregateId)?->aggregateId;
+        $targetParent = $targetSubgraph->findParentNode($siblingNodeAggregateId)?->aggregateId;
+
+        if (!$sourceParent || !$targetParent || !$sourceParent->equals($targetParent)) {
+            throw NodeAggregateIsNoSibling::butWasExpectedToBeInDimensionSpacePoint(
+                $siblingNodeAggregateId,
+                $referenceNodeAggregateId,
+                $targetDimensionSpacePoint,
+            );
+        }
     }
 
     /**

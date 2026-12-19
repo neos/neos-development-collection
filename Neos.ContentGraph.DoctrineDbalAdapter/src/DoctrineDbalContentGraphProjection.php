@@ -451,7 +451,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
         // Drop non-referenced nodes and reference relations (which will not have a hierarchy relation anymore)
         $deleteNodesAndReferencesStatement = <<<SQL
             DELETE n, r FROM {$this->tableNames->node()} n
-            -- using table instead of HierarchyRelationStatement because node rows can be shared for all layers 
+            -- using table instead of HierarchyRelationStatement because node rows can be shared for all layers
             INNER JOIN {$this->tableNames->hierarchyRelation()} AS hWrite
               ON hWrite.childnodeanchor = n.relationanchorpoint
               AND hWrite.contentstreamlayer = :targetContentStreamLayer
@@ -674,12 +674,28 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
 
     private function whenNodeGeneralizationVariantWasCreated(NodeGeneralizationVariantWasCreated $event, EventEnvelope $eventEnvelope): void
     {
-        $this->createNodeGeneralizationVariant($this->getContentStreamLayers($event), $event->nodeAggregateId, $event->sourceOrigin, $event->generalizationOrigin, $event->variantSucceedingSiblings, $eventEnvelope);
+        $this->createNodeGeneralizationVariant(
+            contentStreamLayers: $this->getContentStreamLayers($event),
+            nodeAggregateId: $event->nodeAggregateId,
+            sourceOrigin: $event->sourceOrigin,
+            generalizationOrigin: $event->generalizationOrigin,
+            parentNodeAggregateId: $event->parentNodeAggregateId,
+            variantSucceedingSiblings: $event->variantSucceedingSiblings,
+            eventEnvelope: $eventEnvelope,
+        );
     }
 
     private function whenNodePeerVariantWasCreated(NodePeerVariantWasCreated $event, EventEnvelope $eventEnvelope): void
     {
-        $this->createNodePeerVariant($this->getContentStreamLayers($event), $event->nodeAggregateId, $event->sourceOrigin, $event->peerOrigin, $event->peerSucceedingSiblings, $eventEnvelope);
+        $this->createNodePeerVariant(
+            contentStreamLayers: $this->getContentStreamLayers($event),
+            nodeAggregateId: $event->nodeAggregateId,
+            sourceOrigin: $event->sourceOrigin,
+            peerOrigin: $event->peerOrigin,
+            parentNodeAggregateId: $event->parentNodeAggregateId,
+            peerSucceedingSiblings: $event->peerSucceedingSiblings,
+            eventEnvelope: $eventEnvelope,
+        );
     }
 
     private function whenNodePropertiesWereSet(NodePropertiesWereSet $event, EventEnvelope $eventEnvelope): void
@@ -817,7 +833,15 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
 
     private function whenNodeSpecializationVariantWasCreated(NodeSpecializationVariantWasCreated $event, EventEnvelope $eventEnvelope): void
     {
-        $this->createNodeSpecializationVariant($this->getContentStreamLayers($event), $event->nodeAggregateId, $event->sourceOrigin, $event->specializationOrigin, $event->specializationSiblings, $eventEnvelope);
+        $this->createNodeSpecializationVariant(
+            contentStreamLayers: $this->getContentStreamLayers($event),
+            nodeAggregateId: $event->nodeAggregateId,
+            sourceOrigin: $event->sourceOrigin,
+            specializationOrigin: $event->specializationOrigin,
+            parentNodeAggregateId: $event->parentNodeAggregateId,
+            specializationSiblings: $event->specializationSiblings,
+            eventEnvelope: $eventEnvelope
+        );
     }
 
     private function whenRootNodeAggregateDimensionsWereUpdated(RootNodeAggregateDimensionsWereUpdated $event): void

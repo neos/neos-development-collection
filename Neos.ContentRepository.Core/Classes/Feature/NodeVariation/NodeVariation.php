@@ -1,7 +1,7 @@
 <?php
 
 /*
- * This file is part of the Neos.ContentRepository package.
+ * This file is part of the Neos.ContentRepository.Core package.
  *
  * (c) Contributors of the Neos Project - www.neos.io
  *
@@ -23,9 +23,6 @@ use Neos\ContentRepository\Core\Feature\ContentStreamEventStreamName;
 use Neos\ContentRepository\Core\Feature\NodeVariation\Command\CreateNodeVariant;
 use Neos\ContentRepository\Core\Feature\NodeVariation\Exception\DimensionSpacePointIsAlreadyOccupied;
 use Neos\ContentRepository\Core\Feature\RebaseableCommand;
-use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\FindPrecedingSiblingNodesFilter;
-use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\FindSucceedingSiblingNodesFilter;
-use Neos\ContentRepository\Core\Projection\ContentGraph\VisibilityConstraints;
 use Neos\ContentRepository\Core\SharedModel\Exception\DimensionSpacePointIsNotYetOccupied;
 use Neos\ContentRepository\Core\SharedModel\Exception\NodeAggregateCurrentlyExists;
 use Neos\ContentRepository\Core\SharedModel\Exception\NodeAggregateDoesCurrentlyNotCoverDimensionSpacePoint;
@@ -74,32 +71,76 @@ trait NodeVariation
         }
         $this->requireNodeAggregateToOccupyDimensionSpacePoint($nodeAggregate, $command->sourceOrigin);
         $this->requireNodeAggregateToNotOccupyDimensionSpacePoint($nodeAggregate, $command->targetOrigin);
-        $parentNodeAggregate = $this->requireProjectedParentNodeAggregate(
-            $contentGraph,
-            $command->nodeAggregateId,
-            $command->sourceOrigin
-        );
+
+        if ($command->succeedingSiblingNodeAggregateId) {
+            $this->requireProjectedNodeAggregate($contentGraph, $command->succeedingSiblingNodeAggregateId);
+        }
+        if ($command->precedingSiblingNodeAggregateId) {
+            $this->requireProjectedNodeAggregate($contentGraph, $command->precedingSiblingNodeAggregateId);
+        }
+        if ($command->parentNodeAggregateId) {
+            $parentNodeAggregate = $this->requireProjectedNodeAggregate($contentGraph, $command->parentNodeAggregateId);
+            if ($command->succeedingSiblingNodeAggregateId) {
+                $this->requireNodeAggregateToBeChild(
+                    $contentGraph,
+                    $command->succeedingSiblingNodeAggregateId,
+                    $command->parentNodeAggregateId,
+                    $command->targetOrigin->toDimensionSpacePoint(),
+                );
+            }
+            if ($command->precedingSiblingNodeAggregateId) {
+                $this->requireNodeAggregateToBeChild(
+                    $contentGraph,
+                    $command->precedingSiblingNodeAggregateId,
+                    $command->parentNodeAggregateId,
+                    $command->targetOrigin->toDimensionSpacePoint(),
+                );
+            }
+            if ($nodeAggregate->nodeName) {
+                $this->requireNodeNameToBeUncovered($contentGraph, $nodeAggregate->nodeName, $command->parentNodeAggregateId);
+                $this->requireNodeTypeNotToDeclareTetheredChildNodeName($parentNodeAggregate->nodeTypeName, $nodeAggregate->nodeName);
+            }
+            $this->requireConstraintsImposedByAncestorsAreMet(
+                $contentGraph,
+                $this->requireNodeType($nodeAggregate->nodeTypeName),
+                [$command->parentNodeAggregateId],
+            );
+        } else {
+            $parentNodeAggregate = $this->requireProjectedParentNodeAggregate(
+                $contentGraph,
+                $command->nodeAggregateId,
+                $command->sourceOrigin
+            );
+            if ($command->succeedingSiblingNodeAggregateId) {
+                $this->requireNodeAggregateToBeSibling(
+                    $contentGraph,
+                    $command->nodeAggregateId,
+                    $command->succeedingSiblingNodeAggregateId,
+                    $command->sourceOrigin->toDimensionSpacePoint(),
+                    $command->targetOrigin->toDimensionSpacePoint(),
+                );
+            }
+            if ($command->precedingSiblingNodeAggregateId) {
+                $this->requireNodeAggregateToBeSibling(
+                    $contentGraph,
+                    $command->nodeAggregateId,
+                    $command->precedingSiblingNodeAggregateId,
+                    $command->sourceOrigin->toDimensionSpacePoint(),
+                    $command->targetOrigin->toDimensionSpacePoint(),
+                );
+            }
+        }
+
         $this->requireNodeAggregateToCoverDimensionSpacePoint(
             $parentNodeAggregate,
             $command->targetOrigin->toDimensionSpacePoint()
         );
-        $succeedingSiblingNodeAggregateId = $contentGraph->getSubgraph($command->sourceOrigin->toDimensionSpacePoint(), VisibilityConstraints::createEmpty())
-            ->findSucceedingSiblingNodes($command->nodeAggregateId, FindSucceedingSiblingNodesFilter::create())->first()?->aggregateId;
         $targetLocation = TargetLocationInSubgraph::create(
             nodeAggregateId: $command->nodeAggregateId,
-            dimensionSpacePoint: $command->sourceOrigin->toDimensionSpacePoint(),
+            dimensionSpacePoint: $command->targetOrigin->toDimensionSpacePoint(),
             parentNodeAggregateId: $parentNodeAggregate->nodeAggregateId,
-            succeedingSiblingNodeAggregateId: $succeedingSiblingNodeAggregateId,
-            /**
-             * By convention, we only try to resolve a succeeding sibling from the preceding siblings
-             * only if a succeeding sibling exists.
-             * This is a deliberate decision matching the tests and to be replaced by explicitly setting the siblings
-             * once the command allows specific targets.
-             */
-            precedingSiblingNodeAggregateId: $succeedingSiblingNodeAggregateId ?
-                $contentGraph->getSubgraph($command->sourceOrigin->toDimensionSpacePoint(), VisibilityConstraints::createEmpty())
-                    ->findPrecedingSiblingNodes($command->nodeAggregateId, FindPrecedingSiblingNodesFilter::create())->first()?->aggregateId
-                : null,
+            succeedingSiblingNodeAggregateId: $command->succeedingSiblingNodeAggregateId,
+            precedingSiblingNodeAggregateId: $command->precedingSiblingNodeAggregateId,
             contentGraph: $contentGraph,
         );
 

@@ -18,6 +18,7 @@ use Neos\ContentRepository\Core\ContentRepository;
 use Neos\ContentRepository\Core\DimensionSpace\DimensionSpacePoint;
 use Neos\ContentRepository\Core\DimensionSpace\InterDimensionalVariationGraph;
 use Neos\ContentRepository\Core\DimensionSpace\OriginDimensionSpacePoint;
+use Neos\ContentRepository\Core\Feature\Common\TargetLocationInSubgraph;
 use Neos\ContentRepository\Core\Feature\NodeCreation\Command\CreateNodeAggregateWithNode;
 use Neos\ContentRepository\Core\Feature\NodeModification\Dto\PropertyValuesToWrite;
 use Neos\ContentRepository\Core\Feature\NodeRemoval\Command\RemoveNodeAggregate;
@@ -25,6 +26,9 @@ use Neos\ContentRepository\Core\Feature\NodeVariation\Command\CreateNodeVariant;
 use Neos\ContentRepository\Core\Feature\RootNodeCreation\Command\CreateRootNodeAggregateWithNode;
 use Neos\ContentRepository\Core\NodeType\NodeTypeManager;
 use Neos\ContentRepository\Core\NodeType\NodeTypeName;
+use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\FindPrecedingSiblingNodesFilter;
+use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\FindSucceedingSiblingNodesFilter;
+use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\Pagination\Pagination;
 use Neos\ContentRepository\Core\Projection\ContentGraph\NodeAggregate;
 use Neos\ContentRepository\Core\SharedModel\Exception\NodeTypeNotFound;
 use Neos\ContentRepository\Core\SharedModel\Node\NodeAggregateId;
@@ -155,11 +159,31 @@ readonly class SiteServiceInternals
 
         // Handle remaining root dimension space points by creating peer variants
         foreach ($rootDimensionSpacePoints as $rootDimensionSpacePoint) {
-            $this->contentRepository->handle(CreateNodeVariant::create(
-                WorkspaceName::forLive(),
+            $sourceSubgraph = $this->contentRepository->getContentSubgraph(WorkspaceName::forLive(), $rootDimensionSpacePoint);
+            $precedingSibling = $sourceSubgraph->findPrecedingSiblingNodes(
                 $siteNodeAggregateId,
-                OriginDimensionSpacePoint::fromDimensionSpacePoint($arbitraryRootDimensionSpacePoint),
-                OriginDimensionSpacePoint::fromDimensionSpacePoint($rootDimensionSpacePoint),
+                FindPrecedingSiblingNodesFilter::create(pagination: Pagination::fromLimitAndOffset(1, 0))
+            )->first();
+            $succeedingSibling = $sourceSubgraph->findSucceedingSiblingNodes(
+                $siteNodeAggregateId,
+                FindSucceedingSiblingNodesFilter::create(pagination: Pagination::fromLimitAndOffset(1, 0))
+            )->first();
+            $targetLocation = TargetLocationInSubgraph::create(
+                $siteNodeAggregateId,
+                $rootDimensionSpacePoint,
+                null,
+                $precedingSibling?->aggregateId,
+                $succeedingSibling?->aggregateId,
+                $this->contentRepository->getContentGraph(WorkspaceName::forLive()),
+            );
+            $this->contentRepository->handle(CreateNodeVariant::create(
+                workspaceName: WorkspaceName::forLive(),
+                nodeAggregateId: $siteNodeAggregateId,
+                sourceOrigin: OriginDimensionSpacePoint::fromDimensionSpacePoint($arbitraryRootDimensionSpacePoint),
+                targetOrigin: OriginDimensionSpacePoint::fromDimensionSpacePoint($rootDimensionSpacePoint),
+                parentNodeAggregateId: $targetLocation->parentNodeAggregateId,
+                precedingSiblingNodeAggregateId: $targetLocation->precedingSiblingNodeAggregateId,
+                succeedingSiblingNodeAggregateId: $targetLocation->succeedingSiblingNodeAggregateId,
             ));
         }
     }
