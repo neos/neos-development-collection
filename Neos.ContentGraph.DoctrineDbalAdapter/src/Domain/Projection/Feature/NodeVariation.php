@@ -7,6 +7,7 @@ namespace Neos\ContentGraph\DoctrineDbalAdapter\Domain\Projection\Feature;
 use Neos\ContentGraph\DoctrineDbalAdapter\Domain\Projection\ContentStreamLayers;
 use Neos\ContentGraph\DoctrineDbalAdapter\Domain\Projection\HierarchyRelation;
 use Neos\ContentGraph\DoctrineDbalAdapter\Domain\Projection\HierarchyRelationId;
+use Neos\ContentGraph\DoctrineDbalAdapter\Domain\Projection\NodeRecord;
 use Neos\ContentRepository\Core\DimensionSpace\DimensionSpacePointSet;
 use Neos\ContentRepository\Core\DimensionSpace\OriginDimensionSpacePoint;
 use Neos\ContentRepository\Core\Feature\Common\InterdimensionalSiblings;
@@ -42,86 +43,17 @@ trait NodeVariation
             $eventEnvelope
         );
 
-        $uncoveredDimensionSpacePoints = $specializationSiblings->toDimensionSpacePointSet()->points;
-        foreach (
-            $this->projectionContentGraph->findIngoingHierarchyRelationsForNodeAggregate(
-                $contentStreamLayers,
-                $sourceNode->nodeAggregateId,
-                $specializationSiblings->toDimensionSpacePointSet()
-            ) as $hierarchyRelation
-        ) {
-            $newParentAnchor = $parentNodeAggregateId
-                ? $this->projectionContentGraph->findNodeInAggregate(
-                    $contentStreamLayers,
-                    $parentNodeAggregateId,
-                    $hierarchyRelation->dimensionSpacePoint,
-                )?->relationAnchorPoint
-                : null;
-            $succeedingSiblingNodeAggregateId = $specializationSiblings->getSucceedingSiblingIdForDimensionSpacePoint($hierarchyRelation->dimensionSpacePoint);
-            $succeedingSiblingAnchor = $succeedingSiblingNodeAggregateId
-                ? $this->projectionContentGraph->findNodeInAggregate(
-                    $contentStreamLayers,
-                    $succeedingSiblingNodeAggregateId,
-                    $hierarchyRelation->dimensionSpacePoint,
-                )?->relationAnchorPoint
-                : null;
+        $unassignedIngoingDimensionSpacePoints = $specializationSiblings->toDimensionSpacePointSet();
 
-            if ($contentStreamLayers->getWriteLayer()->equals($hierarchyRelation->contentStreamLayer)) {
-                $hierarchyRelation->assignNewChildNode(
-                    $specializedNode->relationAnchorPoint,
-                    $this->dbal,
-                    $this->tableNames
-                );
-                $newSortPath = null;
-                $oldSortPath = $hierarchyRelation->sortPath;
-                if ($newParentAnchor) {
-                    $newSortPath = $this->determineRelationNodeSortPath(
-                        parentAnchorPoint: $newParentAnchor,
-                        succeedingSiblingAnchorPoint: $succeedingSiblingAnchor,
-                        contentStreamLayers: $contentStreamLayers,
-                        dimensionSpacePoint: $hierarchyRelation->dimensionSpacePoint,
-                    )->nodeSortPath;
-                    $hierarchyRelation->assignNewParentNode(
-                        parentAnchorPoint: $newParentAnchor,
-                        sortPath: $newSortPath,
-                        databaseConnection: $this->dbal,
-                        tableNames: $this->tableNames,
-                    );
-                } elseif ($succeedingSiblingAnchor) {
-                    $newSortPath = $this->determineRelationNodeSortPath(
-                        parentAnchorPoint: $hierarchyRelation->parentNodeAnchor,
-                        succeedingSiblingAnchorPoint: $succeedingSiblingAnchor,
-                        contentStreamLayers: $contentStreamLayers,
-                        dimensionSpacePoint: $hierarchyRelation->dimensionSpacePoint,
-                    )->nodeSortPath;
-                    $hierarchyRelation->assignNewSortPath(
-                        $newSortPath,
-                        $this->dbal,
-                        $this->tableNames,
-                    );
-                }
-
-                if ($newSortPath) {
-                    $this->repathDescendants(
-                        contentStreamLayers: $contentStreamLayers,
-                        dimensionSpacePoint: $hierarchyRelation->dimensionSpacePoint,
-                        oldSortPath: $oldSortPath,
-                        newSortPath: $newSortPath,
-                    );
-                }
-            } else {
-                $copiedHierarchyRelation = $hierarchyRelation->with(
-                    childNodeAnchor: $specializedNode->relationAnchorPoint,
-                    contentStreamLayer: $contentStreamLayers->getWriteLayer(),
-                );
-                $copiedHierarchyRelation->addToDatabase(
-                    $this->dbal,
-                    $this->tableNames
-                );
-            }
-            unset($uncoveredDimensionSpacePoints[$hierarchyRelation->dimensionSpacePoint->hash]);
-        }
-        if (!empty($uncoveredDimensionSpacePoints)) {
+        $this->handleExistingHierarchyRelations(
+            nodeAggregateId: $nodeAggregateId,
+            parentNodeAggregateId: $parentNodeAggregateId,
+            succeedingSiblings: $specializationSiblings,
+            nodeRecord: $specializedNode,
+            contentStreamLayers: $contentStreamLayers,
+            unassignedIngoingDimensionSpacePoints: $unassignedIngoingDimensionSpacePoints,
+        );
+        if (!empty($unassignedIngoingDimensionSpacePoints)) {
             $sourceParent = $this->projectionContentGraph->findParentNode(
                 $contentStreamLayers,
                 $nodeAggregateId,
@@ -130,7 +62,7 @@ trait NodeVariation
             if (is_null($sourceParent)) {
                 throw new \RuntimeException(sprintf('Failed to create node specialization variant for node "%s" in sub graph %s@%s because the source parent node is missing', $nodeAggregateId->value, $sourceOrigin->toJson(), $contentStreamLayers->toDebugString()), 1716498695);
             }
-            foreach ($uncoveredDimensionSpacePoints as $uncoveredDimensionSpacePoint) {
+            foreach ($unassignedIngoingDimensionSpacePoints as $uncoveredDimensionSpacePoint) {
                 $parentNode = $this->projectionContentGraph->findNodeInAggregate(
                     $contentStreamLayers,
                     $parentNodeAggregateId ?: $sourceParent->nodeAggregateId,
@@ -169,32 +101,6 @@ trait NodeVariation
             }
         }
 
-        foreach (
-            $this->projectionContentGraph->findOutgoingHierarchyRelationsForNodeAggregate(
-                $contentStreamLayers,
-                $sourceNode->nodeAggregateId,
-                $specializationSiblings->toDimensionSpacePointSet()
-            ) as $hierarchyRelation
-        ) {
-            if ($contentStreamLayers->getWriteLayer()->equals($hierarchyRelation->contentStreamLayer)) {
-                $hierarchyRelation->assignNewParentNode(
-                    $specializedNode->relationAnchorPoint,
-                    null,
-                    $this->dbal,
-                    $this->tableNames
-                );
-            } else {
-                $copiedHierarchyRelation = $hierarchyRelation->with(
-                    parentNodeAnchor: $specializedNode->relationAnchorPoint,
-                    contentStreamLayer: $contentStreamLayers->getWriteLayer(),
-                );
-                $copiedHierarchyRelation->addToDatabase(
-                    $this->dbal,
-                    $this->tableNames
-                );
-            }
-        }
-
         // Copy Reference Edges
         $this->copyReferenceRelations(
             $sourceNode->relationAnchorPoint,
@@ -228,101 +134,15 @@ trait NodeVariation
         );
 
         $unassignedIngoingDimensionSpacePoints = $variantSucceedingSiblings->toDimensionSpacePointSet();
-        foreach (
-            $this->projectionContentGraph->findIngoingHierarchyRelationsForNodeAggregate(
-                $contentStreamLayers,
-                $nodeAggregateId,
-                $variantSucceedingSiblings->toDimensionSpacePointSet()
-            ) as $existingIngoingHierarchyRelation
-        ) {
-            $newParentAnchor = $parentNodeAggregateId
-                ? $this->projectionContentGraph->findNodeInAggregate(
-                    $contentStreamLayers,
-                    $parentNodeAggregateId,
-                    $existingIngoingHierarchyRelation->dimensionSpacePoint,
-                )?->relationAnchorPoint
-                : null;
-            $succeedingSiblingNodeAggregateId = $variantSucceedingSiblings->getSucceedingSiblingIdForDimensionSpacePoint($existingIngoingHierarchyRelation->dimensionSpacePoint);
-            $succeedingSiblingAnchor = $succeedingSiblingNodeAggregateId
-                ? $this->projectionContentGraph->findNodeInAggregate(
-                    $contentStreamLayers,
-                    $succeedingSiblingNodeAggregateId,
-                    $existingIngoingHierarchyRelation->dimensionSpacePoint,
-                )?->relationAnchorPoint
-                : null;
 
-            if ($contentStreamLayers->getWriteLayer()->equals($existingIngoingHierarchyRelation->contentStreamLayer)) {
-                $existingIngoingHierarchyRelation->assignNewChildNode(
-                    $generalizedNode->relationAnchorPoint,
-                    $this->dbal,
-                    $this->tableNames
-                );
-                if ($newParentAnchor) {
-                    $existingIngoingHierarchyRelation->assignNewParentNode(
-                        parentAnchorPoint: $newParentAnchor,
-                        sortPath: $this->determineRelationNodeSortPath(
-                            parentAnchorPoint: $newParentAnchor,
-                            succeedingSiblingAnchorPoint: $succeedingSiblingAnchor,
-                            contentStreamLayers: $contentStreamLayers,
-                            dimensionSpacePoint: $existingIngoingHierarchyRelation->dimensionSpacePoint,
-                        )->nodeSortPath,
-                        databaseConnection: $this->dbal,
-                        tableNames: $this->tableNames,
-                    );
-                } elseif ($succeedingSiblingAnchor) {
-                    $existingIngoingHierarchyRelation->assignNewSortPath(
-                        $this->determineRelationNodeSortPath(
-                            parentAnchorPoint: $existingIngoingHierarchyRelation->parentNodeAnchor,
-                            succeedingSiblingAnchorPoint: $succeedingSiblingAnchor,
-                            contentStreamLayers: $contentStreamLayers,
-                            dimensionSpacePoint: $existingIngoingHierarchyRelation->dimensionSpacePoint,
-                        )->nodeSortPath,
-                        $this->dbal,
-                        $this->tableNames,
-                    );
-                }
-            } else {
-                $copiedHierarchyRelation = $existingIngoingHierarchyRelation->with(
-                    childNodeAnchor: $generalizedNode->relationAnchorPoint,
-                    contentStreamLayer: $contentStreamLayers->getWriteLayer(),
-                );
-                $copiedHierarchyRelation->addToDatabase(
-                    $this->dbal,
-                    $this->tableNames
-                );
-            }
-            $unassignedIngoingDimensionSpacePoints = $unassignedIngoingDimensionSpacePoints->getDifference(
-                new DimensionSpacePointSet([
-                    $existingIngoingHierarchyRelation->dimensionSpacePoint
-                ])
-            );
-        }
-
-        foreach (
-            $this->projectionContentGraph->findOutgoingHierarchyRelationsForNodeAggregate(
-                $contentStreamLayers,
-                $nodeAggregateId,
-                $variantSucceedingSiblings->toDimensionSpacePointSet()
-            ) as $existingOutgoingHierarchyRelation
-        ) {
-            if ($contentStreamLayers->getWriteLayer()->equals($existingOutgoingHierarchyRelation->contentStreamLayer)) {
-                $existingOutgoingHierarchyRelation->assignNewParentNode(
-                    $generalizedNode->relationAnchorPoint,
-                    null,
-                    $this->dbal,
-                    $this->tableNames
-                );
-            } else {
-                $copiedHierarchyRelation = $existingOutgoingHierarchyRelation->with(
-                    parentNodeAnchor: $generalizedNode->relationAnchorPoint,
-                    contentStreamLayer: $contentStreamLayers->getWriteLayer(),
-                );
-                $copiedHierarchyRelation->addToDatabase(
-                    $this->dbal,
-                    $this->tableNames
-                );
-            }
-        }
+        $this->handleExistingHierarchyRelations(
+            nodeAggregateId: $nodeAggregateId,
+            parentNodeAggregateId: $parentNodeAggregateId,
+            succeedingSiblings: $variantSucceedingSiblings,
+            nodeRecord: $generalizedNode,
+            contentStreamLayers: $contentStreamLayers,
+            unassignedIngoingDimensionSpacePoints: $unassignedIngoingDimensionSpacePoints,
+        );
 
         if (count($unassignedIngoingDimensionSpacePoints) > 0) {
             $ingoingSourceHierarchyRelation = $this->projectionContentGraph->findIngoingHierarchyRelationsForNode(
@@ -381,98 +201,52 @@ trait NodeVariation
         );
     }
 
-    public function createNodePeerVariant(ContentStreamLayers $contentStreamLayers, NodeAggregateId $nodeAggregateId, OriginDimensionSpacePoint $sourceOrigin, OriginDimensionSpacePoint $peerOrigin, InterdimensionalSiblings $peerSucceedingSiblings, EventEnvelope $eventEnvelope): void
+    public function createNodePeerVariant(ContentStreamLayers $contentStreamLayers, NodeAggregateId $nodeAggregateId, OriginDimensionSpacePoint $sourceOrigin, OriginDimensionSpacePoint $peerOrigin, ?NodeAggregateId $parentNodeAggregateId, InterdimensionalSiblings $peerSucceedingSiblings, EventEnvelope $eventEnvelope): void
     {
         // Do the peer variant creation itself
         $sourceNode = $this->projectionContentGraph->findNodeInAggregate(
             $contentStreamLayers,
             $nodeAggregateId,
-            $sourceOrigin->toDimensionSpacePoint()
+            $sourceOrigin->toDimensionSpacePoint(),
         );
         if (is_null($sourceNode)) {
             throw new \RuntimeException(sprintf('Failed to create node peer variant for node "%s" in sub graph %s@%s because the source node is missing', $nodeAggregateId->value, $sourceOrigin->toJson(), $contentStreamLayers->toDebugString()), 1716498802);
         }
-        $peerNode = $this->copyNodeToDimensionSpacePoint(
-            $sourceNode,
-            $peerOrigin,
-            $eventEnvelope
-        );
-
-        $unassignedIngoingDimensionSpacePoints = $peerSucceedingSiblings->toDimensionSpacePointSet();
-        foreach (
-            $this->projectionContentGraph->findIngoingHierarchyRelationsForNodeAggregate(
-                $contentStreamLayers,
-                $nodeAggregateId,
-                $peerSucceedingSiblings->toDimensionSpacePointSet()
-            ) as $existingIngoingHierarchyRelation
-        ) {
-            if ($contentStreamLayers->getWriteLayer()->equals($existingIngoingHierarchyRelation->contentStreamLayer)) {
-                $existingIngoingHierarchyRelation->assignNewChildNode(
-                    $peerNode->relationAnchorPoint,
-                    $this->dbal,
-                    $this->tableNames
-                );
-            } else {
-                $copiedHierarchyRelation = $existingIngoingHierarchyRelation->with(
-                    childNodeAnchor: $peerNode->relationAnchorPoint,
-                    contentStreamLayer: $contentStreamLayers->getWriteLayer(),
-                );
-                $copiedHierarchyRelation->addToDatabase(
-                    $this->dbal,
-                    $this->tableNames
-                );
-            }
-            $unassignedIngoingDimensionSpacePoints = $unassignedIngoingDimensionSpacePoints->getDifference(
-                new DimensionSpacePointSet([
-                    $existingIngoingHierarchyRelation->dimensionSpacePoint
-                ])
-            );
-        }
-
-        foreach (
-            $this->projectionContentGraph->findOutgoingHierarchyRelationsForNodeAggregate(
-                $contentStreamLayers,
-                $nodeAggregateId,
-                $peerSucceedingSiblings->toDimensionSpacePointSet()
-            ) as $existingOutgoingHierarchyRelation
-        ) {
-            if ($contentStreamLayers->getWriteLayer()->equals($existingOutgoingHierarchyRelation->contentStreamLayer)) {
-                $existingOutgoingHierarchyRelation->assignNewParentNode(
-                    $peerNode->relationAnchorPoint,
-                    null,
-                    $this->dbal,
-                    $this->tableNames
-                );
-            } else {
-                $copiedHierarchyRelation = $existingOutgoingHierarchyRelation->with(
-                    parentNodeAnchor: $peerNode->relationAnchorPoint,
-                    contentStreamLayer: $contentStreamLayers->getWriteLayer(),
-                );
-                $copiedHierarchyRelation->addToDatabase(
-                    $this->dbal,
-                    $this->tableNames
-                );
-            }
-        }
-
         $sourceParentNode = $this->projectionContentGraph->findParentNode(
             $contentStreamLayers,
             $nodeAggregateId,
-            $sourceOrigin
+            $sourceOrigin,
         );
         if (is_null($sourceParentNode)) {
-            throw new \RuntimeException(sprintf('Failed to create node peer variant for node "%s" in sub graph %s@%s because the source parent node is missing', $nodeAggregateId->value, $sourceOrigin->toJson(), $contentStreamLayers->toDebugString()), 1716498881);
+            throw new \RuntimeException(sprintf('Failed to create node peer variant for node "%s" in sub graph %s@%s because the source parent node is missing', $nodeAggregateId->value, $sourceOrigin->toJson(), $contentStreamLayers->toDebugString()), 1716498857);
         }
+        $peerNode = $this->copyNodeToDimensionSpacePoint(
+            $sourceNode,
+            $peerOrigin,
+            $eventEnvelope,
+        );
+
+        $unassignedIngoingDimensionSpacePoints = $peerSucceedingSiblings->toDimensionSpacePointSet();
+
+        $this->handleExistingHierarchyRelations(
+            nodeAggregateId: $nodeAggregateId,
+            parentNodeAggregateId: $parentNodeAggregateId,
+            succeedingSiblings: $peerSucceedingSiblings,
+            nodeRecord: $peerNode,
+            contentStreamLayers: $contentStreamLayers,
+            unassignedIngoingDimensionSpacePoints: $unassignedIngoingDimensionSpacePoints,
+        );
+
         foreach ($unassignedIngoingDimensionSpacePoints as $coveredDimensionSpacePoint) {
             // The parent node aggregate might be varied as well,
             // so we need to find a parent node for each covered dimension space point
             $peerParentNode = $this->projectionContentGraph->findNodeInAggregate(
                 $contentStreamLayers,
-                $sourceParentNode->nodeAggregateId,
-                $coveredDimensionSpacePoint
+                $parentNodeAggregateId ?: $sourceParentNode->nodeAggregateId,
+                $coveredDimensionSpacePoint,
             );
             if (is_null($peerParentNode)) {
-                throw new \RuntimeException(sprintf('Failed to create node peer variant for node "%s" in sub graph %s@%s because the target parent node "%s" is missing', $nodeAggregateId->value, $sourceOrigin->toJson(), $contentStreamLayers->toDebugString(), $sourceParentNode->nodeAggregateId->value), 1716499016);
+                throw new \RuntimeException(sprintf('Nooo! Failed to create node peer variant for node "%s" in sub graph %s@%s because the target parent node "%s" is missing', $nodeAggregateId->value, $sourceOrigin->toJson(), $contentStreamLayers->toDebugString(), $sourceParentNode->nodeAggregateId->value), 1716499016);
             }
             $peerSucceedingSiblingNodeAggregateId = $peerSucceedingSiblings
                 ->getSucceedingSiblingIdForDimensionSpacePoint($coveredDimensionSpacePoint);
@@ -498,5 +272,139 @@ trait NodeVariation
             $sourceNode->relationAnchorPoint,
             $peerNode->relationAnchorPoint
         );
+    }
+
+    private function handleExistingHierarchyRelations(
+        NodeAggregateId $nodeAggregateId,
+        ?NodeAggregateId $parentNodeAggregateId,
+        InterdimensionalSiblings $succeedingSiblings,
+        NodeRecord $nodeRecord,
+        ContentStreamLayers $contentStreamLayers,
+        DimensionSpacePointSet &$unassignedIngoingDimensionSpacePoints,
+    ): void {
+        foreach (
+            $this->projectionContentGraph->findIngoingHierarchyRelationsForNodeAggregate(
+                $contentStreamLayers,
+                $nodeAggregateId,
+                $succeedingSiblings->toDimensionSpacePointSet()
+            ) as $existingIngoingHierarchyRelation
+        ) {
+            if ($contentStreamLayers->getWriteLayer()->equals($existingIngoingHierarchyRelation->contentStreamLayer)) {
+                $this->reassignExistingHierarchyRelation(
+                    hierarchyRelationRecord: $existingIngoingHierarchyRelation,
+                    nodeRecord: $nodeRecord,
+                    parentNodeAggregateId: $parentNodeAggregateId,
+                    succeedingSiblings: $succeedingSiblings,
+                    contentStreamLayers: $contentStreamLayers,
+                );
+            } else {
+                $copiedHierarchyRelation = $existingIngoingHierarchyRelation->with(
+                    childNodeAnchor: $nodeRecord->relationAnchorPoint,
+                    contentStreamLayer: $contentStreamLayers->getWriteLayer(),
+                );
+                $copiedHierarchyRelation->addToDatabase(
+                    $this->dbal,
+                    $this->tableNames
+                );
+            }
+            $unassignedIngoingDimensionSpacePoints = $unassignedIngoingDimensionSpacePoints->getDifference(
+                new DimensionSpacePointSet([
+                    $existingIngoingHierarchyRelation->dimensionSpacePoint
+                ])
+            );
+        }
+
+        foreach (
+            $this->projectionContentGraph->findOutgoingHierarchyRelationsForNodeAggregate(
+                $contentStreamLayers,
+                $nodeAggregateId,
+                $succeedingSiblings->toDimensionSpacePointSet()
+            ) as $existingOutgoingHierarchyRelation
+        ) {
+            if ($contentStreamLayers->getWriteLayer()->equals($existingOutgoingHierarchyRelation->contentStreamLayer)) {
+                $existingOutgoingHierarchyRelation->assignNewParentNode(
+                    $nodeRecord->relationAnchorPoint,
+                    null,
+                    $this->dbal,
+                    $this->tableNames
+                );
+            } else {
+                $copiedHierarchyRelation = $existingOutgoingHierarchyRelation->with(
+                    parentNodeAnchor: $nodeRecord->relationAnchorPoint,
+                    contentStreamLayer: $contentStreamLayers->getWriteLayer(),
+                );
+                $copiedHierarchyRelation->addToDatabase(
+                    $this->dbal,
+                    $this->tableNames
+                );
+            }
+        }
+    }
+
+    private function reassignExistingHierarchyRelation(
+        HierarchyRelation $hierarchyRelationRecord,
+        NodeRecord $nodeRecord,
+        ?NodeAggregateId $parentNodeAggregateId,
+        InterdimensionalSiblings $succeedingSiblings,
+        ContentStreamLayers $contentStreamLayers,
+    ): void {
+        $newParentAnchor = $parentNodeAggregateId
+            ? $this->projectionContentGraph->findNodeInAggregate(
+                $contentStreamLayers,
+                $parentNodeAggregateId,
+                $hierarchyRelationRecord->dimensionSpacePoint,
+            )?->relationAnchorPoint
+            : null;
+        $succeedingSiblingNodeAggregateId = $succeedingSiblings->getSucceedingSiblingIdForDimensionSpacePoint($hierarchyRelationRecord->dimensionSpacePoint);
+        $succeedingSiblingAnchor = $succeedingSiblingNodeAggregateId
+            ? $this->projectionContentGraph->findNodeInAggregate(
+                $contentStreamLayers,
+                $succeedingSiblingNodeAggregateId,
+                $hierarchyRelationRecord->dimensionSpacePoint,
+            )?->relationAnchorPoint
+            : null;
+
+        $hierarchyRelationRecord->assignNewChildNode(
+            $nodeRecord->relationAnchorPoint,
+            $this->dbal,
+            $this->tableNames
+        );
+
+        $oldSortPath = $hierarchyRelationRecord->sortPath;
+        $newSortPath = null;
+        if ($newParentAnchor) {
+            $newSortPath = $this->determineRelationNodeSortPath(
+                parentAnchorPoint: $newParentAnchor,
+                succeedingSiblingAnchorPoint: $succeedingSiblingAnchor,
+                contentStreamLayers: $contentStreamLayers,
+                dimensionSpacePoint: $hierarchyRelationRecord->dimensionSpacePoint,
+            )->nodeSortPath;
+            $hierarchyRelationRecord->assignNewParentNode(
+                parentAnchorPoint: $newParentAnchor,
+                sortPath: $newSortPath,
+                databaseConnection: $this->dbal,
+                tableNames: $this->tableNames,
+            );
+        } elseif ($succeedingSiblingAnchor) {
+            $newSortPath = $this->determineRelationNodeSortPath(
+                parentAnchorPoint: $hierarchyRelationRecord->parentNodeAnchor,
+                succeedingSiblingAnchorPoint: $succeedingSiblingAnchor,
+                contentStreamLayers: $contentStreamLayers,
+                dimensionSpacePoint: $hierarchyRelationRecord->dimensionSpacePoint,
+            )->nodeSortPath;
+            $hierarchyRelationRecord->assignNewSortPath(
+                $newSortPath,
+                $this->dbal,
+                $this->tableNames,
+            );
+        }
+        if ($newSortPath) {
+            $this->repathDescendants(
+                $contentStreamLayers,
+                $hierarchyRelationRecord->dimensionSpacePoint,
+                $oldSortPath,
+                $newSortPath,
+            );
+        }
     }
 }

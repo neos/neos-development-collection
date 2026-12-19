@@ -414,14 +414,15 @@ final class EventExportProcessor implements ProcessorInterface
                     parentNodeAggregateId: null,
                 ),
                 VariantType::TYPE_PEER => new NodePeerVariantWasCreated(
-                    $this->workspaceName,
-                    $this->contentStreamId,
-                    $nodeAggregateId,
-                    $alreadyVisitedOriginDimensionSpacePoint,
-                    $originDimensionSpacePoint,
-                    InterdimensionalSiblings::fromDimensionSpacePointSetWithoutSucceedingSiblings(
+                    workspaceName: $this->workspaceName,
+                    contentStreamId: $this->contentStreamId,
+                    nodeAggregateId: $nodeAggregateId,
+                    sourceOrigin: $alreadyVisitedOriginDimensionSpacePoint,
+                    peerOrigin: $originDimensionSpacePoint,
+                    peerSucceedingSiblings: InterdimensionalSiblings::fromDimensionSpacePointSetWithoutSucceedingSiblings(
                         $coveredDimensionSpacePoints,
                     ),
+                    parentNodeAggregateId: null,
                 ),
                 VariantType::TYPE_SAME => null,
             };

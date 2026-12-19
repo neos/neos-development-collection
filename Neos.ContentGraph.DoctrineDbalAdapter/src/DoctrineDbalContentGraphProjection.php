@@ -687,7 +687,15 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
 
     private function whenNodePeerVariantWasCreated(NodePeerVariantWasCreated $event, EventEnvelope $eventEnvelope): void
     {
-        $this->createNodePeerVariant($this->getContentStreamLayers($event), $event->nodeAggregateId, $event->sourceOrigin, $event->peerOrigin, $event->peerSucceedingSiblings, $eventEnvelope);
+        $this->createNodePeerVariant(
+            contentStreamLayers: $this->getContentStreamLayers($event),
+            nodeAggregateId: $event->nodeAggregateId,
+            sourceOrigin: $event->sourceOrigin,
+            peerOrigin: $event->peerOrigin,
+            parentNodeAggregateId: $event->parentNodeAggregateId,
+            peerSucceedingSiblings: $event->peerSucceedingSiblings,
+            eventEnvelope: $eventEnvelope,
+        );
     }
 
     private function whenNodePropertiesWereSet(NodePropertiesWereSet $event, EventEnvelope $eventEnvelope): void

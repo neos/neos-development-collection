@@ -104,30 +104,31 @@ trait TetheredNodeInternals
                     $rootGeneralizationOrigin = OriginDimensionSpacePoint::fromDimensionSpacePoint($rootGeneralization);
                     if ($creationOriginDimensionSpacePoint) {
                         $eventsArray[] = new NodePeerVariantWasCreated(
-                            $contentGraph->getWorkspaceName(),
-                            $contentGraph->getContentStreamId(),
-                            $tetheredNodeAggregateId,
-                            $creationOriginDimensionSpacePoint,
-                            $rootGeneralizationOrigin,
-                            InterdimensionalSiblings::fromDimensionSpacePointSetWithoutSucceedingSiblings(
+                            workspaceName: $contentGraph->getWorkspaceName(),
+                            contentStreamId: $contentGraph->getContentStreamId(),
+                            nodeAggregateId: $tetheredNodeAggregateId,
+                            sourceOrigin: $creationOriginDimensionSpacePoint,
+                            peerOrigin: $rootGeneralizationOrigin,
+                            peerSucceedingSiblings: InterdimensionalSiblings::fromDimensionSpacePointSetWithoutSucceedingSiblings(
                                 $this->getInterDimensionalVariationGraph()->getSpecializationSet($rootGeneralization),
-                            )
+                            ),
+                            parentNodeAggregateId: $parentNodeAggregateId,
                         );
                     } else {
                         $eventsArray[] = new NodeAggregateWithNodeWasCreated(
-                            $contentGraph->getWorkspaceName(),
-                            $contentGraph->getContentStreamId(),
-                            $tetheredNodeAggregateId,
-                            $tetheredNodeTypeDefinition->nodeTypeName,
-                            $rootGeneralizationOrigin,
-                            InterdimensionalSiblings::fromDimensionSpacePointSetWithoutSucceedingSiblings(
+                            workspaceName: $contentGraph->getWorkspaceName(),
+                            contentStreamId: $contentGraph->getContentStreamId(),
+                            nodeAggregateId: $tetheredNodeAggregateId,
+                            nodeTypeName: $tetheredNodeTypeDefinition->nodeTypeName,
+                            originDimensionSpacePoint: $rootGeneralizationOrigin,
+                            succeedingSiblingsForCoverage: InterdimensionalSiblings::fromDimensionSpacePointSetWithoutSucceedingSiblings(
                                 $this->getInterDimensionalVariationGraph()->getSpecializationSet($rootGeneralization)
                             ),
-                            $parentNodeAggregateId,
-                            $tetheredNodeTypeDefinition->name,
-                            $defaultProperties,
-                            NodeAggregateClassification::CLASSIFICATION_TETHERED,
-                            SerializedNodeReferences::createEmpty()
+                            parentNodeAggregateId: $parentNodeAggregateId,
+                            nodeName: $tetheredNodeTypeDefinition->name,
+                            initialPropertyValues: $defaultProperties,
+                            nodeAggregateClassification: NodeAggregateClassification::CLASSIFICATION_TETHERED,
+                            nodeReferences: SerializedNodeReferences::createEmpty(),
                         );
                         $creationOriginDimensionSpacePoint = $rootGeneralizationOrigin;
                     }
@@ -257,12 +258,13 @@ trait TetheredNodeInternals
                         parentNodeAggregateId: $parentNodeAggregateId,
                     ),
                     default => new NodePeerVariantWasCreated(
-                        $contentGraph->getWorkspaceName(),
-                        $contentGraph->getContentStreamId(),
-                        $nodeAggregateId,
-                        $creationOrigin,
-                        $originDimensionSpacePoint,
-                        $interdimensionalSiblings,
+                        workspaceName: $contentGraph->getWorkspaceName(),
+                        contentStreamId: $contentGraph->getContentStreamId(),
+                        nodeAggregateId: $nodeAggregateId,
+                        sourceOrigin: $creationOrigin,
+                        peerOrigin: $originDimensionSpacePoint,
+                        peerSucceedingSiblings: $interdimensionalSiblings,
+                        parentNodeAggregateId: $parentNodeAggregateId,
                     ),
                 })
                 : new NodeAggregateWithNodeWasCreated(

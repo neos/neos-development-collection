@@ -90,14 +90,14 @@ trait NodeVariationInternals
         DimensionSpacePointSet $coverage,
     ): Events {
         $events = $this->collectNodeSpecializationVariantsThatWillHaveBeenCreated(
-            $targetLocation,
-            $contentGraph,
-            $sourceOrigin,
-            $targetOrigin,
-            $nodeAggregate,
-            $coverage,
-            [],
-            true,
+            targetLocation: $targetLocation,
+            contentGraph: $contentGraph,
+            sourceOrigin: $sourceOrigin,
+            targetOrigin: $targetOrigin,
+            nodeAggregate: $nodeAggregate,
+            coverage: $coverage,
+            events: [],
+            withParent: true,
         );
 
         return Events::fromArray($events);
@@ -167,14 +167,14 @@ trait NodeVariationInternals
         DimensionSpacePointSet $coverage,
     ): Events {
         $events = $this->collectNodeGeneralizationVariantsThatWillHaveBeenCreated(
-            $targetLocation,
-            $contentGraph,
-            $sourceOrigin,
-            $targetOrigin,
-            $nodeAggregate,
-            $coverage,
-            [],
-            true,
+            targetLocation: $targetLocation,
+            contentGraph: $contentGraph,
+            sourceOrigin: $sourceOrigin,
+            targetOrigin: $targetOrigin,
+            nodeAggregate: $nodeAggregate,
+            coverage: $coverage,
+            events: [],
+            withParent: true,
         );
 
         return Events::fromArray($events);
@@ -221,14 +221,14 @@ trait NodeVariationInternals
                 sourceSubgraph: $contentGraph->getSubgraph($sourceOrigin->toDimensionSpacePoint(), VisibilityConstraints::createEmpty()),
             );
             $events = $this->collectNodeGeneralizationVariantsThatWillHaveBeenCreated(
-                $childTargetLocation,
-                $contentGraph,
-                $sourceOrigin,
-                $targetOrigin,
-                $tetheredChildNodeAggregate,
-                $coverage,
-                $events,
-                false,
+                targetLocation: $childTargetLocation,
+                contentGraph: $contentGraph,
+                sourceOrigin: $sourceOrigin,
+                targetOrigin: $targetOrigin,
+                nodeAggregate: $tetheredChildNodeAggregate,
+                coverage: $coverage,
+                events: $events,
+                withParent: false,
             );
         }
 
@@ -244,13 +244,14 @@ trait NodeVariationInternals
         DimensionSpacePointSet $coverage,
     ): Events {
         $events = $this->collectNodePeerVariantsThatWillHaveBeenCreated(
-            $targetLocation,
-            $contentGraph,
-            $sourceOrigin,
-            $targetOrigin,
-            $nodeAggregate,
-            $coverage,
-            []
+            targetLocation: $targetLocation,
+            contentGraph: $contentGraph,
+            sourceOrigin: $sourceOrigin,
+            targetOrigin: $targetOrigin,
+            nodeAggregate: $nodeAggregate,
+            coverage: $coverage,
+            events: [],
+            withParent: true,
         );
 
         return Events::fromArray($events);
@@ -267,7 +268,8 @@ trait NodeVariationInternals
         OriginDimensionSpacePoint $targetOrigin,
         NodeAggregate $nodeAggregate,
         DimensionSpacePointSet $coverage,
-        array $events
+        array $events,
+        bool $withParent,
     ): array {
         $events[] = new NodePeerVariantWasCreated(
             $contentGraph->getWorkspaceName(),
@@ -281,7 +283,8 @@ trait NodeVariationInternals
                 sourceDimensionSpacePoint: $sourceOrigin->toDimensionSpacePoint(),
                 contentGraph: $contentGraph,
                 completeSet: true,
-            )
+            ),
+            $withParent ? $targetLocation->parentNodeAggregateId : null,
         );
 
         foreach (
@@ -295,13 +298,14 @@ trait NodeVariationInternals
                 sourceSubgraph: $contentGraph->getSubgraph($sourceOrigin->toDimensionSpacePoint(), VisibilityConstraints::createEmpty()),
             );
             $events = $this->collectNodePeerVariantsThatWillHaveBeenCreated(
-                $childTargetLocation,
-                $contentGraph,
-                $sourceOrigin,
-                $targetOrigin,
-                $tetheredChildNodeAggregate,
-                $coverage,
-                $events
+                targetLocation: $childTargetLocation,
+                contentGraph: $contentGraph,
+                sourceOrigin: $sourceOrigin,
+                targetOrigin: $targetOrigin,
+                nodeAggregate: $tetheredChildNodeAggregate,
+                coverage: $coverage,
+                events: $events,
+                withParent: false,
             );
         }
 
