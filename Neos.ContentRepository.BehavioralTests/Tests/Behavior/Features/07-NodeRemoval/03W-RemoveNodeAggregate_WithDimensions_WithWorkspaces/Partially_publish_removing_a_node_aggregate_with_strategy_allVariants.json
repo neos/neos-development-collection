@@ -31,9 +31,9 @@
                 "nodes": [
                     "sir-nodeward-nodington-iii"
                 ],
-                "removedNodes": {
-                    "nodingers-cat": "nodingers-cat"
-                }
+                "removedNodes": [
+                    "nodingers-cat"
+                ]
             }
         },
         "{\"example\":\"source\"}": {
@@ -41,9 +41,9 @@
                 "nodes": [
                     "sir-nodeward-nodington-iii"
                 ],
-                "removedNodes": {
-                    "nodingers-cat": "nodingers-cat"
-                }
+                "removedNodes": [
+                    "nodingers-cat"
+                ]
             }
         },
         "{\"example\":\"spec\"}": {
@@ -51,9 +51,9 @@
                 "nodes": [
                     "sir-nodeward-nodington-iii"
                 ],
-                "removedNodes": {
-                    "nodingers-cat": "nodingers-cat"
-                }
+                "removedNodes": [
+                    "nodingers-cat"
+                ]
             }
         },
         "{\"example\":\"peer\"}": {
@@ -61,9 +61,9 @@
                 "nodes": [
                     "sir-nodeward-nodington-iii"
                 ],
-                "removedNodes": {
-                    "nodingers-cat": "nodingers-cat"
-                }
+                "removedNodes": [
+                    "nodingers-cat"
+                ]
             }
         }
     },
@@ -71,33 +71,33 @@
         "{\"example\":\"general\"}": {
             "precedingSiblings": {
                 "nodes": [],
-                "removedNodes": {
-                    "nodingers-cat": "nodingers-cat"
-                }
+                "removedNodes": [
+                    "nodingers-cat"
+                ]
             }
         },
         "{\"example\":\"source\"}": {
             "precedingSiblings": {
                 "nodes": [],
-                "removedNodes": {
-                    "nodingers-cat": "nodingers-cat"
-                }
+                "removedNodes": [
+                    "nodingers-cat"
+                ]
             }
         },
         "{\"example\":\"spec\"}": {
             "precedingSiblings": {
                 "nodes": [],
-                "removedNodes": {
-                    "nodingers-cat": "nodingers-cat"
-                }
+                "removedNodes": [
+                    "nodingers-cat"
+                ]
             }
         },
         "{\"example\":\"peer\"}": {
             "precedingSiblings": {
                 "nodes": [],
-                "removedNodes": {
-                    "nodingers-cat": "nodingers-cat"
-                }
+                "removedNodes": [
+                    "nodingers-cat"
+                ]
             }
         }
     }

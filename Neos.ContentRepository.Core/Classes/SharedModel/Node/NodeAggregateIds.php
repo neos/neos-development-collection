@@ -18,7 +18,7 @@ use Neos\ContentRepository\Core\Projection\ContentGraph\Node;
 use Neos\ContentRepository\Core\Projection\ContentGraph\Nodes;
 
 /**
- * An immutable collection of NodeAggregateIds, indexed by their value
+ * An immutable collection of unique NodeAggregateIds
  *
  * @implements \IteratorAggregate<string|int,NodeAggregateId>
  * @api
@@ -26,16 +26,24 @@ use Neos\ContentRepository\Core\Projection\ContentGraph\Nodes;
 final class NodeAggregateIds implements \IteratorAggregate, \Countable, \JsonSerializable
 {
     /**
-     * @param array<string|int,NodeAggregateId> $nodeAggregateIds
+     * Indexed by their value to enforce uniqueness
+     *
+     * @var array<string|int,NodeAggregateId>
      */
-    private function __construct(
-        private array $nodeAggregateIds
-    ) {
+    private array $nodeAggregateIds;
+
+    private function __construct(NodeAggregateId ...$nodeAggregateIds)
+    {
+        $nodeAggregateIdsByValue = [];
+        foreach ($nodeAggregateIds as $nodeAggregateId) {
+            $nodeAggregateIdsByValue[$nodeAggregateId->value] = $nodeAggregateId;
+        }
+        $this->nodeAggregateIds = $nodeAggregateIdsByValue;
     }
 
     public static function createEmpty(): self
     {
-        return new self([]);
+        return new self();
     }
 
     public static function create(NodeAggregateId ...$nodeAggregateIds): self
@@ -48,16 +56,10 @@ final class NodeAggregateIds implements \IteratorAggregate, \Countable, \JsonSer
      */
     public static function fromArray(array $array): self
     {
-        $nodeAggregateIds = [];
-        foreach ($array as $serializedNodeAggregateId) {
-            if ($serializedNodeAggregateId instanceof NodeAggregateId) {
-                $nodeAggregateIds[$serializedNodeAggregateId->value] = $serializedNodeAggregateId;
-            } else {
-                $nodeAggregateIds[$serializedNodeAggregateId] = NodeAggregateId::fromString($serializedNodeAggregateId);
-            }
-        }
-
-        return new self($nodeAggregateIds);
+        return new self(...array_map(
+            static fn (string|NodeAggregateId $nodeAggregateId) => is_string($nodeAggregateId) ? NodeAggregateId::fromString($nodeAggregateId) : $nodeAggregateId,
+            array_values($array),
+        ));
     }
 
     public static function fromJsonString(string $jsonString): self
@@ -82,10 +84,10 @@ final class NodeAggregateIds implements \IteratorAggregate, \Countable, \JsonSer
 
     public function merge(self $other): self
     {
-        return new self(array_merge(
-            $this->nodeAggregateIds,
-            $other->nodeAggregateIds
-        ));
+        return self::fromArray([
+            ...array_values($this->nodeAggregateIds),
+            ...array_values($other->nodeAggregateIds),
+        ]);
     }
 
     public function contain(NodeAggregateId $nodeAggregateId): bool
@@ -94,11 +96,11 @@ final class NodeAggregateIds implements \IteratorAggregate, \Countable, \JsonSer
     }
 
     /**
-     * @return array<NodeAggregateId>
+     * @return list<NodeAggregateId>
      */
     public function jsonSerialize(): array
     {
-        return $this->nodeAggregateIds;
+        return array_values($this->nodeAggregateIds);
     }
 
     public function toJson(): string

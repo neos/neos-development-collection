@@ -259,9 +259,9 @@
         "{\"example\":\"source\"}": {
             "children": {
                 "nodes": [],
-                "removedNodes": {
-                    "nody-mc-nodeface": "nody-mc-nodeface"
-                }
+                "removedNodes": [
+                    "nody-mc-nodeface"
+                ]
             },
             "succeedingSiblings": {
                 "nodes": [
@@ -277,9 +277,9 @@
         "{\"example\":\"spec\"}": {
             "children": {
                 "nodes": [],
-                "removedNodes": {
-                    "nody-mc-nodeface": "nody-mc-nodeface"
-                }
+                "removedNodes": [
+                    "nody-mc-nodeface"
+                ]
             },
             "succeedingSiblings": {
                 "nodes": [
