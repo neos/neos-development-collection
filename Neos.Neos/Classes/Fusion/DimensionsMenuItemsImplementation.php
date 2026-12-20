@@ -104,22 +104,19 @@ class DimensionsMenuItemsImplementation extends AbstractMenuItemsImplementation
             }
         }
 
+        /** @var array<int,string> $valuesToRestrictTo */
         $valuesToRestrictTo = $this->getValuesToRestrictTo();
         if ($contentDimensionIdentifierToLimitTo && $valuesToRestrictTo) {
+            /** @var array<string,int> $order */
             $order = array_flip($valuesToRestrictTo);
-            usort($menuItems, function (
-                DimensionMenuItem $menuItemA,
-                DimensionMenuItem $menuItemB
-            ) use (
-                $order,
-                $contentDimensionIdentifierToLimitTo
-            ) {
-                return (int)$order[$menuItemA->node?->dimensionSpacePoint->getCoordinate(
-                    $contentDimensionIdentifierToLimitTo
-                )] <=> (int)$order[$menuItemB->node?->dimensionSpacePoint->getCoordinate(
-                    $contentDimensionIdentifierToLimitTo
-                )];
-            });
+            $positionOf = static function (DimensionMenuItem $menuItem) use ($order, $contentDimensionIdentifierToLimitTo): int {
+                $coordinate = $menuItem->node?->dimensionSpacePoint->getCoordinate($contentDimensionIdentifierToLimitTo);
+                return ($coordinate === null) ? PHP_INT_MAX : $order[$coordinate] ?? PHP_INT_MAX;
+            };
+            usort(
+                $menuItems,
+                static fn (DimensionMenuItem $a, DimensionMenuItem $b): int => $positionOf($a) <=> $positionOf($b)
+            );
         }
 
         return $menuItems;

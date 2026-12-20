@@ -151,7 +151,7 @@ final class FractionalIndexing
     {
         self::validateInteger($x);
         $digs = str_split($x);
-        $head = (string)array_shift($digs);
+        $head = array_shift($digs) ?? throw new \RuntimeException('invalid integer part of order key: ' . $x);
 
         $borrow = true;
         for ($i = count($digs) - 1; $borrow && $i >= 0; $i--) {
@@ -171,7 +171,7 @@ final class FractionalIndexing
                 return null;
             }
 
-            $h = chr(ord($head) - 1);
+            $h = str_decrement($head);
             if (strcmp($h, 'Z') < 0) {
                 $digs[] = substr($digits, -1);
 
@@ -191,7 +191,7 @@ final class FractionalIndexing
     {
         self::validateInteger($x);
         $digs = str_split($x);
-        $head = (string)array_shift($digs);
+        $head = array_shift($digs) ?? throw new \RuntimeException('invalid integer part of order key: ' . $x);
 
         $carry = true;
         for ($i = count($digs) - 1; $carry && $i >= 0; $i--) {
@@ -211,7 +211,7 @@ final class FractionalIndexing
             if ($head === 'z') {
                 return null;
             }
-            $h = chr(ord($head) + 1);
+            $h = str_increment($head);
             if (strcmp($h, 'a') > 0) {
                 $digs[] = '0';
             } else {
@@ -254,6 +254,9 @@ final class FractionalIndexing
         // first digits (or lack of digit) are different
         $digitA = $a ? strpos($digits, $a[0]) : 0;
         $digitB = $b !== null ? strpos($digits, $b[0]) : strlen($digits);
+        if ($digitA === false || $digitB === false) {
+            throw new \RuntimeException('invalid digit in ' . $a . ' or ' . $b);
+        }
         if ($digitB - $digitA > 1) {
             $midDigit = (int)round(0.5 * ($digitA + $digitB));
             return $digits[$midDigit];
