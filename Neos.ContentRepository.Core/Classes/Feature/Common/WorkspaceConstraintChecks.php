@@ -12,6 +12,7 @@ use Neos\ContentRepository\Core\Projection\ContentGraph\ContentGraphInterface;
 use Neos\ContentRepository\Core\Projection\ContentGraph\VisibilityConstraints;
 use Neos\ContentRepository\Core\SharedModel\Exception\WorkspaceContainsPublishableChanges;
 use Neos\ContentRepository\Core\SharedModel\Exception\WorkspaceDoesNotExist;
+use Neos\ContentRepository\Core\SharedModel\Exception\WorkspaceHasDependentWorkspaces;
 use Neos\ContentRepository\Core\SharedModel\Exception\WorkspaceHasNoBaseWorkspaceName;
 use Neos\ContentRepository\Core\SharedModel\Workspace\Workspace;
 use Neos\ContentRepository\Core\SharedModel\Workspace\WorkspaceName;
@@ -46,6 +47,17 @@ trait WorkspaceConstraintChecks
             throw BaseWorkspaceDoesNotExist::butWasSupposedTo($workspace->workspaceName);
         }
         return $baseWorkspace;
+    }
+
+    /**
+     * @throws WorkspaceHasDependentWorkspaces
+     */
+    private function requireWorkspaceToHaveNoDependentWorkspaces(Workspace $workspace): void
+    {
+        $dependentWorkspaces = $this->commandHandlingDependencies->findAllWorkspaces()->getDependantWorkspaces($workspace->workspaceName);
+        if (!$dependentWorkspaces->isEmpty()) {
+            throw WorkspaceHasDependentWorkspaces::butWasNotSupposedTo($workspace->workspaceName, $dependentWorkspaces);
+        }
     }
 
     private function requireWorkspaceToBeRootOrRootBasedForDimensionAdjustment(WorkspaceName $workspaceName): void

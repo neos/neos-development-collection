@@ -19,7 +19,7 @@ commands that may be available, use::
 
   ./flow help
 
-The following reference was automatically generated from code on 2026-11-30
+The following reference was automatically generated from code on 2026-12-18
 
 
 .. _`Neos Command Reference: NEOS.FLOW`:
@@ -215,7 +215,7 @@ Related commands
 ``neos.flow:cache:show``
 ************************
 
-**&lt;no description available&gt;**
+**<no description available>**
 
 
 
@@ -294,7 +294,7 @@ Options
 ``neos.flow:configuration:listtypes``
 *************************************
 
-**&lt;no description available&gt;**
+**<no description available>**
 
 
 
@@ -898,7 +898,7 @@ Options
 ``neos.flow:middleware:list``
 *****************************
 
-**&lt;no description available&gt;**
+**<no description available>**
 
 
 
@@ -969,7 +969,7 @@ Options
 ``neos.flow:package:rescan``
 ****************************
 
-**&lt;no description available&gt;**
+**<no description available>**
 
 
 
@@ -1177,7 +1177,7 @@ Arguments
 ``neos.flow:schema:validate``
 *****************************
 
-**&lt;no description available&gt;**
+**<no description available>**
 
 
 
@@ -1202,7 +1202,7 @@ Options
 ``neos.flow:security:describerole``
 ***********************************
 
-**&lt;no description available&gt;**
+**<no description available>**
 
 
 
@@ -1223,7 +1223,7 @@ Arguments
 ``neos.flow:security:generatekeypair``
 **************************************
 
-**&lt;no description available&gt;**
+**<no description available>**
 
 
 
@@ -1317,7 +1317,7 @@ Related commands
 ``neos.flow:security:listroles``
 ********************************
 
-**&lt;no description available&gt;**
+**<no description available>**
 
 
 
@@ -1338,7 +1338,7 @@ Options
 ``neos.flow:security:showeffectivepolicy``
 ******************************************
 
-**&lt;no description available&gt;**
+**<no description available>**
 
 
 
@@ -1388,7 +1388,7 @@ Arguments
 ``neos.flow:security:showunprotectedactions``
 *********************************************
 
-**&lt;no description available&gt;**
+**<no description available>**
 
 
 
@@ -1470,7 +1470,7 @@ This is functionally equivalent to
 ``neos.flow:signal:listconnected``
 **********************************
 
-**&lt;no description available&gt;**
+**<no description available>**
 
 
 
@@ -2045,7 +2045,7 @@ Package *NEOS.NEOS*
 ``neos.neos:domain:activate``
 *****************************
 
-**&lt;no description available&gt;**
+**<no description available>**
 
 
 
@@ -2066,7 +2066,7 @@ Arguments
 ``neos.neos:domain:add``
 ************************
 
-**&lt;no description available&gt;**
+**<no description available>**
 
 
 
@@ -2097,7 +2097,7 @@ Options
 ``neos.neos:domain:deactivate``
 *******************************
 
-**&lt;no description available&gt;**
+**<no description available>**
 
 
 
@@ -2118,7 +2118,7 @@ Arguments
 ``neos.neos:domain:delete``
 ***************************
 
-**&lt;no description available&gt;**
+**<no description available>**
 
 
 
@@ -2139,7 +2139,7 @@ Arguments
 ``neos.neos:domain:list``
 *************************
 
-**&lt;no description available&gt;**
+**<no description available>**
 
 
 
@@ -2311,7 +2311,7 @@ Options
 ``neos.neos:site:list``
 ***********************
 
-**&lt;no description available&gt;**
+**<no description available>**
 
 
 
@@ -2326,7 +2326,7 @@ Options
 ``neos.neos:site:pruneall``
 ***************************
 
-**&lt;no description available&gt;**
+**<no description available>**
 
 
 
@@ -2688,7 +2688,7 @@ Options
 ``neos.neos:workspace:createpersonal``
 **************************************
 
-**&lt;no description available&gt;**
+**<no description available>**
 
 
 
@@ -2844,7 +2844,7 @@ Options
 ``neos.neos:workspace:list``
 ****************************
 
-**&lt;no description available&gt;**
+**<no description available>**
 
 
 
@@ -2921,7 +2921,7 @@ Options
 ``neos.neos:workspace:rebaseoutdated``
 **************************************
 
-**&lt;no description available&gt;**
+**<no description available>**
 
 
 
@@ -2944,7 +2944,7 @@ Options
 ``neos.neos:workspace:setdescription``
 **************************************
 
-**&lt;no description available&gt;**
+**<no description available>**
 
 
 
@@ -2973,7 +2973,7 @@ Options
 ``neos.neos:workspace:settitle``
 ********************************
 
-**&lt;no description available&gt;**
+**<no description available>**
 
 
 
@@ -3002,7 +3002,7 @@ Options
 ``neos.neos:workspace:show``
 ****************************
 
-**&lt;no description available&gt;**
+**<no description available>**
 
 
 
@@ -3029,7 +3029,7 @@ Options
 ``neos.neos:workspace:unassignrole``
 ************************************
 
-**&lt;no description available&gt;**
+**<no description available>**
 
 
 
@@ -3066,7 +3066,7 @@ Package *NEOS.NEOS.SETUP*
 ``neos.neos.setup:setup:imagehandler``
 **************************************
 
-**&lt;no description available&gt;**
+**<no description available>**
 
 
 
@@ -3093,7 +3093,7 @@ Package *NEOS.SETUP*
 ``neos.setup:setup:database``
 *****************************
 
-**&lt;no description available&gt;**
+**<no description available>**
 
 
 
@@ -3122,7 +3122,7 @@ Options
 ``neos.setup:setup:index``
 **************************
 
-**&lt;no description available&gt;**
+**<no description available>**
 
 
 
