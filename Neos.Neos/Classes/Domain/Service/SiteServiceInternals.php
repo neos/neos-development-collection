@@ -168,13 +168,14 @@ readonly class SiteServiceInternals
                 $siteNodeAggregateId,
                 FindSucceedingSiblingNodesFilter::create(pagination: Pagination::fromLimitAndOffset(1, 0))
             )->first();
-            $targetLocation = TargetLocationInSubgraph::create(
-                $siteNodeAggregateId,
-                $rootDimensionSpacePoint,
-                null,
-                $precedingSibling?->aggregateId,
-                $succeedingSibling?->aggregateId,
-                $this->contentRepository->getContentGraph(WorkspaceName::forLive()),
+            $targetLocation = TargetLocationInSubgraph::createForVariation(
+                nodeAggregateId: $siteNodeAggregateId,
+                sourceDimensionSpacePoint: $arbitraryRootDimensionSpacePoint,
+                targetDimensionSpacePoint: $rootDimensionSpacePoint,
+                parentNodeAggregateId: null,
+                succeedingSiblingNodeAggregateId: $precedingSibling?->aggregateId,
+                precedingSiblingNodeAggregateId: $succeedingSibling?->aggregateId,
+                contentGraph: $this->contentRepository->getContentGraph(WorkspaceName::forLive()),
             );
             $this->contentRepository->handle(CreateNodeVariant::create(
                 workspaceName: WorkspaceName::forLive(),

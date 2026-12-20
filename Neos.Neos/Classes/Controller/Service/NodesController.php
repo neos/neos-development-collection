@@ -442,13 +442,14 @@ class NodesController extends ActionController
                 $sourceNode->aggregateId,
                 FindSucceedingSiblingNodesFilter::create(pagination: Pagination::fromLimitAndOffset(1, 0))
             )->first();
-            $targetLocation = TargetLocationInSubgraph::create(
-                $sourceNode->aggregateId,
-                $targetDimensionSpacePoint,
-                null,
-                $precedingSibling?->aggregateId,
-                $succeedingSibling?->aggregateId,
-                $contentRepository->getContentGraph($workspaceName),
+            $targetLocation = TargetLocationInSubgraph::createForVariation(
+                nodeAggregateId: $sourceNode->aggregateId,
+                sourceDimensionSpacePoint: $sourceSubgraph->getDimensionSpacePoint(),
+                targetDimensionSpacePoint: $targetDimensionSpacePoint,
+                parentNodeAggregateId: null,
+                succeedingSiblingNodeAggregateId: $precedingSibling?->aggregateId,
+                precedingSiblingNodeAggregateId: $succeedingSibling?->aggregateId,
+                contentGraph: $contentRepository->getContentGraph($workspaceName),
             );
             $contentRepository->handle(
                 CreateNodeVariant::create(
@@ -501,13 +502,14 @@ class NodesController extends ActionController
                     $childNode->aggregateId,
                     FindSucceedingSiblingNodesFilter::create(pagination: Pagination::fromLimitAndOffset(1, 0))
                 )->first();
-                $targetLocation = TargetLocationInSubgraph::create(
-                    $childNode->aggregateId,
-                    $targetDimensionSpacePoint,
-                    null,
-                    $precedingSibling?->aggregateId,
-                    $succeedingSibling?->aggregateId,
-                    $contentRepository->getContentGraph($workspaceName),
+                $targetLocation = TargetLocationInSubgraph::createForVariation(
+                    nodeAggregateId: $childNode->aggregateId,
+                    sourceDimensionSpacePoint: $sourceSubgraph->getDimensionSpacePoint(),
+                    targetDimensionSpacePoint: $targetDimensionSpacePoint,
+                    parentNodeAggregateId: null,
+                    succeedingSiblingNodeAggregateId: $precedingSibling?->aggregateId,
+                    precedingSiblingNodeAggregateId: $succeedingSibling?->aggregateId,
+                    contentGraph: $contentRepository->getContentGraph($workspaceName),
                 );
                 // Tethered nodes' variants are automatically created when the parent is translated.
                 // TODO: DOES THIS MAKE SENSE?

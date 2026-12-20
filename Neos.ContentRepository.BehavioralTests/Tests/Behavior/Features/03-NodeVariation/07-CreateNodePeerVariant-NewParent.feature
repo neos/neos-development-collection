@@ -498,10 +498,10 @@ Feature: Create node peer variant with a different parent - without previous rem
     And I expect this node to have no succeeding siblings
 
   # Scenario: Create peer variant to a new parent before the first of its new siblings - which does not exist in all variants
-  # As this requires deletion of a generalization: @see ../07-NodeRemoval/08-CreateNodeGeneralizationVariant-NewParent-AfterRemoval.feature
+  # As this is tested via deletion of a peer specialization: @see ../07-NodeRemoval/09-CreateNodePeerVariant-NewParent-AfterRemoval.feature
 
   # Scenario: Create peer variant to a new parent before one of its new siblings, which is partially the first
-  # As this requires deletion of a generalization: @see ../07-NodeRemoval/08-CreateNodeGeneralizationVariant-NewParent-AfterRemoval.feature
+  # As this is tested via deletion of a peer specialization: @see ../07-NodeRemoval/09-CreateNodePeerVariant-NewParent-AfterRemoval.feature
 
   Scenario: Create peer variant to a new parent before one of its new siblings, which is not the first
     When the command CreateNodeVariant is executed with payload:
@@ -937,10 +937,10 @@ Feature: Create node peer variant with a different parent - without previous rem
     And I expect this node to have no succeeding siblings
 
   # Scenario: Create peer variant to a new parent before one of its new siblings, which is not the first and does not exist in all variants
-  # As this requires deletion of a generalization: @see ../07-NodeRemoval/08-CreateNodeGeneralizationVariant-NewParent-AfterRemoval.feature
+  # As this is tested via deletion of a peer specialization: @see ../07-NodeRemoval/09-CreateNodePeerVariant-NewParent-AfterRemoval.feature
 
   # Scenario: Create peer variant to a new parent before one of its new siblings, which is the last and does not exist in all variants
-  # As this requires deletion of a generalization: @see ../07-NodeRemoval/08-CreateNodeGeneralizationVariant-NewParent-AfterRemoval.feature
+  # As this is tested via deletion of a peer specialization: @see ../07-NodeRemoval/09-CreateNodePeerVariant-NewParent-AfterRemoval.feature
 
   Scenario: Create peer variant to a new parent after one of its new siblings, which is not the last
     When the command CreateNodeVariant is executed with payload:
@@ -1383,8 +1383,8 @@ Feature: Create node peer variant with a different parent - without previous rem
       | cs-identifier;eldest-mc-nodeface;{"example":"general"}  |
     And I expect this node to have no succeeding siblings
 
-  # Scenario: Create specialization variant to a new parent after one of its new siblings, which is partially the last
-  # As this is implemented via deletion of a specialization: @see ../07-NodeRemoval/08-CreateNodeGeneralizationVariant-NewParent-AfterRemoval.feature
+  # Scenario: Create peer variant to a new parent after one of its new siblings, which is partially the last
+  # As this is tested via deletion of a peer specialization: @see ../07-NodeRemoval/09-CreateNodePeerVariant-NewParent-AfterRemoval.feature
 
   Scenario: Create peer variant to a new parent after the last of its new siblings
     When the command CreateNodeVariant is executed with payload:
@@ -1827,5 +1827,5 @@ Feature: Create node peer variant with a different parent - without previous rem
       | NodeDiscriminator                                 |
       | cs-identifier;nody-mc-nodeface;{"example":"peer"} |
 
-  # Scenario: Create specialization variant to a new parent after the last of its new siblings, which does not exist in all variants
-  # As this is implemented via deletion of a specialization: @see ../07-NodeRemoval/08-CreateNodeGeneralizationVariant-NewParent-AfterRemoval.feature
+  # Scenario: Create peer variant to a new parent after the last of its new siblings, which does not exist in all variants
+  # As this is tested via deletion of a peer specialization: @see ../07-NodeRemoval/09-CreateNodePeerVariant-NewParent-AfterRemoval.feature

@@ -59,11 +59,11 @@ trait NodeVariation
         $this->requireDimensionSpacePointToExist($command->targetOrigin->toDimensionSpacePoint());
         if ($nodeAggregate->classification->isTethered()) {
             // there should be only one parent node aggregate as the given one is tethered, but anyways
-            foreach ($contentGraph->findParentNodeAggregates($nodeAggregate->nodeAggregateId) as $parentNodeAggregate) {
-                if (!$parentNodeAggregate->classification->isRoot()) {
+            foreach ($contentGraph->findParentNodeAggregates($nodeAggregate->nodeAggregateId) as $parentNodeAggregateForRootCheck) {
+                if (!$parentNodeAggregateForRootCheck->classification->isRoot()) {
                     throw new NodeAggregateIsTethered(
                         'Node aggregate "' . $nodeAggregate->nodeAggregateId->value
-                            . '" is classified as tethered and cannot be varied since its parent "' . $parentNodeAggregate->nodeAggregateId->value . '" is not root.',
+                            . '" is classified as tethered and cannot be varied since its parent "' . $parentNodeAggregateForRootCheck->nodeAggregateId->value . '" is not root.',
                         1742295155
                     );
                 }
@@ -135,22 +135,23 @@ trait NodeVariation
             $parentNodeAggregate,
             $command->targetOrigin->toDimensionSpacePoint()
         );
-        $targetLocation = TargetLocationInSubgraph::create(
+        $targetLocation = TargetLocationInSubgraph::createForVariation(
             nodeAggregateId: $command->nodeAggregateId,
-            dimensionSpacePoint: $command->targetOrigin->toDimensionSpacePoint(),
-            parentNodeAggregateId: $parentNodeAggregate->nodeAggregateId,
+            sourceDimensionSpacePoint: $command->sourceOrigin->toDimensionSpacePoint(),
+            targetDimensionSpacePoint: $command->targetOrigin->toDimensionSpacePoint(),
+            parentNodeAggregateId: $command->parentNodeAggregateId,
             succeedingSiblingNodeAggregateId: $command->succeedingSiblingNodeAggregateId,
             precedingSiblingNodeAggregateId: $command->precedingSiblingNodeAggregateId,
             contentGraph: $contentGraph,
         );
 
         $events = $this->createEventsForVariations(
-            $targetLocation,
-            $contentGraph,
-            $command->sourceOrigin,
-            $command->targetOrigin,
-            $nodeAggregate,
-            $parentNodeAggregate,
+            targetLocation: $targetLocation,
+            contentGraph: $contentGraph,
+            sourceOrigin: $command->sourceOrigin,
+            targetOrigin: $command->targetOrigin,
+            nodeAggregate: $nodeAggregate,
+            parentNodeAggregateForCoverageFilter: $parentNodeAggregate,
         );
 
         return EventsToPublish::createEventsForStreamAndExpectedVersion(

@@ -121,13 +121,14 @@ final class ContentCommandController extends CommandController
                         $childNode->aggregateId,
                         FindSucceedingSiblingNodesFilter::create(pagination: Pagination::fromLimitAndOffset(1, 0))
                     )->first();
-                    $targetLocation = TargetLocationInSubgraph::create(
-                        $childNode->aggregateId,
-                        $target->toDimensionSpacePoint(),
-                        null,
-                        $precedingSibling?->aggregateId,
-                        $succeedingSibling?->aggregateId,
-                        $contentRepository->getContentGraph($childNode->workspaceName),
+                    $targetLocation = TargetLocationInSubgraph::createForVariation(
+                        nodeAggregateId: $childNode->aggregateId,
+                        sourceDimensionSpacePoint: $sourceSubgraph->getDimensionSpacePoint(),
+                        targetDimensionSpacePoint: $target->toDimensionSpacePoint(),
+                        parentNodeAggregateId: null,
+                        succeedingSiblingNodeAggregateId: $precedingSibling?->aggregateId,
+                        precedingSiblingNodeAggregateId: $succeedingSibling?->aggregateId,
+                        contentGraph: $contentRepository->getContentGraph($childNode->workspaceName),
                     );
                     // Tethered nodes' variants are automatically created when the parent is translated.
                     $contentRepository->handle(CreateNodeVariant::create(

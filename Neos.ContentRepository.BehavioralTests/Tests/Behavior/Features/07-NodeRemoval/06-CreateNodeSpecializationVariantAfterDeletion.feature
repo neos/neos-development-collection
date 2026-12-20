@@ -61,11 +61,12 @@ Feature: Create node specialization
       | coveredDimensionSpacePoint   | {"example":"spec"}   |
       | nodeVariantSelectionStrategy | "allSpecializations" |
     When the command CreateNodeVariant is executed with payload:
-      | Key             | Value                |
-      | contentStreamId | "cs-identifier"      |
-      | nodeAggregateId | "nody-mc-nodeface"   |
-      | sourceOrigin    | {"example":"source"} |
-      | targetOrigin    | {"example":"spec"}   |
+      | Key                              | Value                 |
+      | contentStreamId                  | "cs-identifier"       |
+      | nodeAggregateId                  | "nody-mc-nodeface"    |
+      | sourceOrigin                     | {"example":"source"}  |
+      | targetOrigin                     | {"example":"spec"}    |
+      | succeedingSiblingNodeAggregateId | "younger-mc-nodeface" |
 
     Then I expect exactly 21 events to be published on stream "ContentStream:cs-identifier"
     And event at index 18 is of type "NodeSpecializationVariantWasCreated" with payload:
@@ -77,21 +78,21 @@ Feature: Create node specialization
       | specializationSiblings | [{"dimensionSpacePoint":{"example":"spec"},"nodeAggregateId":"younger-mc-nodeface"},{"dimensionSpacePoint":{"example":"leafSpec"},"nodeAggregateId":"younger-mc-nodeface"}] |
       | parentNodeAggregateId  | null                                                                                                                                                                        |
     And event at index 19 is of type "NodeSpecializationVariantWasCreated" with payload:
-      | Key                    | Expected                                                            |
-      | contentStreamId        | "cs-identifier"                                                     |
-      | nodeAggregateId        | "nodewyn-tetherton"                                                 |
-      | sourceOrigin           | {"example":"source"}                                                |
-      | specializationOrigin   | {"example":"spec"}                                                  |
+      | Key                    | Expected                                                                                                                                  |
+      | contentStreamId        | "cs-identifier"                                                                                                                           |
+      | nodeAggregateId        | "nodewyn-tetherton"                                                                                                                       |
+      | sourceOrigin           | {"example":"source"}                                                                                                                      |
+      | specializationOrigin   | {"example":"spec"}                                                                                                                        |
       | specializationSiblings | [{"dimensionSpacePoint":{"example":"spec"},"nodeAggregateId":null},{"dimensionSpacePoint":{"example":"leafSpec"},"nodeAggregateId":null}] |
-      | parentNodeAggregateId  | null                                                                |
+      | parentNodeAggregateId  | null                                                                                                                                      |
     And event at index 20 is of type "NodeSpecializationVariantWasCreated" with payload:
-      | Key                    | Expected                                                            |
-      | contentStreamId        | "cs-identifier"                                                     |
-      | nodeAggregateId        | "nodimer-tetherton"                                                 |
-      | sourceOrigin           | {"example":"source"}                                                |
-      | specializationOrigin   | {"example":"spec"}                                                  |
+      | Key                    | Expected                                                                                                                                  |
+      | contentStreamId        | "cs-identifier"                                                                                                                           |
+      | nodeAggregateId        | "nodimer-tetherton"                                                                                                                       |
+      | sourceOrigin           | {"example":"source"}                                                                                                                      |
+      | specializationOrigin   | {"example":"spec"}                                                                                                                        |
       | specializationSiblings | [{"dimensionSpacePoint":{"example":"spec"},"nodeAggregateId":null},{"dimensionSpacePoint":{"example":"leafSpec"},"nodeAggregateId":null}] |
-      | parentNodeAggregateId  | null                                                                |
+      | parentNodeAggregateId  | null                                                                                                                                      |
 
     And I expect the graph projection to consist of exactly 13 nodes
     And I expect a node identified by cs-identifier;lady-eleonode-rootford;{} to exist in the content graph
@@ -293,11 +294,12 @@ Feature: Create node specialization
       | coveredDimensionSpacePoint   | {"example":"leafSpec"}   |
       | nodeVariantSelectionStrategy | "allSpecializations"     |
     When the command CreateNodeVariant is executed with payload:
-      | Key             | Value                |
-      | contentStreamId | "cs-identifier"      |
-      | nodeAggregateId | "nody-mc-nodeface"   |
-      | sourceOrigin    | {"example":"source"} |
-      | targetOrigin    | {"example":"spec"}   |
+      | Key                              | Value                 |
+      | contentStreamId                  | "cs-identifier"       |
+      | nodeAggregateId                  | "nody-mc-nodeface"    |
+      | sourceOrigin                     | {"example":"source"}  |
+      | targetOrigin                     | {"example":"spec"}    |
+      | succeedingSiblingNodeAggregateId | "younger-mc-nodeface" |
 
     Then I expect exactly 21 events to be published on stream with prefix "ContentStream:cs-identifier"
     And event at index 18 is of type "NodeSpecializationVariantWasCreated" with payload:
