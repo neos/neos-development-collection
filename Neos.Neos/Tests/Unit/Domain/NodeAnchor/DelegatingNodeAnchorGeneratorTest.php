@@ -25,6 +25,7 @@ use Neos\Flow\ObjectManagement\ObjectManagerInterface;
 use Neos\Neos\Domain\NodeAnchor\DelegatingNodeAnchorGenerator;
 use Neos\Neos\Domain\NodeAnchor\ExpressionBasedNodeAnchorGenerator;
 use Neos\Neos\Domain\NodeAnchor\NodeAnchorGeneratorInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
@@ -125,6 +126,67 @@ class DelegatingNodeAnchorGeneratorTest extends TestCase
         self::assertSame('anchor-test-node', $generator->getAnchor($node));
     }
 
+    #[Test]
+    #[DataProvider('invalidHtmlIdDataProvider')]
+    public function itPrefixesAnchorsThatAreNoValidHtmlId(string $anchor, string $expectedAnchor): void
+    {
+        $subject = $this->createSubject([]);
+
+        self::assertSame(
+            $expectedAnchor,
+            $this->renderAnchor($subject, $this->createAnchorGenerator($anchor), $this->createNode('anchor-test-node'))
+        );
+    }
+
+    #[Test]
+    #[DataProvider('validHtmlIdDataProvider')]
+    public function itKeepsAnchorsThatAreValidHtmlIds(string $anchor): void
+    {
+        $subject = $this->createSubject([]);
+
+        self::assertSame(
+            $anchor,
+            $this->renderAnchor($subject, $this->createAnchorGenerator($anchor), $this->createNode('anchor-test-node'))
+        );
+    }
+
+    #[Test]
+    public function itPrefixesTheFallbackAnchorIfTheAggregateIdIsNoValidHtmlId(): void
+    {
+        $subject = $this->createSubject([]);
+
+        $generator = $this->resolveGenerator($subject, $this->createNodeType([]));
+
+        self::assertSame(
+            'anchor-2024-node',
+            $this->renderAnchor($subject, $generator, $this->createNode('2024-node'))
+        );
+    }
+
+    /**
+     * @return array<string,array{string,string}>
+     */
+    public static function invalidHtmlIdDataProvider(): array
+    {
+        return [
+            'starting with a digit' => ['2024-node', 'anchor-2024-node'],
+            'only digits' => ['1234', 'anchor-1234'],
+            'empty' => ['', 'anchor-'],
+        ];
+    }
+
+    /**
+     * @return array<string,array{string}>
+     */
+    public static function validHtmlIdDataProvider(): array
+    {
+        return [
+            'starting with a letter' => ['my-anchor'],
+            'already prefixed' => ['anchor-2024-node'],
+            'single letter' => ['a'],
+        ];
+    }
+
     /**
      * @param array<string,object> $objects
      */
@@ -154,6 +216,28 @@ class DelegatingNodeAnchorGeneratorTest extends TestCase
     private function resolveGenerator(DelegatingNodeAnchorGenerator $subject, NodeType $nodeType): NodeAnchorGeneratorInterface
     {
         return (new ReflectionMethod(DelegatingNodeAnchorGenerator::class, 'getDelegatedGenerator'))->invoke($subject, $nodeType);
+    }
+
+    private function renderAnchor(
+        DelegatingNodeAnchorGenerator $subject,
+        NodeAnchorGeneratorInterface $generator,
+        Node $node
+    ): string {
+        return (new ReflectionMethod(DelegatingNodeAnchorGenerator::class, 'renderAnchor'))->invoke($subject, $generator, $node);
+    }
+
+    private function createAnchorGenerator(string $anchor): NodeAnchorGeneratorInterface
+    {
+        return new class ($anchor) implements NodeAnchorGeneratorInterface {
+            public function __construct(private readonly string $anchor)
+            {
+            }
+
+            public function getAnchor(Node $node): string
+            {
+                return $this->anchor;
+            }
+        };
     }
 
     private function createNode(string $aggregateId): Node

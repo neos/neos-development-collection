@@ -25,11 +25,19 @@ use Neos\Neos\Domain\Service\NodeTypeNameFactory;
  * The default node anchor generator: it uses the "anchor" expression configured for the node type
  * of the given node and falls back to the node aggregate id.
  *
+ * The resulting anchor is always a valid HTML id, so that it can be used as "id" attribute
+ * in the markup and as fragment of links pointing to that node.
+ *
  * @internal please reference the interface {@see NodeAnchorGeneratorInterface} instead.
  */
 #[Flow\Scope("singleton")]
 final readonly class DelegatingNodeAnchorGenerator implements NodeAnchorGeneratorInterface
 {
+    /**
+     * Prefix that is prepended to anchors that would not be a valid HTML id otherwise.
+     */
+    private const HTML_ID_PREFIX = 'anchor-';
+
     public function __construct(
         private ContentRepositoryRegistry $contentRepositoryRegistry,
         private ObjectManagerInterface $objectManager
@@ -49,7 +57,20 @@ final readonly class DelegatingNodeAnchorGenerator implements NodeAnchorGenerato
                 1797841986
             );
         }
-        return $generator->getAnchor($node);
+        return $this->renderAnchor($generator, $node);
+    }
+
+    /**
+     * Renders the anchor of the given node and makes sure that it can be used as HTML id.
+     */
+    private function renderAnchor(NodeAnchorGeneratorInterface $generator, Node $node): string
+    {
+        $anchor = $generator->getAnchor($node);
+        if (preg_match('/^[a-zA-Z]/', $anchor) !== 1) {
+            // An HTML id has to start with a letter, otherwise it cannot be used as fragment or CSS selector target.
+            $anchor = self::HTML_ID_PREFIX . $anchor;
+        }
+        return $anchor;
     }
 
     private function getDelegatedGenerator(?NodeType $nodeType): NodeAnchorGeneratorInterface
