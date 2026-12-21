@@ -452,6 +452,25 @@ final class DocumentUriPathProjection implements ProjectionInterface
                 // Probably not a document node
                 continue;
             }
+
+            $parentNode = $this->tryGetNode(fn () => $this->getState()->getByIdAndDimensionSpacePointHash(
+                $node->getParentNodeAggregateId(),
+                $node->getDimensionSpacePointHash()
+            ));
+
+            // A node can be tagged again while it already carries the tag itself, e.g. a variant is
+            // disabled on its own and afterwards all variants are. The content graph keeps the tag once,
+            // so the level must not be incremented twice, or a single untagging leaves the node disabled.
+            if (
+                /** @phpstan-ignore match.unhandled (phpstan does not understand flyweights) */
+                match ($event->tag) {
+                    NeosSubtreeTag::disabled() => $this->isNodeExplicitlyDisabled($node, $parentNode),
+                    NeosSubtreeTag::removed() => $this->isNodeExplicitlyRemoved($node, $parentNode),
+                }
+            ) {
+                continue;
+            }
+
             $tagColumn = $event->tag->value;
             $this->updateNodeQuery('SET ' . $tagColumn . ' = ' . $tagColumn . ' + 1
                     WHERE dimensionSpacePointHash = :dimensionSpacePointHash
