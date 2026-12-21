@@ -103,3 +103,6 @@ Neos\Neos\AssetUsage\GlobalAssetUsageService:
 
 Neos\Neos\Domain\NodeLabel\NodeLabelGeneratorInterface:
   className: Neos\Neos\Domain\NodeLabel\DelegatingNodeLabelRenderer
+
+Neos\Neos\Domain\NodeAnchor\NodeAnchorGeneratorInterface:
+  className: Neos\Neos\Domain\NodeAnchor\DelegatingNodeAnchorGenerator

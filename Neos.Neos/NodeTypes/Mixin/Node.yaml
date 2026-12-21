@@ -1,6 +1,7 @@
 # Base node, which just configures the "removed" property of the node.
 'Neos.Neos:Node':
   label: "${Neos.Node.labelForNode(node).properties('title', 'text')}"
+  anchor: "${node.aggregateId.value}"
   abstract: true
   options:
     fusion:

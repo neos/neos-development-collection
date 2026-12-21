@@ -73,6 +73,10 @@ Feature: Basic routing functionality (match & resolve document nodes in one dime
     And the node "sir-david-nodenborough" in dimension "{}" should resolve to URL "/david-nodenborough"
     And the node "earl-o-documentbourgh" in dimension "{}" should resolve to URL "/david-nodenborough/earl-document"
 
+  Scenario: Resolve a content node to the url of its document with the node id as fragment
+    When I am on URL "/david-nodenborough"
+    Then the node "duke-of-contentshire" in dimension "{}" should resolve to URL "/david-nodenborough#duke-of-contentshire"
+
   Scenario: Match node lower in the tree
     When The URL "/david-nodenborough/earl-document" should match the node "earl-o-documentbourgh" in dimension "{}"
 

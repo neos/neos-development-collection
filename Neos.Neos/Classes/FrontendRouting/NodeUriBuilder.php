@@ -14,7 +14,9 @@ declare(strict_types=1);
 
 namespace Neos\Neos\FrontendRouting;
 
+use Neos\ContentRepository\Core\Projection\ContentGraph\Filter\FindClosestNodeFilter;
 use Neos\ContentRepository\Core\SharedModel\Node\NodeAddress;
+use Neos\ContentRepositoryRegistry\ContentRepositoryRegistry;
 use Neos\Flow\Annotations as Flow;
 use Neos\Flow\Http\Helper\UriHelper;
 use Neos\Flow\Mvc\Exception\NoMatchingRouteException;
@@ -22,6 +24,8 @@ use Neos\Flow\Mvc\Routing\Dto\ResolveContext;
 use Neos\Flow\Mvc\Routing\Dto\RouteParameters;
 use Neos\Flow\Mvc\Routing\RouterInterface;
 use Neos\Flow\Mvc\Routing\UriBuilder;
+use Neos\Neos\Domain\NodeAnchor\NodeAnchorGeneratorInterface;
+use Neos\Neos\Domain\Service\NodeTypeNameFactory;
 use Neos\Neos\FrontendRouting\SiteDetection\SiteDetectionResult;
 use Psr\Http\Message\UriInterface;
 
@@ -64,7 +68,15 @@ final readonly class NodeUriBuilder
         /**
          * The currently active http attributes that are used to influence the routing. The Neos frontend route part handler requires the {@see SiteDetectionResult} to be serialized in here.
          */
-        private RouteParameters $routeParameters
+        private RouteParameters $routeParameters,
+        /**
+         * Used to link to nodes that are no documents: those are linked via their closest document.
+         */
+        private ContentRepositoryRegistry $contentRepositoryRegistry,
+        /**
+         * Used to determine the anchor of a node, which is appended as fragment when linking to it.
+         */
+        private NodeAnchorGeneratorInterface $nodeAnchorGenerator
     ) {
     }
 
@@ -134,6 +146,22 @@ final readonly class NodeUriBuilder
             return $this->previewUriFor($nodeAddress);
         }
 
+        $linkTarget = $this->resolveLinkTarget($nodeAddress);
+        if ($linkTarget !== null) {
+            // The node is no document, so we link to the document it belongs to and append the
+            // anchor of the node as fragment.
+            return $this->buildDocumentUri($linkTarget['documentNodeAddress'], $options)
+                ->withFragment($linkTarget['anchor']);
+        }
+
+        return $this->buildDocumentUri($nodeAddress, $options);
+    }
+
+    /**
+     * Builds the human readable uri of a document node.
+     */
+    private function buildDocumentUri(NodeAddress $nodeAddress, Options $options): UriInterface
+    {
         $routeValues = $options->routingArguments;
         $routeValues['node'] = $nodeAddress->toJson();
         $routeValues['@action'] = strtolower('show');
@@ -153,6 +181,46 @@ final readonly class NodeUriBuilder
                 $this->routeParameters
             )
         );
+    }
+
+    /**
+     * Determines the document a node should be linked to, in case the node itself is no document.
+     *
+     * Returns NULL if the node is a document (or cannot be loaded at all), in which case it is
+     * linked directly.
+     *
+     * @return array{documentNodeAddress: NodeAddress, anchor: string}|null
+     */
+    private function resolveLinkTarget(NodeAddress $nodeAddress): ?array
+    {
+        $contentRepository = $this->contentRepositoryRegistry->get($nodeAddress->contentRepositoryId);
+        $subgraph = $contentRepository->getContentSubgraph(
+            $nodeAddress->workspaceName,
+            $nodeAddress->dimensionSpacePoint
+        );
+
+        $node = $subgraph->findNodeById($nodeAddress->aggregateId);
+        if ($node === null) {
+            return null;
+        }
+
+        $nodeType = $contentRepository->getNodeTypeManager()->getNodeType($node->nodeTypeName);
+        if ($nodeType === null || $nodeType->isOfType(NodeTypeNameFactory::NAME_DOCUMENT)) {
+            return null;
+        }
+
+        $documentNode = $subgraph->findClosestNode(
+            $node->aggregateId,
+            FindClosestNodeFilter::create(nodeTypes: NodeTypeNameFactory::NAME_DOCUMENT)
+        );
+        if ($documentNode === null) {
+            return null;
+        }
+
+        return [
+            'documentNodeAddress' => NodeAddress::fromNode($documentNode),
+            'anchor' => $this->nodeAnchorGenerator->getAnchor($node),
+        ];
     }
 
     /**

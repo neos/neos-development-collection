@@ -20,6 +20,10 @@ additionalProperties:
       type: ['string', 'array']
       description: "An EEL expression for generating a node's of this node type's label. Alternatively an array with the key generatorClass and optional generator options."
 
+    'anchor':
+      type: ['string', 'array']
+      description: "An EEL expression for generating the anchor of a node of this node type, which is rendered as \"id\" into the markup and used as fragment of links pointing to that node. Alternatively an array with the key generatorClass and optional generator options."
+
     'constraints': &constraints
       type: dictionary
       additionalProperties: false
