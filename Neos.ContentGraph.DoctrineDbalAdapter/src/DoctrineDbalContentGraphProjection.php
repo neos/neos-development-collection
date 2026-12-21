@@ -970,7 +970,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
             $dimensionSpacePoint
         );
 
-        if ($position % 2 !== 0) {
+        if ($position === null || $position % 2 !== 0) {
             $position = $this->getRelationPositionAfterRecalculation(
                 $parentAnchorPoint,
                 $childAnchorPoint,
@@ -998,7 +998,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
             );
         }
         $offset = 0;
-        $position = 0;
+        $position = null;
         $hierarchyRelations = $parentAnchorPoint
             ? $this->projectionContentGraph->getOutgoingHierarchyRelationsForNodeAndSubgraph(
                 $parentAnchorPoint,
@@ -1028,7 +1028,8 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
             $relation->assignNewPosition($offset, $this->dbal, $this->tableNames);
         }
 
-        return $position;
+        // without a succeeding sibling, the new relation is appended after all recalculated siblings
+        return $position ?? $offset + self::RELATION_DEFAULT_OFFSET;
     }
 
     private function copyHierarchyRelationToDimensionSpacePoint(

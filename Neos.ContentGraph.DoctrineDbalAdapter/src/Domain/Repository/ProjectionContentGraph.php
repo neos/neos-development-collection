@@ -201,13 +201,17 @@ class ProjectionContentGraph
         return $nodeRow ? NodeRecord::fromDatabaseRow($nodeRow) : null;
     }
 
+    /**
+     * @return int|null the position, or null if there is no free position between the succeeding sibling
+     *     and its preceding sibling. The siblings' positions must then be recalculated.
+     */
     public function determineHierarchyRelationPosition(
         ?NodeRelationAnchorPoint $parentAnchorPoint,
         ?NodeRelationAnchorPoint $childAnchorPoint,
         ?NodeRelationAnchorPoint $succeedingSiblingAnchorPoint,
         ContentStreamId $contentStreamId,
         DimensionSpacePoint $dimensionSpacePoint
-    ): int {
+    ): ?int {
         if (!$parentAnchorPoint && !$childAnchorPoint) {
             throw new \InvalidArgumentException(
                 'You must specify either parent or child node anchor to determine a hierarchy relation position',
@@ -274,8 +278,10 @@ class ProjectionContentGraph
 
             if (is_null($precedingSiblingPosition)) {
                 $position = $succeedingSiblingPosition - DoctrineDbalContentGraphProjection::RELATION_DEFAULT_OFFSET;
+            } elseif ($succeedingSiblingPosition - $precedingSiblingPosition < 2) {
+                return null;
             } else {
-                $position = ($succeedingSiblingPosition + $precedingSiblingPosition) / 2;
+                $position = intdiv($succeedingSiblingPosition + $precedingSiblingPosition, 2);
             }
         } else {
             if (!$parentAnchorPoint) {

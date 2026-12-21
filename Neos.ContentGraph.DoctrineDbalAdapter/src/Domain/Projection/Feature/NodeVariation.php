@@ -89,7 +89,7 @@ trait NodeVariation
                     $specializedNode->relationAnchorPoint,
                     $contentStreamId,
                     $uncoveredDimensionSpacePoint,
-                    $this->projectionContentGraph->determineHierarchyRelationPosition(
+                    $this->getRelationPosition(
                         $parentNode->relationAnchorPoint,
                         $specializedNode->relationAnchorPoint,
                         $specializationSucceedingSiblingNode?->relationAnchorPoint,
