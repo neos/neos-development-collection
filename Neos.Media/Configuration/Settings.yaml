@@ -49,6 +49,9 @@ Neos:
       defaultOptions:
         # Image quality, from 0 to 100
         quality: 90
+        # Compression level of generated PNGs, from 0 (none) to 9 (smallest files). It does not affect the image quality.
+        # If not set, the level is derived from the quality: 90 results in level 0, 80 in level 1.
+        # png_compression_level: 9
         convertCMYKToRGB: true
         # Image formats that shall always be converted regardless wether an adjustment was applied or not
         # The key is the the source media-type and the value is the target media-type or file-extension

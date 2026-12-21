@@ -17,6 +17,23 @@ Set the `quality` to your preferred value (between 0 - very poor and 100 - very 
             'quality': 90
 
 
+Changing the compression of PNG images
+======================================
+
+PNG compression is lossless, so the `quality` does not affect how a PNG looks. By default, the compression level is
+derived from the `quality`, and a high quality leads to a low compression and large files. Set `png_compression_level` to
+a value between 0 (no compression) and 9 (smallest files) to make it independent of the `quality`. A higher level takes
+longer when an image is generated.
+
+.. code-block:: yaml
+
+    Neos:
+      Media:
+        image:
+          defaultOptions:
+            png_compression_level: 9
+
+
 Convert CMYK images into RGB
 ============================
 
