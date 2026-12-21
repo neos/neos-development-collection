@@ -26,6 +26,7 @@ use Neos\ContentRepositoryRegistry\ContentRepositoryRegistry;
 use Neos\Eel\ProtectedContextAwareInterface;
 use Neos\Flow\Annotations as Flow;
 use Neos\Neos\Domain\Exception;
+use Neos\Neos\Domain\NodeAnchor\NodeAnchorGeneratorInterface;
 use Neos\Neos\Domain\NodeLabel\NodeLabelGeneratorInterface;
 use Neos\Neos\Domain\Service\NodeTypeNameFactory;
 use Neos\Neos\Domain\SubtreeTagging\NeosSubtreeTag;
@@ -42,12 +43,24 @@ class NodeHelper implements ProtectedContextAwareInterface
     #[Flow\Inject]
     protected NodeLabelGeneratorInterface $nodeLabelGenerator;
 
+    #[Flow\Inject]
+    protected NodeAnchorGeneratorInterface $nodeAnchorGenerator;
+
     /**
      * Renders the actual node label based on the NodeType definition in Fusion.
      */
     public function label(Node $node): string
     {
         return $this->nodeLabelGenerator->getLabel($node);
+    }
+
+    /**
+     * Renders the anchor of the given node, which is used as "id" attribute in the markup and
+     * as the fragment of a link pointing to that node.
+     */
+    public function anchor(Node $node): string
+    {
+        return $this->nodeAnchorGenerator->getAnchor($node);
     }
 
     /**

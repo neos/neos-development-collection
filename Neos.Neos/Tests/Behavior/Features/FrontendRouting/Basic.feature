@@ -22,6 +22,20 @@ Feature: Basic routing functionality (match & resolve document nodes in one dime
       properties:
         uriPathSegment:
           type: string
+    'Neos.Neos:Test.Routing.ContentWithAnchorExpression':
+      superTypes:
+        'Neos.Neos:Content': true
+      anchor: "${'anchor-' + node.aggregateId.value}"
+      properties:
+        uriPathSegment:
+          type: string
+    'Neos.Neos:Test.Routing.ContentWithInvalidAnchor':
+      superTypes:
+        'Neos.Neos:Content': true
+      anchor: "${node.aggregateId.value}"
+      properties:
+        uriPathSegment:
+          type: string
     """
     And using identifier "default", I define a content repository
     And I am in content repository "default"
@@ -41,16 +55,20 @@ Feature: Basic routing functionality (match & resolve document nodes in one dime
     #   shernode-homes
     #      sir-david-nodenborough
     #        duke-of-contentshire (content node)
+    #        earl-of-contentshire (content node with anchor expression)
+    #        2024-node (content node with invalid anchor)
     #        earl-o-documentbourgh
     #      nody-mc-nodeface
     #
     And the following CreateNodeAggregateWithNode commands are executed:
-      | nodeAggregateId        | parentNodeAggregateId  | nodeTypeName                   | initialPropertyValues                    | nodeName |
-      | shernode-homes         | lady-eleonode-rootford | Neos.Neos:Test.Routing.Page    | {"uriPathSegment": "ignore-me"}          | node1    |
-      | sir-david-nodenborough | shernode-homes         | Neos.Neos:Test.Routing.Page    | {"uriPathSegment": "david-nodenborough"} | node2    |
-      | duke-of-contentshire   | sir-david-nodenborough | Neos.Neos:Test.Routing.Content | {"uriPathSegment": "ignore-me"}          | node3    |
-      | earl-o-documentbourgh  | sir-david-nodenborough | Neos.Neos:Test.Routing.Page    | {"uriPathSegment": "earl-document"}      | node4    |
-      | nody-mc-nodeface       | shernode-homes         | Neos.Neos:Test.Routing.Page    | {"uriPathSegment": "nody"}               | node5    |
+      | nodeAggregateId        | parentNodeAggregateId  | nodeTypeName                                 | initialPropertyValues                    | nodeName |
+      | shernode-homes         | lady-eleonode-rootford | Neos.Neos:Test.Routing.Page                  | {"uriPathSegment": "ignore-me"}          | node1    |
+      | sir-david-nodenborough | shernode-homes         | Neos.Neos:Test.Routing.Page                  | {"uriPathSegment": "david-nodenborough"} | node2    |
+      | duke-of-contentshire   | sir-david-nodenborough | Neos.Neos:Test.Routing.Content               | {"uriPathSegment": "ignore-me"}          | node3    |
+      | earl-of-contentshire   | sir-david-nodenborough | Neos.Neos:Test.Routing.ContentWithAnchorExpression | {"uriPathSegment": "ignore-me"}    | node4    |
+      | 2024-node              | sir-david-nodenborough | Neos.Neos:Test.Routing.ContentWithInvalidAnchor | {"uriPathSegment": "ignore-me"}       | node5    |
+      | earl-o-documentbourgh  | sir-david-nodenborough | Neos.Neos:Test.Routing.Page                  | {"uriPathSegment": "earl-document"}      | node6    |
+      | nody-mc-nodeface       | shernode-homes         | Neos.Neos:Test.Routing.Page                  | {"uriPathSegment": "nody"}               | node7    |
     And A site exists for node name "node1"
     And the sites configuration is:
     """yaml
@@ -72,6 +90,18 @@ Feature: Basic routing functionality (match & resolve document nodes in one dime
     Then the node "shernode-homes" in dimension "{}" should resolve to URL "/"
     And the node "sir-david-nodenborough" in dimension "{}" should resolve to URL "/david-nodenborough"
     And the node "earl-o-documentbourgh" in dimension "{}" should resolve to URL "/david-nodenborough/earl-document"
+
+  Scenario: Resolve a content node to the url of its document with the node id as fragment
+    When I am on URL "/david-nodenborough"
+    Then the node "duke-of-contentshire" in dimension "{}" should resolve to URL "/david-nodenborough#duke-of-contentshire"
+
+  Scenario: Resolve a content node to the url of its document with the configured anchor as fragment
+    When I am on URL "/david-nodenborough"
+    Then the node "earl-of-contentshire" in dimension "{}" should resolve to URL "/david-nodenborough#anchor-earl-of-contentshire"
+
+  Scenario: Resolve a content node with an invalid anchor to the url of its document with a prefixed fragment
+    When I am on URL "/david-nodenborough"
+    Then the node "2024-node" in dimension "{}" should resolve to URL "/david-nodenborough#anchor-2024-node"
 
   Scenario: Match node lower in the tree
     When The URL "/david-nodenborough/earl-document" should match the node "earl-o-documentbourgh" in dimension "{}"
