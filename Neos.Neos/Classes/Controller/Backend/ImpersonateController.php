@@ -19,7 +19,9 @@ use Neos\Flow\Mvc\Exception\StopActionException;
 use Neos\Flow\Mvc\Routing\UriBuilder;
 use Neos\Flow\Mvc\View\JsonView;
 use Neos\Flow\Security\Account;
+use Neos\Flow\Security\Exception\AccessDeniedException;
 use Neos\Neos\Domain\Model\User;
+use Neos\Neos\Domain\Service\UserService;
 use Neos\Party\Domain\Service\PartyService;
 use Neos\Neos\Service\ImpersonateService;
 
@@ -43,6 +45,12 @@ class ImpersonateController extends ActionController
     protected $partyService;
 
     /**
+     * @var UserService
+     * @Flow\Inject
+     */
+    protected $userService;
+
+    /**
      * @var string
      */
     protected $defaultViewObjectName = JsonView::class;
@@ -63,8 +71,34 @@ class ImpersonateController extends ActionController
 
     public function impersonateAction(Account $account): void
     {
+        $user = $this->partyService->getAssignedPartyOfAccount($account);
+        $this->denyImpersonatingUsersWithMoreRoles($user instanceof User ? $user : null);
         $this->impersonateService->impersonate($account);
         $this->redirectIfPossible('impersonate');
+    }
+
+    /**
+     * Lets only those impersonate a user who may also edit that user, the rule the Users module
+     * applies ({@see \Neos\Neos\ViewHelpers\Backend\IsAllowedToEditUserViewHelper}):
+     * administrators may impersonate anybody, everybody else only users whose roles are all
+     * among their own. Without it, whoever is granted Neos.Neos:Impersonate could become an
+     * administrator.
+     *
+     * @throws AccessDeniedException
+     */
+    protected function denyImpersonatingUsersWithMoreRoles(?User $user): void
+    {
+        if ($this->userService->currentUserIsAdministrator()) {
+            return;
+        }
+        $currentUser = $this->userService->getCurrentUser();
+        if (
+            $user === null
+            || $currentUser === null
+            || array_diff($this->userService->getAllRoles($user), $this->userService->getAllRoles($currentUser)) !== []
+        ) {
+            throw new AccessDeniedException('You may only impersonate users you are allowed to edit.', 1797843601);
+        }
     }
 
     /**
@@ -118,6 +152,7 @@ class ImpersonateController extends ActionController
      */
     public function impersonateUserWithResponseAction(User $user): void
     {
+        $this->denyImpersonatingUsersWithMoreRoles($user);
         /** @var Account $account */
         $account = $user->getAccounts()->first();
         $this->impersonateService->impersonate($account);
