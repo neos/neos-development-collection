@@ -102,7 +102,7 @@ use Neos\ContentRepository\Dbal\Query\SqlWhereConditionInterface;
  * - `childnodeanchor` see copy on write (set properties)
  *   - in theory its safe to access the nodes' node aggregate id which MUST be invariant across all layers
  * - `dimensionspacepointhash` see move dimension space point
- * - `subtreetags` see subtree tagging
+ * - `tagsetid` see subtree tagging
  * - `sortPath` see move node
  *
  * Additionally, all of these columns can be set to `NULL` signaling a node removal.
@@ -118,6 +118,8 @@ use Neos\ContentRepository\Dbal\Query\SqlWhereConditionInterface;
  *     )
  *
  * The id-based superset still keeps every layer of a possibly matching relations. The outer WHERE is responsible to trim the extras.
+ * For {@see withPossibleWhereCondition()} the candidates are limited to the content stream layers as well, so sort path ranges can
+ * use the layer-prefixed index. This is safe, as the outer WHERE only considers rows of these layers anyway.
  *
  * This is purely a prefilter (like a bloom filter): it MAY keep more rows than needed,
  * but it must NEVER keep fewer.
@@ -337,7 +339,11 @@ final readonly class HierarchyRelationSubquery implements SqlTableSubqueryInterf
         }
 
         if ($this->possibleWhereCondition !== null) {
-            $possibleWhereConditions[] = $this->possibleWhereCondition->toWhereSql('h');
+            // Only the layer makes the index (contentstreamlayer, dimensionspacepointhash, sortpath) usable for sort path ranges.
+            // Otherwise the optimizer may resolve the semi-join by materializing the prefilter with a full index scan.
+            // The node anchors below have their own indexes, the additional condition would only lead to worse query plans.
+            $possibleWhereConditions[] = 'h.contentstreamlayer IN (:contentStreamLayers)';
+            $possibleWhereConditions[] = '(' . $this->possibleWhereCondition->toWhereSql('h') . ')';
         }
 
         $dimensionSpacePointsWhereCondition = match (true) {

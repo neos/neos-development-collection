@@ -20,6 +20,7 @@ use Neos\ContentGraph\DoctrineDbalAdapter\ContentGraphTableNames;
 use Neos\ContentGraph\DoctrineDbalAdapter\Domain\Projection\ContentStreamLayers;
 use Neos\ContentGraph\DoctrineDbalAdapter\Domain\Projection\NodeRelationAnchorPoint;
 use Neos\ContentGraph\DoctrineDbalAdapter\Domain\Projection\NodeSortPath;
+use Neos\ContentGraph\DoctrineDbalAdapter\Domain\Projection\TagSets;
 use Neos\ContentGraph\DoctrineDbalAdapter\HierarchyRelationSubquery;
 use Neos\ContentGraph\DoctrineDbalAdapter\NodeAggregateIdCondition;
 use Neos\ContentGraph\DoctrineDbalAdapter\NodeQueryBuilder;
@@ -309,7 +310,7 @@ final class ContentSubgraph implements ContentSubgraphInterface
                 maxDepth: $filter->maximumLevels !== null ? $entryDepth + $filter->maximumLevels : null,
             )),
             'n',
-            'n.*, h.subtreetags, h.sortpath, h.depth'
+            'n.*, h.tagsetid, h.sortpath, h.depth'
         );
         $this->addSubtreeTagConstraints($queryBuilder);
 
@@ -439,12 +440,36 @@ final class ContentSubgraph implements ContentSubgraphInterface
 
     private function addSubtreeTagConstraints(QueryBuilder $queryBuilder, string $hierarchyRelationTableAlias = 'h'): void
     {
-        $hierarchyRelationTablePrefix = $hierarchyRelationTableAlias === '' ? '' : $hierarchyRelationTableAlias . '.';
+        $constraint = $this->buildSubtreeTagConstraint($hierarchyRelationTableAlias, 'tagPath');
+        if ($constraint === null) {
+            return;
+        }
+        $queryBuilder->andWhere($constraint['sql'])->mergeParameters($constraint['parameters']);
+    }
+
+    /**
+     * The single place to build the visibility constraint for the excluded subtree tags
+     *
+     * @return array{sql: string, parameters: Parameters}|null null if no subtree tags are excluded
+     */
+    private function buildSubtreeTagConstraint(string $hierarchyRelationTableAlias, string $parameterPrefix): ?array
+    {
+        $parameters = [];
         $i = 0;
         foreach ($this->visibilityConstraints->excludedSubtreeTags as $excludedTag) {
-            $queryBuilder->andWhere('NOT JSON_CONTAINS_PATH(' . $hierarchyRelationTablePrefix . 'subtreetags, \'one\', :tagPath' . $i . ')')->setParameter('tagPath' . $i, '$."' . $excludedTag->value . '"');
+            $parameters[] = Parameter::string($parameterPrefix . $i, TagSets::jsonPath($excludedTag));
             $i++;
         }
+        if ($parameters === []) {
+            return null;
+        }
+        return [
+            'sql' => $this->nodeQueryBuilder->excludedSubtreeTagsConstraintSql(
+                $hierarchyRelationTableAlias,
+                array_map(static fn (Parameter $parameter) => $parameter->name, $parameters)
+            ),
+            'parameters' => Parameters::create(...$parameters),
+        ];
     }
 
     private function buildChildNodesQuery(NodeAggregateId $parentNodeAggregateId, FindChildNodesFilter|CountChildNodesFilter $filter): QueryBuilder
@@ -465,19 +490,12 @@ final class ContentSubgraph implements ContentSubgraphInterface
 
     private function buildReferencesQuery(NodeAggregateId $nodeAggregateId, FindReferencesFilter|CountReferencesFilter $filter): QueryBuilder
     {
-        $subselectParameters = [];
-        $subtreeTagConstraints = '';
-        $i = 0;
-        // FIXME centralise subtree tag constraint building in a single point e.g ContentSubgraph::addSubtreeTagConstraints() - uses query builder
-        foreach ($this->visibilityConstraints->excludedSubtreeTags as $excludedTag) {
-            $subtreeTagConstraints .= ' AND NOT JSON_CONTAINS_PATH(sh.subtreetags, \'one\', :sourceTagPath' . $i . ')';
-            $subselectParameters[] = Parameter::string('sourceTagPath' . $i, '$."' . $excludedTag->value . '"');
-            $i++;
-        }
-        $subselectParameters = Parameters::create(...$subselectParameters);
+        $sourceConstraint = $this->buildSubtreeTagConstraint('sh', 'sourceTagPath');
+        $subtreeTagConstraints = $sourceConstraint !== null ? ' AND ' . $sourceConstraint['sql'] : '';
+        $subselectParameters = $sourceConstraint['parameters'] ?? Parameters::create();
 
         $queryBuilder = $this->createQueryBuilder()
-            ->select("dn.*, dh.subtreetags, r.name AS referencename, r.properties AS referenceproperties")
+            ->select('dn.*, dh.tagsetid, r.name AS referencename, r.properties AS referenceproperties')
             ->fromTableSubquery($this->hierarchyRelationQuery, 'dh')
             ->innerJoin('dh', $this->tableNames->node(), 'dn', 'dn.relationanchorpoint = dh.childnodeanchor')
             ->innerJoin('dn', $this->tableNames->referenceRelation(), 'r', 'r.destinationnodeaggregateid = dn.nodeaggregateid')
@@ -528,19 +546,12 @@ final class ContentSubgraph implements ContentSubgraphInterface
 
     private function buildBackreferencesQuery(NodeAggregateId $nodeAggregateId, FindBackReferencesFilter|CountBackReferencesFilter $filter): QueryBuilder
     {
-        $subselectParameters = [];
-        $subtreeTagConstraints = '';
-        $i = 0;
-        // FIXME centralise subtree tag constraint building in a single point e.g ContentSubgraph::addSubtreeTagConstraints() - uses query builder
-        foreach ($this->visibilityConstraints->excludedSubtreeTags as $excludedTag) {
-            $subtreeTagConstraints .= ' AND NOT JSON_CONTAINS_PATH(dh.subtreetags, \'one\', :destinationTagPath' . $i . ')';
-            $subselectParameters[] = Parameter::string('destinationTagPath' . $i, '$."' . $excludedTag->value . '"');
-            $i++;
-        }
-        $subselectParameters = Parameters::create(...$subselectParameters);
+        $destinationConstraint = $this->buildSubtreeTagConstraint('dh', 'destinationTagPath');
+        $subtreeTagConstraints = $destinationConstraint !== null ? ' AND ' . $destinationConstraint['sql'] : '';
+        $subselectParameters = $destinationConstraint['parameters'] ?? Parameters::create();
 
         $queryBuilder = $this->createQueryBuilder()
-            ->select("sn.*, sh.subtreetags, r.name AS referencename, r.properties AS referenceproperties")
+            ->select('sn.*, sh.tagsetid, r.name AS referencename, r.properties AS referenceproperties')
             ->fromTableSubquery($this->hierarchyRelationQuery->withPossibleChildNodeAggregateId(
                 ReferenceDestinationNodeAggregateIdCondition::forNodeAggregateId($nodeAggregateId)
             ), 'sh')
@@ -638,7 +649,7 @@ final class ContentSubgraph implements ContentSubgraphInterface
                 NodeSortPathsInCondition::forNodeSortPaths(...$ancestorSortPaths)
             ),
             'n',
-            'n.*, h.subtreetags, h.sortpath'
+            'n.*, h.tagsetid, h.sortpath'
         );
         $this->addSubtreeTagConstraints($queryBuilder);
 
@@ -662,7 +673,7 @@ final class ContentSubgraph implements ContentSubgraphInterface
         $queryBuilder = $this->nodeQueryBuilder->buildBasicNodeQuery(
             $this->hierarchyRelationQuery->withWhereCondition(NodeSortPathRangeCondition::forNodeSortPath($sortPath)),
             'n',
-            'n.*, h.subtreetags, h.sortpath'
+            'n.*, h.tagsetid, h.sortpath'
         );
         $this->addSubtreeTagConstraints($queryBuilder);
 

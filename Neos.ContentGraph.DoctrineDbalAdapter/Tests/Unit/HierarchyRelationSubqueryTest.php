@@ -211,7 +211,8 @@ class HierarchyRelationSubqueryTest extends TestCase
           WHERE (h.contentstreamlayer IN (:contentStreamLayers))
             AND id IN (
               SELECT id FROM cr_testing_p_graph_hierarchyrelation AS h
-                WHERE h.childnodeanchor = :originalNodeAnchor OR h.parentnodeanchor = :originalNodeAnchor
+                WHERE h.contentstreamlayer IN (:contentStreamLayers)
+                AND (h.childnodeanchor = :originalNodeAnchor OR h.parentnodeanchor = :originalNodeAnchor)
             )
             AND NOT EXISTS (
               SELECT 1

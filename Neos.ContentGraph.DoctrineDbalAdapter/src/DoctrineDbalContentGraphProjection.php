@@ -20,8 +20,10 @@ use Neos\ContentGraph\DoctrineDbalAdapter\Domain\Projection\HierarchyRelation;
 use Neos\ContentGraph\DoctrineDbalAdapter\Domain\Projection\HierarchyRelationId;
 use Neos\ContentGraph\DoctrineDbalAdapter\Domain\Projection\NodeRecord;
 use Neos\ContentGraph\DoctrineDbalAdapter\Domain\Projection\NodeRelationAnchorPoint;
+use Neos\ContentGraph\DoctrineDbalAdapter\Domain\Projection\TagSets;
 use Neos\ContentGraph\DoctrineDbalAdapter\Domain\Repository\ContentStreamLayerFinder;
 use Neos\ContentGraph\DoctrineDbalAdapter\Domain\Repository\DimensionSpacePointsRepository;
+use Neos\ContentGraph\DoctrineDbalAdapter\Domain\Repository\TagSetsRepository;
 use Neos\ContentGraph\DoctrineDbalAdapter\Domain\Repository\ProjectionContentGraph;
 use Neos\ContentRepository\Core\DimensionSpace\DimensionSpacePoint;
 use Neos\ContentRepository\Core\DimensionSpace\DimensionSpacePointSet;
@@ -51,7 +53,6 @@ use Neos\ContentRepository\Core\Feature\NodeVariation\Event\NodePeerVariantWasCr
 use Neos\ContentRepository\Core\Feature\NodeVariation\Event\NodeSpecializationVariantWasCreated;
 use Neos\ContentRepository\Core\Feature\RootNodeCreation\Event\RootNodeAggregateDimensionsWereUpdated;
 use Neos\ContentRepository\Core\Feature\RootNodeCreation\Event\RootNodeAggregateWithNodeWasCreated;
-use Neos\ContentRepository\Core\Feature\SubtreeTagging\Dto\SubtreeTags;
 use Neos\ContentRepository\Core\Feature\SubtreeTagging\Event\SubtreeWasTagged;
 use Neos\ContentRepository\Core\Feature\SubtreeTagging\Event\SubtreeWasUntagged;
 use Neos\ContentRepository\Core\Feature\WorkspaceCreation\Event\RootWorkspaceWasCreated;
@@ -64,7 +65,6 @@ use Neos\ContentRepository\Core\Feature\WorkspaceRebase\Event\WorkspaceWasRebase
 use Neos\ContentRepository\Core\NodeType\NodeTypeName;
 use Neos\ContentRepository\Core\Projection\ContentGraph\ContentGraphProjectionInterface;
 use Neos\ContentRepository\Core\Projection\ContentGraph\ContentGraphReadModelInterface;
-use Neos\ContentRepository\Core\Projection\ContentGraph\NodeTags;
 use Neos\ContentRepository\Core\Projection\ContentGraph\Timestamps;
 use Neos\ContentRepository\Core\Projection\ProjectionStatus;
 use Neos\ContentRepository\Core\SharedModel\Node\NodeAggregateClassification;
@@ -91,16 +91,20 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
 
     private SqlTableSubqueryFactory $subqueries;
 
+    private TagSets $tagSets;
+
     public function __construct(
         private readonly Connection $dbal,
         private readonly MysqlPlatformContentRepositoryLocker $contentRepositoryLocker,
         private readonly ProjectionContentGraph $projectionContentGraph,
         private readonly ContentGraphTableNames $tableNames,
         private readonly DimensionSpacePointsRepository $dimensionSpacePointsRepository,
+        private readonly TagSetsRepository $tagSetsRepository,
         private readonly ContentStreamLayerFinder $contentStreamLayerFinder,
         private readonly ContentGraphReadModelInterface $contentGraphReadModel
     ) {
         $this->subqueries = SqlTableSubqueryFactory::for($this->tableNames);
+        $this->tagSets = new TagSets($this->tagSetsRepository);
     }
 
     public function setUp(): void
@@ -166,6 +170,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
     public function resetState(): void
     {
         $this->truncateDatabaseTables();
+        $this->tagSetsRepository->reset();
     }
 
     public function getState(): ContentGraphReadModelInterface
@@ -231,6 +236,8 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
         } finally {
             // unsets rollback only flag and allows the connection to work regular again
             $this->dbal->rollBack();
+            // tag sets created in the simulation are rolled back
+            $this->tagSetsRepository->reset();
             $this->contentRepositoryLocker->releaseLock();
         }
     }
@@ -384,7 +391,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
                   childnodeanchor,
                   sortpath,
                   depth,
-                  subtreetags,
+                  tagsetid,
                   dimensionspacepointhash
                 )
                 SELECT
@@ -394,7 +401,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
                   h.childnodeanchor,
                   h.sortpath,
                   h.depth,
-                  h.subtreetags,
+                  h.tagsetid,
                   h.dimensionspacepointhash
                 -- using table instead of HierarchyRelationStatement because merging is a low level operation and combines exactly two layers without taking any other layers into account
                 FROM
@@ -406,7 +413,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
                   childnodeanchor = VALUES(childnodeanchor),
                   sortpath = VALUES(sortpath),
                   depth = VALUES(depth),
-                  subtreetags = VALUES(subtreetags),
+                  tagsetid = VALUES(tagsetid),
                   dimensionspacepointhash = VALUES(dimensionspacepointhash)
                 SQL;
 
@@ -496,7 +503,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
               childnodeanchor,
               sortpath,
               depth,
-              subtreetags,
+              tagsetid,
               dimensionspacepointhash
             )
             SELECT
@@ -505,7 +512,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
               h.childnodeanchor,
               h.sortpath,
               h.depth,
-              h.subtreetags,
+              h.tagsetid,
               :newDimensionSpacePointHash AS dimensionspacepointhash
             FROM
               {$hierarchyRelationQuery->toSql()} h
@@ -574,7 +581,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
               childnodeanchor,
               sortpath,
               depth,
-              subtreetags,
+              tagsetid,
               dimensionspacepointhash
             )
             SELECT
@@ -584,7 +591,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
               h.childnodeanchor,
               h.sortpath,
               h.depth,
-              h.subtreetags,
+              h.tagsetid,
               :newDimensionSpacePointHash AS dimensionspacepointhash
             FROM {$hierarchyRelationQuery->toSql()} AS h
             ON DUPLICATE KEY UPDATE dimensionspacepointhash = VALUES(dimensionspacepointhash)
@@ -958,6 +965,9 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
             $this->dbal->executeQuery('TRUNCATE table ' . $this->tableNames->workspace());
             $this->dbal->executeQuery('TRUNCATE table ' . $this->tableNames->contentStream());
             $this->dbal->executeQuery('TRUNCATE table ' . $this->tableNames->contentStreamLayer());
+            // The tag set table is intentionally kept: its rows are immutable and interned by hash, so keeping them is harmless.
+            // Truncating would reset the auto increment and reassign ids, which would invalidate the id => tags caches
+            // of other processes {@see TagSets}.
         } catch (DBALException $e) {
             throw new \RuntimeException(sprintf('Failed to truncate database tables for projection %s: %s', self::class, $e->getMessage()), 1716478318, $e);
         }
@@ -996,7 +1006,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
                   childnodeanchor,
                   sortpath,
                   depth,
-                  subtreetags,
+                  tagsetid,
                   dimensionspacepointhash,
                   contentstreamlayer
                 )
@@ -1008,7 +1018,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
                   IF(h.childnodeanchor = :originalNodeAnchor, :newNodeAnchor, h.childnodeanchor) as childnodeanchor,
                   h.sortpath,
                   h.depth,
-                  h.subtreetags,
+                  h.tagsetid,
                   h.dimensionspacepointhash,
                   :targetContentStreamLayer as contentstreamlayer
                 FROM
@@ -1178,8 +1188,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
                 $dimensionSpacePoint
             )->nodeSortPath;
 
-            $parentSubtreeTags = $this->subtreeTagsForHierarchyRelation($contentStreamLayers, $parentNodeAnchorPoint, $dimensionSpacePoint);
-            $inheritedSubtreeTags = NodeTags::create(SubtreeTags::createEmpty(), $parentSubtreeTags->all());
+            $parentTagSetId = $this->tagSetIdForHierarchyRelation($contentStreamLayers, $parentNodeAnchorPoint, $dimensionSpacePoint);
 
             $hierarchyRelation = new HierarchyRelation(
                 HierarchyRelationId::createAutoIncremented(),
@@ -1188,7 +1197,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
                 $childNodeAnchorPoint,
                 $dimensionSpacePoint,
                 $sortPath,
-                $inheritedSubtreeTags,
+                $this->tagSets->asInherited($parentTagSetId),
             );
 
             $hierarchyRelation->addToDatabase($this->dbal, $this->tableNames);
@@ -1204,8 +1213,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
         NodeRelationAnchorPoint $newChild,
         ?NodeRelationAnchorPoint $newSucceedingSibling = null,
     ): HierarchyRelation {
-        $parentSubtreeTags = $this->subtreeTagsForHierarchyRelation($contentStreamLayers, $newParent, $dimensionSpacePoint);
-        $inheritedSubtreeTags = NodeTags::create($sourceHierarchyRelation->subtreeTags->withoutInherited()->all(), $parentSubtreeTags->withoutInherited()->all());
+        $parentTagSetId = $this->tagSetIdForHierarchyRelation($contentStreamLayers, $newParent, $dimensionSpacePoint);
         $copy = new HierarchyRelation(
             HierarchyRelationId::createAutoIncremented(),
             $contentStreamLayers->getWriteLayer(),
@@ -1218,7 +1226,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
                 $contentStreamLayers,
                 $dimensionSpacePoint
             )->nodeSortPath,
-            $inheritedSubtreeTags,
+            $this->tagSets->asInheritedWithExplicitTagsOf($parentTagSetId, $sourceHierarchyRelation->tagSetId),
         );
         $copy->addToDatabase($this->dbal, $this->tableNames);
 

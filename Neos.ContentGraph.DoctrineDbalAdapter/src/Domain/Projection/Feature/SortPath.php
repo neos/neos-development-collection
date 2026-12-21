@@ -131,7 +131,7 @@ trait SortPath
             return;
         }
 
-        $this->repathDescendants($contentStreamLayers, $dimensionSpacePoint, $oldSortPath, $newSortPath);
+        $this->moveDescendants($contentStreamLayers, $dimensionSpacePoint, $oldSortPath, $newSortPath);
 
         if ($contentStreamLayers->getWriteLayer()->equals($relation->contentStreamLayer)) {
             $relation->assignNewSortPath($newSortPath, $this->dbal, $this->tableNames);
@@ -144,36 +144,53 @@ trait SortPath
             ->addToDatabase($this->dbal, $this->tableNames);
     }
 
-    private function repathDescendants(
+    /**
+     * Moves all descendants of $oldSortPath along with their ancestor to $newSortPath, by rewriting their sort path prefix and depth.
+     * Used whenever a node gets a new sort path: moves within the same parent, moves to a new parent and sibling rebalancing.
+     *
+     * A move to a new parent can change the inherited subtree tags. They are remapped in the same statement via
+     * $tagSetIdMap, {@see SubtreeTagging::remapTagSetsInRange()}. Rows whose tag set id is not part of the map keep their tag set.
+     *
+     * @param array<int,int>|null $tagSetIdMap old tag set id => new tag set id
+     */
+    private function moveDescendants(
         ContentStreamLayers $contentStreamLayers,
         DimensionSpacePoint $dimensionSpacePoint,
         NodeSortPath $oldSortPath,
         NodeSortPath $newSortPath,
+        ?array $tagSetIdMap = null,
     ): void {
         if ($oldSortPath->equals($newSortPath)) {
             return;
         }
 
+        $rangeCondition = StaticWhereCondition::fromString('h', 'h.sortpath >= :descendantRangeStart AND h.sortpath < :descendantRangeEnd');
         $hierarchyRelationQuery = $this->subqueries->forHierarchyRelation($contentStreamLayers)
             ->withDimensionSpacePoint($dimensionSpacePoint)
-            ->withWhereCondition(StaticWhereCondition::fromString('h', 'h.sortpath >= :descendantRangeStart AND h.sortpath < :descendantRangeEnd'));
+            ->withWhereCondition($rangeCondition)
+            // the range also pre-filters the candidates, so the (contentstreamlayer, dimensionspacepointhash, sortpath) index is used
+            ->withPossibleWhereCondition($rangeCondition);
         $rangeParameters = [
             'descendantRangeStart' => $oldSortPath->rangeStart(),
             'descendantRangeEnd' => $oldSortPath->rangeEnd(),
         ];
 
+        $tagSetIdMap = array_filter($tagSetIdMap ?? [], static fn (int $new, int $old) => $new !== $old, ARRAY_FILTER_USE_BOTH);
+        $tagSetIdSql = $tagSetIdMap === [] ? 'h.tagsetid' : self::tagSetIdCaseSql('h.tagsetid', $tagSetIdMap);
+        $onDuplicateKeyUpdateTagSetIdSql = $tagSetIdMap === [] ? '' : ', tagsetid = VALUES(tagsetid)';
+
         /*
          * TODO: Do we need to verify the resulting path lengths (strlen(sortpath) < MAX length) before inserting them into hierarchy relations table?
          *       We can also rely on STRICT_TRANS_TABLES, which will throw an error on DB level.
          */
-        $repathStatement = <<<SQL
+        $moveDescendantsStatement = <<<SQL
             INSERT INTO {$this->tableNames->hierarchyRelation()} (
               id,
               parentnodeanchor,
               childnodeanchor,
               sortpath,
               depth,
-              subtreetags,
+              tagsetid,
               dimensionspacepointhash,
               contentstreamlayer
             )
@@ -183,15 +200,15 @@ trait SortPath
               h.childnodeanchor,
               CONCAT(:newSortPath, SUBSTRING(h.sortpath, :oldSortPathLength + 1)) AS sortpath,
               h.depth + :depthDelta AS depth,
-              h.subtreetags,
+              {$tagSetIdSql} AS tagsetid,
               h.dimensionspacepointhash,
               :targetContentStreamLayer AS contentstreamlayer
             FROM
               {$hierarchyRelationQuery->toSql()} h
-            ON DUPLICATE KEY UPDATE sortpath = VALUES(sortpath), depth = VALUES(depth)
+            ON DUPLICATE KEY UPDATE sortpath = VALUES(sortpath), depth = VALUES(depth){$onDuplicateKeyUpdateTagSetIdSql}
             SQL;
         try {
-            $this->dbal->executeStatement($repathStatement, [
+            $this->dbal->executeStatement($moveDescendantsStatement, [
                 'newSortPath' => $newSortPath->value,
                 'oldSortPathLength' => strlen($oldSortPath->value),
                 'depthDelta' => $newSortPath->getDepth() - $oldSortPath->getDepth(),
@@ -202,7 +219,7 @@ trait SortPath
                 ...$hierarchyRelationQuery->getParameters()->toDbalTypes(),
             ]);
         } catch (DBALException $e) {
-            throw new \RuntimeException(sprintf('Failed to re-path the subtree of "%s" to "%s": %s', $oldSortPath->value, $newSortPath->value, $e->getMessage()), 1775980023, $e);
+            throw new \RuntimeException(sprintf('Failed to move the descendants of "%s" to "%s": %s', $oldSortPath->value, $newSortPath->value, $e->getMessage()), 1775980023, $e);
         }
     }
 }
