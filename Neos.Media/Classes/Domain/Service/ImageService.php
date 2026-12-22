@@ -125,6 +125,7 @@ class ImageService
             $adjustmentsApplied = true;
             $fileExtension = $format;
         }
+        $formatOptions = $this->getFormatOptions($fileExtension);
         $transformedImageTemporaryPathAndFilename = $this->environment->getPathToTemporaryDirectory() . 'ProcessedImage-' . Algorithms::generateRandomString(13) . '.' . $fileExtension;
 
         if (!file_exists($resourceUri)) {
@@ -136,7 +137,7 @@ class ImageService
         $autorotateFilter = new \Imagine\Filter\Basic\Autorotate();
         $autorotateFilter->apply($imagineImage);
 
-        $convertCMYKToRGB = $this->getOptionsMergedWithDefaults()['convertCMYKToRGB'];
+        $convertCMYKToRGB = $this->getOptionsMergedWithDefaults($formatOptions)['convertCMYKToRGB'];
         if ($convertCMYKToRGB && $imagineImage->palette() instanceof CMYK) {
             $imagineImage->usePalette(new RGB());
         }
@@ -175,10 +176,10 @@ class ImageService
             }
         }
 
-        $additionalOptions = $this->getOptionsMergedWithDefaults($additionalOptions);
+        $additionalOptions = $this->getOptionsMergedWithDefaults(array_merge($formatOptions, $additionalOptions));
 
         if ($adjustmentsApplied === true) {
-            $interlace = Arrays::getValueByPath($this->settings, 'image.defaultOptions.interlace');
+            $interlace = $additionalOptions['interlace'] ?? null;
             if ($interlace !== null) {
                 $imagineImage->interlace($interlace);
             }
@@ -231,7 +232,7 @@ class ImageService
         $quality = isset($defaultOptions['quality']) ? (integer)$defaultOptions['quality'] : 90;
         if ($quality < 0 || $quality > 100) {
             throw new InvalidConfigurationException(
-                sprintf('Setting "Neos.Media.image.defaultOptions.quality" allow only value between 0 and 100, current value: %s', $quality),
+                sprintf('The setting "quality" in "Neos.Media.image.defaultOptions" and "Neos.Media.image.formatOptions" allows only values between 0 and 100, current value: %s', $quality),
                 1404982574
             );
         }
@@ -313,5 +314,18 @@ class ImageService
     {
         $count = preg_match_all('#\x00\x21\xF9\x04.{4}\x00(\x2C|\x21)#s', $image, $matches);
         return $count ? true : false;
+    }
+
+    /**
+     * @param string $fileExtension
+     * @return array<string, mixed>
+     */
+    private function getFormatOptions(string $fileExtension): array
+    {
+        $optionsFormat = strtolower($fileExtension);
+        if ($optionsFormat === 'jpeg') {
+            $optionsFormat = 'jpg';
+        }
+        return Arrays::getValueByPath($this->settings, ['image', 'formatOptions', $optionsFormat]) ?? [];
     }
 }

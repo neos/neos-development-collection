@@ -61,3 +61,27 @@ To generate progressive images you can configure the driver within your Settings
             interlace: '%\Imagine\Image\ImageInterface::INTERLACE_LINE%'
 
  Check the \Imagine\Image\ImageInterface to know with mode are supported by Imagine.
+
+Interlacing makes PNG images considerably larger. See the next section to generate progressive JPEG images only.
+
+Different options per image format
+==================================
+
+Use `formatOptions` to override the `defaultOptions` for certain formats of the generated image. This generates progressive
+JPEG images with a lower quality, while all other formats use the `defaultOptions`:
+
+.. code-block:: yaml
+
+    Neos:
+      Media:
+        image:
+          formatOptions:
+            jpg:
+              quality: 80
+              interlace: '%\Imagine\Image\ImageInterface::INTERLACE_PLANE%'
+
+The key is the file extension in lower case. `jpg` also applies to `jpeg` files, a `jpeg` key is ignored. Options which are
+not set for a format are taken from `defaultOptions`. A quality set for a specific thumbnail takes precedence over both.
+
+`formatOptions` supports `quality`, `convertCMYKToRGB`, `interlace` and the save options of the Imagine driver, for example
+`jpeg_sampling_factors`. The options `convertFormats` and `resizeFilter` can only be set in `defaultOptions`.
