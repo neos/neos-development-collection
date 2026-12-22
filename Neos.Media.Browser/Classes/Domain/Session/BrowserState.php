@@ -17,7 +17,12 @@ use Neos\Flow\Annotations as Flow;
 /**
  * A container for the state the media browser is in.
  *
+ * The state holds entities in an array (the active tag or asset collection), which
+ * Flow cannot detect from the property declaration, so the serialization code that
+ * stores them by identifier has to be forced.
+ *
  * @Flow\Scope("session")
+ * @Flow\Proxy(forceSerializationCode=true)
  */
 class BrowserState
 {
