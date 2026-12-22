@@ -20,7 +20,10 @@ use Neos\Flow\Property\TypeConverter\PersistentObjectConverter;
 use Neos\Flow\Reflection\ReflectionService;
 use Neos\Flow\Tests\UnitTestCase;
 use Neos\Media\Domain\Model\Image;
+use Neos\Media\Domain\Model\Adjustment\CropImageAdjustment;
 use Neos\Media\Domain\Model\ImageInterface;
+use Neos\Media\Domain\Model\ImageVariant;
+use Neos\Flow\Property\PropertyMapper;
 use Neos\Media\TypeConverter\ImageInterfaceConverter;
 use Neos\Flow\ResourceManagement\PersistentResource;
 
@@ -114,5 +117,49 @@ class ImageInterfaceConverterTest extends UnitTestCase
         $configuration->setTypeConverterOption(ImageInterfaceConverter::class, PersistentObjectConverter::CONFIGURATION_CREATION_ALLOWED, true);
 
         self::assertNull($this->converter->convertFrom([], Image::class, [], $configuration));
+    }
+
+    #[Test]
+    public function changedAdjustmentsOfAnExistingImageVariantAreUpdated()
+    {
+        $imageVariant = $this->imageVariantWithNewAdjustment();
+        $this->mockPersistenceManager->method('isNewObject')->with($imageVariant)->willReturn(false);
+
+        // Refreshing the variant replaces its resource and removes the old one. Unless the
+        // variant is updated as well, the old resource is deleted while the variant still
+        // references it.
+        $this->mockPersistenceManager->expects(self::once())->method('update')->with($imageVariant);
+
+        $this->applyTypeSpecificHandling($imageVariant);
+    }
+
+    #[Test]
+    public function adjustmentsOfANewImageVariantDoNotUpdateIt()
+    {
+        $imageVariant = $this->imageVariantWithNewAdjustment();
+        $this->mockPersistenceManager->method('isNewObject')->with($imageVariant)->willReturn(true);
+
+        $this->mockPersistenceManager->expects(self::never())->method('update');
+
+        $this->applyTypeSpecificHandling($imageVariant);
+    }
+
+    private function imageVariantWithNewAdjustment(): ImageVariant&MockObject
+    {
+        $mockPropertyMapper = $this->createMock(PropertyMapper::class);
+        $mockPropertyMapper->method('convert')->willReturn(new CropImageAdjustment());
+        $this->inject($this->converter, 'propertyMapper', $mockPropertyMapper);
+
+        $imageVariant = $this->createMock(ImageVariant::class);
+        $imageVariant->expects(self::once())->method('addAdjustments');
+
+        return $imageVariant;
+    }
+
+    private function applyTypeSpecificHandling(ImageVariant $imageVariant): void
+    {
+        $source = ['adjustments' => [CropImageAdjustment::class => ['x' => 0, 'y' => 0, 'width' => 10, 'height' => 10]]];
+        $method = new \ReflectionMethod($this->converter, 'applyTypeSpecificHandling');
+        $method->invoke($this->converter, $imageVariant, $source, [], new PropertyMappingConfiguration());
     }
 }

@@ -114,6 +114,13 @@ class ImageInterfaceConverter extends AssetInterfaceConverter
 
             if (count($adjustments) > 0) {
                 $asset->addAdjustments($adjustments);
+                // Refreshing the variant replaces its resource and removes the old one. Flow
+                // persists changes only to entities it is told about, and nothing else saves
+                // the variant: node properties hold no relation to it since Neos 9. Without
+                // this, the old resource is deleted while the variant still points to it.
+                if (!$this->persistenceManager->isNewObject($asset)) {
+                    $this->persistenceManager->update($asset);
+                }
             }
         }
 
