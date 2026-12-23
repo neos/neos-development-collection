@@ -165,7 +165,7 @@ class NodeTypesStreamWrapper implements StreamWrapperInterface
      */
     public function removeDirectory($path, $options)
     {
-        throw new \BadMethodCallException(__CLASS__ . ' does not support removeDirectory().', 1256827649);
+        throw new \BadMethodCallException(self::class . ' does not support removeDirectory().', 1256827649);
     }
 
     /**
@@ -501,7 +501,7 @@ class NodeTypesStreamWrapper implements StreamWrapperInterface
         $requestPathParts = explode('://', $requestedPath, 2);
         if ($requestPathParts[0] !== self::SCHEME) {
             throw new \InvalidArgumentException(
-                'The ' . __CLASS__ . ' only supports the \'' . self::SCHEME . '\' scheme.',
+                'The ' . self::class . ' only supports the \'' . self::SCHEME . '\' scheme.',
                 1256052544
             );
         }
@@ -532,7 +532,7 @@ class NodeTypesStreamWrapper implements StreamWrapperInterface
 
         if (!$this->pathRespectsTraversalBoundaries($path)) {
             throw new \InvalidArgumentException(
-                'The ' . __CLASS__ . ' in the \'' . self::SCHEME . '\' scheme.'
+                'The ' . self::class . ' in the \'' . self::SCHEME . '\' scheme.'
                     . 'Does not allow to traverse out of the package.',
                 1665317583
             );
