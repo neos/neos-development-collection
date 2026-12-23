@@ -163,7 +163,7 @@ class RuntimeContentCache
             }
             if ($evaluateContext['cacheForPathEnabled']) {
                 $evaluateContext['cacheIdentifierValues'] = $this->buildCacheIdentifierValues($evaluateContext['configuration'], $evaluateContext['fusionPath'], $fusionObject);
-                $cacheDiscriminator = isset($evaluateContext['cacheDiscriminator']) ? $evaluateContext['cacheDiscriminator'] : null;
+                $cacheDiscriminator = $evaluateContext['cacheDiscriminator'] ?? null;
                 $segment = $this->contentCache->getCachedSegment(function ($command, $additionalData, $cache) {
                     if (strpos($command, 'eval=') === 0) {
                         $unserializedContext = $this->unserializeContext($additionalData['context']);

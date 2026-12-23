@@ -155,10 +155,7 @@ final class NodeTypeManager
         if ($this->cachedNodeTypes === []) {
             $this->loadNodeTypes();
         }
-        if (isset($this->cachedNodeTypes[$nodeTypeName])) {
-            return $this->cachedNodeTypes[$nodeTypeName];
-        }
-        return null;
+        return $this->cachedNodeTypes[$nodeTypeName] ?? null;
     }
 
     /**
