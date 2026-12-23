@@ -113,7 +113,7 @@ class NodeTypeEnrichmentService
                     }
                     $superTypeConfiguration = $superTypeConfigResolver->getLocalConfiguration($superTypeName);
                     return $superTypeConfiguration['properties'][$propertyName]['ui']['inspector']['editor'] ?? null;
-                }, null);
+                });
             $hasEditor = !is_null($editorName);
             $hasEditorOptions = isset($propertyConfiguration['ui']['inspector']['editorOptions']);
 

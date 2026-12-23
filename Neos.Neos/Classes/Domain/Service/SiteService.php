@@ -97,7 +97,7 @@ class SiteService
             ), 1707302419, $exception);
         }
 
-        $site->setPrimaryDomain(null);
+        $site->setPrimaryDomain();
         $this->siteRepository->update($site);
 
         $domainsForSite = $this->domainRepository->findBySite($site);

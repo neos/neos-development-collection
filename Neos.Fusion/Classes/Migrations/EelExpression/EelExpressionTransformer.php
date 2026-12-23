@@ -181,8 +181,7 @@ final class EelExpressionTransformer
             $result[] = new EelExpressionPosition(
                 $afxElement['payload']['payload'],
                 $afxElement['from'] + 1,
-                $afxElement['to'] + 2,
-                null
+                $afxElement['to'] + 2
             );
             return;
         }
@@ -192,8 +191,7 @@ final class EelExpressionTransformer
             $result[] = new EelExpressionPosition(
                 $afxElement['payload'],
                 $afxElement['from'] + 1,
-                $afxElement['to'] + 2,
-                null
+                $afxElement['to'] + 2
             );
         }
     }

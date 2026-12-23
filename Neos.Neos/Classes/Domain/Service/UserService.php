@@ -623,7 +623,7 @@ class UserService
     {
         foreach ($user->getAccounts() as $account) {
             /** @var Account $account */
-            $account->setExpirationDate(null);
+            $account->setExpirationDate();
             $this->accountRepository->update($account);
         }
         $this->emitUserActivated($user);
