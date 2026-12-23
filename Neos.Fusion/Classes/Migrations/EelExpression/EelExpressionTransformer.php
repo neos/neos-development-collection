@@ -145,9 +145,6 @@ final class EelExpressionTransformer
         return $eelExpressions;
     }
 
-    /**
-     * @return EelExpressionPositions
-     */
     private static function findEelExpressionsInAfxAst(array $afxAst): EelExpressionPositions
     {
         $result = [];
@@ -159,7 +156,6 @@ final class EelExpressionTransformer
 
     /**
      * @param EelExpressionPosition[] $result
-     * @return void
      */
     private static function findEelExpressionsInAfxAstElement(array $afxElement, array &$result): void
     {

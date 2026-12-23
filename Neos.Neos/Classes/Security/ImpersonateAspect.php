@@ -41,7 +41,6 @@ class ImpersonateAspect
     /**
      * @Flow\After("within(Neos\Flow\Security\Authentication\AuthenticationManagerInterface) && method(.*->authenticate())")
      * @param JoinPointInterface $joinPoint The current joinpoint
-     * @return void
      * @throws \Exception
      */
     public function logManagerAuthenticate(JoinPointInterface $joinPoint): void

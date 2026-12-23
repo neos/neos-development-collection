@@ -27,7 +27,6 @@ final class DocumentUriPathSchemaBuilder
     }
 
     /**
-     * @return Schema
      * @throws DBALException
      * @throws SchemaException
      */

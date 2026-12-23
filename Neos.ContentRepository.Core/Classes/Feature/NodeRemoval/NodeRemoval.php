@@ -36,7 +36,6 @@ trait NodeRemoval
     abstract protected function areAncestorNodeTypeConstraintChecksEnabled(): bool;
 
     /**
-     * @return EventsToPublish
      * @throws DimensionSpacePointNotFound
      */
     private function handleRemoveNodeAggregate(

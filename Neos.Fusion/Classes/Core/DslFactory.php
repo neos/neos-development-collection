@@ -32,7 +32,6 @@ class DslFactory
     protected $dslSettings;
 
     /**
-     * @return DslInterface
      * @throws Fusion\Exception
      */
     public function create(string $identifier): DslInterface

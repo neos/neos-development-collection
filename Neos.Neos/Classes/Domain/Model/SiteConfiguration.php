@@ -27,7 +27,6 @@ final readonly class SiteConfiguration
 
     /**
      * @param array<string,mixed> $configuration
-     * @return static
      */
     public static function fromArray(array $configuration): self
     {

@@ -191,7 +191,6 @@ final class DbalSchemaFactory
 
     /**
      * @param Table[] $tables
-     * @return Schema
      * @throws Exception
      * @throws SchemaException
      */

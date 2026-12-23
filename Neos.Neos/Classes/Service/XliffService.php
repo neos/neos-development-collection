@@ -88,7 +88,6 @@ class XliffService
      * The json will be cached.
      *
      * @param Locale $locale The locale
-     * @return string
      * @throws \Neos\Cache\Exception
      * @throws \Neos\Flow\Package\Exception\UnknownPackageException
      */

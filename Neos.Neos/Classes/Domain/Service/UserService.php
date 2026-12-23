@@ -645,7 +645,6 @@ class UserService
      * Deactivates the given user
      *
      * @param User $user The user to deactivate
-     * @return void
      * @throws IllegalObjectTypeException
      * @throws SessionNotStartedException
      * @api
@@ -668,7 +667,6 @@ class UserService
     }
 
     /**
-     * @return bool
      * @throws NoSuchRoleException
      * @throws \Neos\Flow\Security\Exception
      */
@@ -828,9 +826,6 @@ class UserService
         return $user;
     }
 
-    /**
-     * @return User|null
-     */
     private function getNeosUserForAccount(Account $account): ?User
     {
         $user = $this->partyService->getAssignedPartyOfAccount($account);

@@ -274,7 +274,6 @@ class ContentCacheFlusher
      *
      * @Flow\Signal
      * @param array<string, string> $tagsToFlush
-     * @return void
      */
     protected function emitTagsFlushed(array $tagsToFlush): void
     {

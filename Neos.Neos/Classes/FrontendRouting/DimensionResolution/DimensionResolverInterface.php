@@ -107,7 +107,6 @@ interface DimensionResolverInterface
      * depending on the given DimensionSpacePoint.
      *
      * @param UriConstraints $uriConstraints the pre-applied uriConstraints -> modify and return them.
-     * @return UriConstraints
      */
     public function fromDimensionSpacePointToUriConstraints(
         DimensionSpacePoint $filteredDimensionSpacePoint,

@@ -515,9 +515,6 @@ class IconNameMappingService
         'youtube-square'
     ];
 
-    /**
-     * @return string
-     */
     public function convert(string $iconName): string
     {
         if (!str_contains($iconName, 'icon-')) {

@@ -108,7 +108,6 @@ class LinkingService
 
     /**
      * @param string|UriInterface $uri
-     * @return boolean
      * @deprecated with Neos 9
      */
     public function hasSupportedScheme($uri): bool
@@ -118,7 +117,6 @@ class LinkingService
 
     /**
      * @param string|UriInterface $uri
-     * @return string
      * @deprecated with Neos 9
      */
     public function getScheme($uri): string
@@ -320,7 +318,6 @@ class LinkingService
     }
 
     /**
-     * @return string
      * @throws NeosException
      * @throws HttpException
      * @deprecated with Neos 9 - todo find alternative

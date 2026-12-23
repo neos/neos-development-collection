@@ -59,9 +59,6 @@ class BrowserState
         return $this->data[$this->activeAssetSourceIdentifier][$key] ?? null;
     }
 
-    /**
-     * @return string
-     */
     public function getActiveAssetSourceIdentifier(): string
     {
         return $this->activeAssetSourceIdentifier;

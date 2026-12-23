@@ -46,7 +46,6 @@ interface DslInterface
     /**
      * Transpile the given dsl-code to fusion-code
      *
-     * @return string
      * @throws Fusion\Exception
      */
     public function transpile(string $code): string;

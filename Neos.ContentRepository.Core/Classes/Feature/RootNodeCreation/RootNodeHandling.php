@@ -63,7 +63,6 @@ trait RootNodeHandling
     abstract protected function requireNodeTypeToBeOfTypeRoot(NodeType $nodeType): void;
 
     /**
-     * @return EventsToPublish
      * @throws NodeAggregateCurrentlyExists
      * @throws NodeTypeNotFound
      * @throws NodeTypeIsNotOfTypeRoot
@@ -147,9 +146,6 @@ trait RootNodeHandling
         );
     }
 
-    /**
-     * @return EventsToPublish
-     */
     private function handleUpdateRootNodeAggregateDimensions(
         UpdateRootNodeAggregateDimensions $command,
     ): EventsToPublish {

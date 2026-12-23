@@ -27,7 +27,6 @@ final class DocumentUriPathFinder implements ProjectionStateInterface
     /**
      * Returns the DocumentNodeInfo of a node for the given $siteNodeName and $uriPath
      *
-     * @return DocumentNodeInfo
      * @throws NodeNotFoundException if no matching DocumentNodeInfo can be found
      * (node is disabled, node doesn't exist in live workspace, projection not up to date)
      */
@@ -56,7 +55,6 @@ final class DocumentUriPathFinder implements ProjectionStateInterface
      * Note: This will not exclude *disabled* nodes in order to allow the calling side
      * to make a distinction (e.g. in order to display a custom error)
      *
-     * @return DocumentNodeInfo
      * @throws NodeNotFoundException if no matching DocumentNodeInfo can be found
      *  (node doesn't exist in live workspace, projection not up to date)
      */
@@ -80,7 +78,6 @@ final class DocumentUriPathFinder implements ProjectionStateInterface
      * Note: This will not exclude *disabled* nodes in order to allow the calling side to make a distinction
      * (e.g. in order to display a custom error)
      *
-     * @return DocumentNodeInfo
      * @throws NodeNotFoundException if no matching DocumentNodeInfo can be found
      *  (given $nodeInfo belongs to a site root node, projection not up to date)
      */
@@ -98,7 +95,6 @@ final class DocumentUriPathFinder implements ProjectionStateInterface
      * Note: This will not exclude *disabled* nodes in order to allow the calling side
      * to make a distinction (e.g. in order to display a custom error)
      *
-     * @return DocumentNodeInfo
      * @throws NodeNotFoundException if no preceding DocumentNodeInfo can be found
      *  (given $succeedingNodeAggregateId doesn't exist or refers to the first/only node
      *  with the given $parentNodeAggregateId)
@@ -126,7 +122,6 @@ final class DocumentUriPathFinder implements ProjectionStateInterface
      * Note: This will not exclude *disabled* nodes in order to allow the calling side to make a distinction
      * (e.g. in order to display a custom error)
      *
-     * @return DocumentNodeInfo
      * @throws NodeNotFoundException
      */
     public function getFirstEnabledChildNode(
@@ -147,7 +142,6 @@ final class DocumentUriPathFinder implements ProjectionStateInterface
     }
 
     /**
-     * @return DocumentNodeInfo
      * @throws NodeNotFoundException
      * @internal only for use within the document uri path projection
      */
@@ -222,7 +216,6 @@ final class DocumentUriPathFinder implements ProjectionStateInterface
 
     /**
      * @param array<string> $parameters
-     * @return DocumentNodeInfos
      */
     private function fetchMultiple(string $where, array $parameters): DocumentNodeInfos
     {
@@ -250,8 +243,6 @@ final class DocumentUriPathFinder implements ProjectionStateInterface
      * Returns the DocumentNodeInfos of all descendants of a given node.
      * Note: This will not exclude *disabled* nodes in order to allow the calling side
      * to make a distinction (e.g. in order to display a custom error)
-     *
-     * @return DocumentNodeInfos
      */
     public function getDescendantsOfNode(DocumentNodeInfo $node): DocumentNodeInfos
     {

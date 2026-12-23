@@ -50,8 +50,6 @@ class ComponentImplementation extends AbstractArrayFusionObject
 
     /**
      * Prepare the context for the renderer
-     *
-     * @return array
      */
     protected function prepare(array $context): array
     {
@@ -62,8 +60,6 @@ class ComponentImplementation extends AbstractArrayFusionObject
 
     /**
      * Calculate the component props
-     *
-     * @return \ArrayAccess
      */
     protected function getProps(array $context): \ArrayAccess
     {

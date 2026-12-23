@@ -180,7 +180,6 @@ class FusionView extends AbstractView
      * Render the view to a full response in case a Neos.Fusion:Http.Message was used.
      * If the fusion path contains a simple string a stream will be rendered.
      *
-     * @return ResponseInterface|StreamInterface
      * @api
      */
     public function render(): ResponseInterface|StreamInterface
@@ -253,8 +252,6 @@ class FusionView extends AbstractView
     /**
      * Get the currently configured fusion path patterns
      * `@package` is replaced by the current package key
-     *
-     * @return array
      */
     public function getFusionPathPatterns(): array
     {

@@ -24,7 +24,6 @@ class SimpleTemplateRenderer
      * contextVariables array
      *
      * @param array<string, string> $contextVariables
-     * @return string
      */
     public function render(string $templatePathAndFilename, array $contextVariables): string
     {

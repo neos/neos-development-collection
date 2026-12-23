@@ -28,9 +28,6 @@ use Neos\Neos\FrontendRouting\EventSourcedFrontendNodeRoutePartHandler;
  */
 interface CrossSiteLinkerInterface
 {
-    /**
-     * @return UriConstraints
-     */
     public function applyCrossSiteUriConstraints(
         Site $targetSite,
         UriConstraints $uriConstraints,

@@ -170,7 +170,6 @@ class FusionView extends AbstractView
     }
 
     /**
-     * @return Node
      * @throws Exception
      */
     protected function getCurrentSiteNode(): Node
@@ -192,7 +191,6 @@ class FusionView extends AbstractView
     }
 
     /**
-     * @return Node
      * @throws Exception
      */
     protected function getCurrentNode(): Node

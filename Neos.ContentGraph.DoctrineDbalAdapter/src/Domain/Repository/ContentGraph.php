@@ -350,9 +350,6 @@ final class ContentGraph implements ContentGraphInterface
         );
     }
 
-    /**
-     * @return NodeAggregates
-     */
     private function mapQueryBuilderToNodeAggregates(QueryBuilder $queryBuilder): NodeAggregates
     {
         return $this->nodeFactory->mapNodeRowsToNodeAggregates(

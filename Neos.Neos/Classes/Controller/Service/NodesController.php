@@ -388,7 +388,6 @@ class NodesController extends ActionController
      * Adopt (translate) the given node and parents that are not yet visible to the given context
      *
      * @param boolean $copyContent true if the content from the nodes that are translated should be copied
-     * @return void
      */
     protected function adoptNodeAndParents(
         WorkspaceName $workspaceName,

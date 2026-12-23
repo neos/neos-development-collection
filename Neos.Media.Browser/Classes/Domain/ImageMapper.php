@@ -64,9 +64,6 @@ class ImageMapper
         $this->image = null;
     }
 
-    /**
-     * @return array
-     */
     public function getMappingResult(): array
     {
         return $this->mappingResult;
@@ -74,8 +71,6 @@ class ImageMapper
 
     /**
      * Map the image object attached to this mapper to basic properties.
-     *
-     * @return array
      */
     private function mapImage(): array
     {
@@ -89,9 +84,6 @@ class ImageMapper
         ];
     }
 
-    /**
-     * @return array
-     */
     private function mapVariant(ImageVariant $imageVariant): array
     {
         $variantInformation = [

@@ -805,7 +805,6 @@ class Runtime
      *
      * @param array $configurationWithEventualProperties
      * @param string $fusionPath
-     * @return array|null
      */
     protected function evaluateApplyValues($configurationWithEventualProperties, $fusionPath): ?array
     {

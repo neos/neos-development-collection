@@ -52,7 +52,6 @@ final class RuntimeConfiguration
     /**
      * Get the expanded Fusion configuration for the given path
      *
-     * @return array
      * @throws Exception
      */
     public function forPath(string $fusionPath): array
@@ -118,7 +117,6 @@ final class RuntimeConfiguration
     /**
      * Matches the current path segment and prepares the configuration.
      *
-     * @return array
      * @throws Exception
      */
     private function matchCurrentPathPart(string $pathPart, array $previousConfiguration, array &$currentPrototypeDefinitions): array
@@ -169,7 +167,6 @@ final class RuntimeConfiguration
     /**
      * Merges the prototype chain into the configuration.
      *
-     * @return array
      * @throws Exception
      */
     private function mergePrototypesWithConfigurationForPathSegment(array $configuration, array &$currentPrototypeDefinitions): array
@@ -231,7 +228,6 @@ final class RuntimeConfiguration
     /**
      * No API, internal use for testing
      *
-     * @return bool
      * @internal
      */
     public function isPathCached(string $fusionPath): bool

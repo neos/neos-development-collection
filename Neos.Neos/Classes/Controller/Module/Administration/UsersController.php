@@ -109,7 +109,6 @@ class UsersController extends AbstractModuleController
      * Shows a list of all users
      *
      * @param QueryInterface::ORDER_ASCENDING|QueryInterface::ORDER_DESCENDING $sortDirection
-     * @return void
      */
     public function indexAction(
         string $searchTerm = '',
@@ -155,8 +154,6 @@ class UsersController extends AbstractModuleController
 
     /**
      * Shows details for the specified user
-     *
-     * @return void
      */
     public function showAction(User $user): void
     {
@@ -170,7 +167,6 @@ class UsersController extends AbstractModuleController
      * Renders a form for creating a new user
      *
      * @param User $user
-     * @return void
      */
     public function newAction(?User $user = null): void
     {
@@ -190,7 +186,6 @@ class UsersController extends AbstractModuleController
      * @param User $user The user to create
      * @param array $roleIdentifiers A list of roles (role identifiers) to assign to the new user
      * @param string $authenticationProviderName Optional name of the authentication provider. If not provided the user server uses the default authentication provider
-     * @return void
      * @throws NoSuchRoleException
      * @throws StopActionException
      * @throws \Neos\Flow\Security\Exception
@@ -240,7 +235,6 @@ class UsersController extends AbstractModuleController
     /**
      * Edit an existing user
      *
-     * @return void
      * @throws NoSuchRoleException
      * @throws StopActionException
      * @throws \Neos\Flow\Security\Exception
@@ -271,7 +265,6 @@ class UsersController extends AbstractModuleController
      * Update a given user
      *
      * @param User $user The user to update, including updated data already (name, email address etc)
-     * @return void
      * @throws StopActionException
      */
     public function updateAction(User $user): void
@@ -301,7 +294,6 @@ class UsersController extends AbstractModuleController
     /**
      * Delete the given user
      *
-     * @return void
      * @throws Exception
      * @throws StopActionException
      */
@@ -342,7 +334,6 @@ class UsersController extends AbstractModuleController
     /**
      * Edit the given account
      *
-     * @return void
      * @throws Exception
      */
     public function editAccountAction(Account $account): void
@@ -372,7 +363,6 @@ class UsersController extends AbstractModuleController
      * @param Account $account The account to update
      * @param array $roleIdentifiers A possibly updated list of roles for the user's primary account
      * @param array $password Expects an array in the format array('<password>', '<password confirmation>')
-     * @return void
      * @throws StopActionException
      * @throws ForwardException
      * @throws NoSuchRoleException
@@ -443,7 +433,6 @@ class UsersController extends AbstractModuleController
      * The add new electronic address action
      *
      * @Flow\IgnoreValidation("$user")
-     * @return void
      */
     public function newElectronicAddressAction(User $user): void
     {
@@ -454,7 +443,6 @@ class UsersController extends AbstractModuleController
     /**
      * Create an new electronic address
      *
-     * @return void
      * @throws StopActionException
      */
     public function createElectronicAddressAction(User $user, ElectronicAddress $electronicAddress): void
@@ -487,7 +475,6 @@ class UsersController extends AbstractModuleController
     /**
      * Delete an electronic address action
      *
-     * @return void
      * @throws StopActionException
      */
     public function deleteElectronicAddressAction(User $user, ElectronicAddress $electronicAddress): void
@@ -518,9 +505,6 @@ class UsersController extends AbstractModuleController
         $this->redirect('edit', null, null, ['user' => $user]);
     }
 
-    /**
-     * @return void
-     */
     protected function assignElectronicAddressOptions(): void
     {
         $electronicAddress = new ElectronicAddress();
@@ -565,7 +549,6 @@ class UsersController extends AbstractModuleController
      * Returns the roles that the current editor is able to assign
      * Administrator can assign any roles, other users can only assign their own roles
      *
-     * @return array
      * @throws NoSuchRoleException
      * @throws \Neos\Flow\Security\Exception
      */
@@ -587,7 +570,6 @@ class UsersController extends AbstractModuleController
      * Non-Admins can edit users with the same (or less) roles and only assign roles they are assigned to themselves
      *
      * @param Role[] $roles
-     * @return bool
      * @throws NoSuchRoleException
      * @throws \Neos\Flow\Security\Exception
      */

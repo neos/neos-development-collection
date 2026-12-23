@@ -28,8 +28,6 @@ interface SitePackageGeneratorInterface
 
     /**
      * returns the human-readable name of the generator
-     *
-     * @return string
      */
     public function getGeneratorName(): string;
 }

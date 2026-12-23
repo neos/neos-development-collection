@@ -174,9 +174,6 @@ class AssetController extends ActionController
      */
     private $assetConstraints;
 
-    /**
-     * @return void
-     */
     public function initializeObject(): void
     {
         $this->backendUserTranslationTraitInitializeObject();
@@ -209,8 +206,6 @@ class AssetController extends ActionController
 
     /**
      * Set common variables on the view
-     *
-     * @return void
      */
     protected function initializeView(ViewInterface $view): void
     {
@@ -241,7 +236,6 @@ class AssetController extends ActionController
      * @param int $collectionMode
      * @param AssetCollection $assetCollection
      * @param string $assetSourceIdentifier
-     * @return void
      * @throws FilesException
      */
     public function indexAction($view = null, $sortBy = null, $sortDirection = null, $filter = null, $tagMode = self::TAG_GIVEN, ?Tag $tag = null, $searchTerm = null, $collectionMode = self::COLLECTION_GIVEN, ?AssetCollection $assetCollection = null, $assetSourceIdentifier = null): void
@@ -324,8 +318,6 @@ class AssetController extends ActionController
 
     /**
      * New asset form
-     *
-     * @return void
      */
     public function newAction(): void
     {
@@ -343,9 +335,6 @@ class AssetController extends ActionController
         ]);
     }
 
-    /**
-     * @return void
-     */
     public function replaceAssetResourceAction(Asset $asset): void
     {
         try {
@@ -365,7 +354,6 @@ class AssetController extends ActionController
     /**
      * Show an asset
      *
-     * @return void
      * @throws StopActionException
      */
     public function showAction(string $assetSourceIdentifier, string $assetProxyIdentifier): void
@@ -391,7 +379,6 @@ class AssetController extends ActionController
     /**
      * Edit an asset
      *
-     * @return void
      * @throws StopActionException
      */
     public function editAction(string $assetSourceIdentifier, string $assetProxyIdentifier): void
@@ -501,7 +488,6 @@ class AssetController extends ActionController
     }
 
     /**
-     * @return void
      * @throws NoSuchArgumentException
      */
     protected function initializeUpdateAction(): void
@@ -514,7 +500,6 @@ class AssetController extends ActionController
     /**
      * Update an asset
      *
-     * @return void
      * @throws StopActionException
      * @throws IllegalObjectTypeException
      */
@@ -529,7 +514,6 @@ class AssetController extends ActionController
     /**
      * Initialization for createAction
      *
-     * @return void
      * @throws NoSuchArgumentException
      */
     protected function initializeCreateAction(): void
@@ -543,7 +527,6 @@ class AssetController extends ActionController
     /**
      * Create a new asset
      *
-     * @return void
      * @throws StopActionException
      * @throws IllegalObjectTypeException
      */
@@ -560,7 +543,6 @@ class AssetController extends ActionController
     /**
      * Initialization for uploadAction
      *
-     * @return void
      * @throws NoSuchArgumentException
      */
     protected function initializeUploadAction(): void
@@ -574,7 +556,6 @@ class AssetController extends ActionController
     /**
      * Upload a new asset. No redirection and no response body, for use by plupload (or similar).
      *
-     * @return string
      * @throws IllegalObjectTypeException
      */
     public function uploadAction(Asset $asset): string
@@ -604,7 +585,6 @@ class AssetController extends ActionController
      *
      * No redirection and no response body, no flash message, for use by plupload (or similar).
      *
-     * @return void
      * @throws IllegalObjectTypeException
      */
     public function tagAssetAction(Asset $asset, Tag $tag): void
@@ -621,7 +601,6 @@ class AssetController extends ActionController
     /**
      * Adds an asset to an asset collection
      *
-     * @return void
      * @throws IllegalObjectTypeException
      */
     public function addAssetToCollectionAction(Asset $asset, AssetCollection $assetCollection): void
@@ -638,7 +617,6 @@ class AssetController extends ActionController
     /**
      * Delete an asset
      *
-     * @return void
      * @throws IllegalObjectTypeException
      * @throws StopActionException
      * @throws AssetServiceException
@@ -665,7 +643,6 @@ class AssetController extends ActionController
     /**
      * Update the resource on an asset.
      *
-     * @return void
      * @throws StopActionException
      * @throws ForwardException
      */
@@ -702,7 +679,6 @@ class AssetController extends ActionController
     /**
      * Get Related Nodes for an asset (proxy action)
      *
-     * @return void
      * @throws ForwardException
      */
     public function relatedNodesAction(AssetInterface $asset): void
@@ -711,7 +687,6 @@ class AssetController extends ActionController
     }
 
     /**
-     * @return void
      * @Flow\Validate(argumentName="label", type="NotEmpty")
      * @Flow\Validate(argumentName="label", type="Label")
      * @throws ForwardException
@@ -723,7 +698,6 @@ class AssetController extends ActionController
     }
 
     /**
-     * @return void
      * @throws ForwardException
      */
     public function editTagAction(Tag $tag): void
@@ -732,7 +706,6 @@ class AssetController extends ActionController
     }
 
     /**
-     * @return void
      * @throws ForwardException
      */
     public function updateTagAction(Tag $tag): void
@@ -742,7 +715,6 @@ class AssetController extends ActionController
     }
 
     /**
-     * @return void
      * @throws ForwardException
      */
     public function deleteTagAction(Tag $tag): void
@@ -753,7 +725,6 @@ class AssetController extends ActionController
 
     /**
      * @param string $title
-     * @return void
      * @Flow\Validate(argumentName="title", type="NotEmpty")
      * @Flow\Validate(argumentName="title", type="Label")
      * @throws ForwardException
@@ -765,7 +736,6 @@ class AssetController extends ActionController
     }
 
     /**
-     * @return void
      * @throws ForwardException
      */
     public function editAssetCollectionAction(AssetCollection $assetCollection): void
@@ -774,7 +744,6 @@ class AssetController extends ActionController
     }
 
     /**
-     * @return void
      * @throws ForwardException
      */
     public function updateAssetCollectionAction(AssetCollection $assetCollection): void
@@ -784,7 +753,6 @@ class AssetController extends ActionController
     }
 
     /**
-     * @return void
      * @throws ForwardException
      */
     public function deleteAssetCollectionAction(AssetCollection $assetCollection): void
@@ -795,8 +763,6 @@ class AssetController extends ActionController
 
     /**
      * This custom errorAction adds FlashMessages for validation results to give more information in the
-     *
-     * @return string
      */
     protected function errorAction(): string
     {
@@ -830,7 +796,6 @@ class AssetController extends ActionController
     /**
      * Returns the lowest configured maximum upload file size
      *
-     * @return int
      * @throws FilesException
      */
     private function getMaximumFileUploadSize(): int
@@ -901,9 +866,6 @@ class AssetController extends ActionController
         }
     }
 
-    /**
-     * @return AssetSourceInterface
-     */
     private function getAssetSourceFromBrowserState(): AssetSourceInterface
     {
         $assetSourceIdentifier = $this->browserState->getActiveAssetSourceIdentifier();
@@ -930,9 +892,6 @@ class AssetController extends ActionController
         $this->browserState->set('collectionMode', $collectionMode);
     }
 
-    /**
-     * @return AssetCollection|null
-     */
     private function getActiveAssetCollectionFromBrowserState(): ?AssetCollection
     {
         try {

@@ -51,7 +51,6 @@ class NodeHelper implements ProtectedContextAwareInterface
     }
 
     /**
-     * @return int
      * @deprecated do not rely on this, as it is rather expensive to calculate
      */
     public function depth(Node $node): int
@@ -78,8 +77,6 @@ class NodeHelper implements ProtectedContextAwareInterface
      * Retrieving the NodeType of the given Node.
      *
      * If the NodeType schema changed and the NodeType does not exist anymore, NULL is returned.
-     *
-     * @return NodeType|null
      */
     public function nodeType(Node $node): ?NodeType
     {
@@ -197,8 +194,6 @@ class NodeHelper implements ProtectedContextAwareInterface
 
     /**
      * Compares nodes for equality
-     *
-     * @return bool
      */
     public function equals(?Node $nodeA, ?Node $nodeB): bool
     {

@@ -70,7 +70,6 @@ class MenuHelper
     /**
      * Build a list of sites
      *
-     * @return array
      * @throws MissingActionNameException|Exception
      */
     public function buildSiteList(ControllerContext $controllerContext): array
@@ -127,7 +126,6 @@ class MenuHelper
     }
 
     /**
-     * @return array
      * @throws Exception|MissingActionNameException
      */
     public function buildModuleList(ControllerContext $controllerContext): array
@@ -203,7 +201,6 @@ class MenuHelper
     }
 
     /**
-     * @return array
      * @throws Exception
      * @throws MissingActionNameException
      */

@@ -249,7 +249,6 @@ class NodeTypeEnrichmentService
      * Sets labels for global NodeType elements like tabs and groups and the general label.
      *
      * @param array<string,mixed> $configuration
-     * @return void
      */
     protected function setGlobalUiElementLabels(string $nodeTypeName, array &$configuration): void
     {
@@ -339,7 +338,6 @@ class NodeTypeEnrichmentService
      *
      * @param array<string,mixed> $parentConfiguration
      * @param string $fieldName Name of the possibly existing subfield
-     * @return boolean
      */
     protected function shouldFetchTranslation(array $parentConfiguration, string $fieldName = 'label'): bool
     {
@@ -350,8 +348,6 @@ class NodeTypeEnrichmentService
 
     /**
      * Generates a generic inspector element label with the given $nodeTypeSpecificPrefix.
-     *
-     * @return string
      */
     protected function getInspectorElementTranslationId(string $nodeTypeSpecificPrefix, string $elementType, string $elementName): string
     {
@@ -360,8 +356,6 @@ class NodeTypeEnrichmentService
 
     /**
      * Generates a property label with the given $nodeTypeSpecificPrefix.
-     *
-     * @return string
      */
     protected function getLabelTranslationId(string $nodeTypeSpecificPrefix, string $propertyName, string $configurationType): string
     {
@@ -370,8 +364,6 @@ class NodeTypeEnrichmentService
 
     /**
      * Generates a property configuration-label with the given $nodeTypeSpecificPrefix.
-     *
-     * @return string
      */
     protected function getConfigurationTranslationId(string $nodeTypeSpecificPrefix, string $propertyName, string $labelPath, string $configurationType): string
     {
