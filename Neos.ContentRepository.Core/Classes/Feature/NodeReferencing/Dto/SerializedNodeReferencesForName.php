@@ -44,7 +44,6 @@ final readonly class SerializedNodeReferencesForName implements \JsonSerializabl
     }
 
     /**
-     * @param ReferenceName $referenceName
      * @param SerializedNodeReference[] $references
      * @return self
      */

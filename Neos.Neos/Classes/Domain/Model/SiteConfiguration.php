@@ -14,10 +14,7 @@ use Neos\Flow\Annotations as Flow;
 final readonly class SiteConfiguration
 {
     /**
-     * @param ContentRepositoryId $contentRepositoryId
-     * @param string $contentDimensionResolverFactoryClassName
      * @param array<string,mixed> $contentDimensionResolverOptions
-     * @param DimensionSpacePoint $defaultDimensionSpacePoint
      */
     private function __construct(
         public ContentRepositoryId $contentRepositoryId,

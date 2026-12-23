@@ -129,7 +129,6 @@ class UserSettingsController extends AbstractModuleController
     /**
      * Edit the given account
      *
-     * @param Account $account
      * @return void
      */
     public function editAccountAction(Account $account)
@@ -193,7 +192,6 @@ class UserSettingsController extends AbstractModuleController
     /**
      * Create an new electronic address
      *
-     * @param ElectronicAddress $electronicAddress
      * @return void
      */
     public function createElectronicAddressAction(ElectronicAddress $electronicAddress)
@@ -217,7 +215,6 @@ class UserSettingsController extends AbstractModuleController
     /**
      * Delete an electronic address action
      *
-     * @param ElectronicAddress $electronicAddress
      * @return void
      */
     public function deleteElectronicAddressAction(ElectronicAddress $electronicAddress)

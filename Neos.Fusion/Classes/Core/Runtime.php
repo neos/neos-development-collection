@@ -205,7 +205,6 @@ class Runtime
      * Relying on this behaviour is highly discouraged but leveraged by Neos.Fusion.Form {@see FusionGlobals}.
      *
      * @internal purely internal method, should not be called outside Neos.Fusion.
-     * @param array $contextArray
      * @return void
      */
     public function pushContextArray(array $contextArray)
@@ -360,9 +359,6 @@ class Runtime
      * Handle an Exception thrown while rendering Fusion according to
      * settings specified in Neos.Fusion.rendering.exceptionHandler or {@exceptionHandler}
      *
-     * @param string $fusionPath
-     * @param \Exception $exception
-     * @param boolean $useInnerExceptionHandler
      * @return string
      * @throws Exception
      * @throws InvalidConfigurationException
@@ -440,7 +436,6 @@ class Runtime
     /**
      * Evaluate an absolute Fusion path and return the result
      *
-     * @param string $fusionPath
      * @param mixed $contextObject The object which will be "this" in Eel expressions. ONLY FOR INTERNAL USE!
      * @param (Runtime::BEHAVIOR_EXCEPTION|Runtime::BEHAVIOR_RETURNNULL) $behaviorIfPathNotFound
      * @return mixed
@@ -629,7 +624,6 @@ class Runtime
      * Possibly prepares a new context for the current FusionObject and cache context and pushes it to the stack.
      * Returns if a new context was pushed to the stack or not.
      *
-     * @param AbstractFusionObject $fusionObject
      * @param string $fusionPath
      * @param array $fusionConfiguration
      * @param array $cacheContext

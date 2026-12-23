@@ -108,8 +108,6 @@ class UsersController extends AbstractModuleController
     /**
      * Shows a list of all users
      *
-     * @param string $searchTerm
-     * @param string $sortBy
      * @param QueryInterface::ORDER_ASCENDING|QueryInterface::ORDER_DESCENDING $sortDirection
      * @return void
      */
@@ -158,7 +156,6 @@ class UsersController extends AbstractModuleController
     /**
      * Shows details for the specified user
      *
-     * @param User $user
      * @return void
      */
     public function showAction(User $user): void
@@ -243,7 +240,6 @@ class UsersController extends AbstractModuleController
     /**
      * Edit an existing user
      *
-     * @param User $user
      * @return void
      * @throws NoSuchRoleException
      * @throws StopActionException
@@ -305,7 +301,6 @@ class UsersController extends AbstractModuleController
     /**
      * Delete the given user
      *
-     * @param User $user
      * @return void
      * @throws Exception
      * @throws StopActionException
@@ -347,7 +342,6 @@ class UsersController extends AbstractModuleController
     /**
      * Edit the given account
      *
-     * @param Account $account
      * @return void
      * @throws Exception
      */
@@ -448,7 +442,6 @@ class UsersController extends AbstractModuleController
     /**
      * The add new electronic address action
      *
-     * @param User $user
      * @Flow\IgnoreValidation("$user")
      * @return void
      */
@@ -461,8 +454,6 @@ class UsersController extends AbstractModuleController
     /**
      * Create an new electronic address
      *
-     * @param User $user
-     * @param ElectronicAddress $electronicAddress
      * @return void
      * @throws StopActionException
      */
@@ -496,8 +487,6 @@ class UsersController extends AbstractModuleController
     /**
      * Delete an electronic address action
      *
-     * @param User $user
-     * @param ElectronicAddress $electronicAddress
      * @return void
      * @throws StopActionException
      */

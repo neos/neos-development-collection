@@ -117,7 +117,6 @@ class ModulePrivilege extends AbstractPrivilege implements MethodPrivilegeInterf
     /**
      * Returns true, if this privilege covers the given subject
      *
-     * @param PrivilegeSubjectInterface $subject
      * @return boolean
      * @throws InvalidPrivilegeTypeException if the given $subject is not supported by the privilege
      */

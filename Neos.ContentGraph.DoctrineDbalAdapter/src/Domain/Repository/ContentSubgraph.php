@@ -723,7 +723,6 @@ final class ContentSubgraph implements ContentSubgraphInterface
     }
 
     /**
-     * @param QueryBuilder $queryBuilder
      * @return list<array<string,mixed>>
      */
     private function fetchNodeRows(QueryBuilder $queryBuilder): array

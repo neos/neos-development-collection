@@ -107,8 +107,6 @@ class PluginImplementation extends AbstractArrayFusionObject implements \Stringa
     }
 
     /**
-     * @param ActionRequest $pluginRequest
-     * @param Node|null $node
      * @return ActionRequest
      * @throws InvalidActionNameException
      * @throws InvalidControllerNameException

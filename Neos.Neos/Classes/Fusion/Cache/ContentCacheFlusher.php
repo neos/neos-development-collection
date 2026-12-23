@@ -241,7 +241,6 @@ class ContentCacheFlusher
     }
 
     /**
-     * @param NodeType $nodeType
      * @return array<string>
      */
     protected function getAllImplementedNodeTypeNames(NodeType $nodeType): array

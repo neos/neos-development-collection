@@ -46,7 +46,6 @@ abstract class AbstractFusionObject implements \ArrayAccess
     /**
      * Constructor
      *
-     * @param Runtime $runtime
      * @param string $path
      * @param string $fusionObjectName
      */

@@ -51,7 +51,6 @@ class NodeHelper implements ProtectedContextAwareInterface
     }
 
     /**
-     * @param Node $node
      * @return int
      * @deprecated do not rely on this, as it is rather expensive to calculate
      */
@@ -80,7 +79,6 @@ class NodeHelper implements ProtectedContextAwareInterface
      *
      * If the NodeType schema changed and the NodeType does not exist anymore, NULL is returned.
      *
-     * @param Node $node
      * @return NodeType|null
      */
     public function nodeType(Node $node): ?NodeType
@@ -200,8 +198,6 @@ class NodeHelper implements ProtectedContextAwareInterface
     /**
      * Compares nodes for equality
      *
-     * @param Node|null $nodeA
-     * @param Node|null $nodeB
      * @return bool
      */
     public function equals(?Node $nodeA, ?Node $nodeB): bool

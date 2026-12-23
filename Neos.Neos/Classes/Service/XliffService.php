@@ -174,7 +174,6 @@ class XliffService
      * If sourcesToBeIncluded is an array, only those sources are returned what match the wildcard-patterns in the
      * array-values
      *
-     * @param PackageInterface $package
      * @param array<int,string> $sourcesToBeIncluded optional array of wildcard-patterns to filter the sources
      * @return array<string>
      */

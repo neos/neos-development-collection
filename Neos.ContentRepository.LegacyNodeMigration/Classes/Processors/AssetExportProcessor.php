@@ -77,10 +77,7 @@ final class AssetExportProcessor implements ProcessorInterface
     }
 
     /** ----------------------------- */
-
     /**
-     * @param string $type
-     * @param mixed $value
      * @return array<string>
      * @throws InvalidTypeException
      */

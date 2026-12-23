@@ -136,7 +136,6 @@ abstract class AbstractMenuItemsImplementation extends AbstractFusionObject
      *
      * This method needs to be called inside buildItems() in the subclasses.
      *
-     * @param Node $node
      * @return boolean
      */
     protected function isNodeHidden(Node $node)

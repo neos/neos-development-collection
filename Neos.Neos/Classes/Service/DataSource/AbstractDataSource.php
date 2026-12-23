@@ -53,7 +53,6 @@ abstract class AbstractDataSource implements DataSourceInterface
     }
 
     /**
-     * @param ControllerContext $controllerContext
      * @return void
      */
     public function setControllerContext(ControllerContext $controllerContext)

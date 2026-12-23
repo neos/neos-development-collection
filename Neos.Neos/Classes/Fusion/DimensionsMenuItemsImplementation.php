@@ -123,7 +123,6 @@ class DimensionsMenuItemsImplementation extends AbstractMenuItemsImplementation
     }
 
     /**
-     * @param DimensionSpacePoint $dimensionSpacePoint
      * @return bool
      */
     protected function isDimensionSpacePointRelevant(DimensionSpacePoint $dimensionSpacePoint): bool

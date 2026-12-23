@@ -189,7 +189,6 @@ class NodeMigrationCommandController extends CommandController
     /**
      * Helper to output comments and warnings for the given configuration.
      *
-     * @param MigrationConfiguration $migrationConfiguration
      * @return void
      */
     protected function outputCommentsAndWarnings(MigrationConfiguration $migrationConfiguration): void

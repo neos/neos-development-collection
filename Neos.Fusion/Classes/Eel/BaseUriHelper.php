@@ -25,7 +25,6 @@ class BaseUriHelper implements ProtectedContextAwareInterface
     protected $baseUriProvider;
 
     /**
-     * @param ServerRequestInterface|null $fallbackRequest
      * @return UriInterface
      * @throws \Exception
      */

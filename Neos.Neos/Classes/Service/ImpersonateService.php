@@ -53,7 +53,6 @@ class ImpersonateService
     protected $policyService;
 
     /**
-     * @param Account $account
      * @return void
      * @throws SessionNotStartedException
      */
@@ -148,7 +147,6 @@ class ImpersonateService
     }
 
     /**
-     * @param Account|null $account
      * @return void
      */
     protected function refreshTokens(?Account $account = null): void
@@ -164,8 +162,6 @@ class ImpersonateService
     }
 
     /**
-     * @param string $key
-     * @param string|null $value
      * @return void
      * @throws SessionNotStartedException
      */
@@ -177,7 +173,6 @@ class ImpersonateService
     }
 
     /**
-     * @param string $key
      * @throws SessionNotStartedException
      */
     protected function getSessionData(string $key): mixed

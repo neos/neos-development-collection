@@ -22,7 +22,6 @@ interface SitePackageGeneratorInterface
     /**
      * returns generated files as an array
      *
-     * @param string $packageKey
      * @return list<string>
      */
     public function generateSitePackage(string $packageKey): array;

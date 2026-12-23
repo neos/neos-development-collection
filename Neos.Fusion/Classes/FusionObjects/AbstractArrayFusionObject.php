@@ -105,7 +105,6 @@ abstract class AbstractArrayFusionObject extends AbstractFusionObject implements
     }
 
     /**
-     * @param string|null $defaultFusionPrototypeName
      * @return array
      * @throws FusionException
      * @throws \Neos\Flow\Configuration\Exception\InvalidConfigurationException
@@ -144,8 +143,6 @@ abstract class AbstractArrayFusionObject extends AbstractFusionObject implements
     }
 
     /**
-     * @param array $properties
-     * @param array $ignoredProperties
      * @return array<string> Fusion keys in this Array fusion object
      * @throws FusionException
      */
@@ -157,7 +154,6 @@ abstract class AbstractArrayFusionObject extends AbstractFusionObject implements
     }
 
     /**
-     * @param array $properties
      * @return array
      * @throws FusionException
      */
@@ -176,8 +172,6 @@ abstract class AbstractArrayFusionObject extends AbstractFusionObject implements
     /**
      * Filters properties by ignoredProperties
      *
-     * @param array $properties
-     * @param array $ignoredProperties
      * @return array
      */
     protected function filterIgnoredProperties(array $properties, array $ignoredProperties): array

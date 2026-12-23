@@ -224,7 +224,6 @@ final readonly class NodeSortPath
     }
 
     /**
-     * @param string $nodeSortKey
      * @return void
      */
     private function validateNodeSortKey(string $nodeSortKey): void

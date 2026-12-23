@@ -113,7 +113,6 @@ class BackendController extends ActionController
     /**
      * Returns the cached json array with the xliff labels
      *
-     * @param string $locale
      * @return string
      * @throws InvalidLocaleIdentifierException
      * @throws \Neos\Cache\Exception

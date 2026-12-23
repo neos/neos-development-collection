@@ -30,8 +30,6 @@ class FusionRecursiveDirectoryRenderer
     /**
      * Renders whole directory recursivly
      *
-     * @param string $srcDirectory
-     * @param string $targetDirectory
      * @param array<string, string> $variables
      * @throws \Neos\Utility\Exception\FilesException
      */

@@ -127,7 +127,6 @@ class LoginController extends AbstractAuthenticationController
      * Default action, displays the login screen
      *
      * @param string|null $username Optional: A username to pre-fill into the username field
-     * @param bool $unauthorized
      * @return void
      * @throws InvalidFlashMessageConfigurationException
      * @throws InvalidRequestPatternException
@@ -194,7 +193,6 @@ class LoginController extends AbstractAuthenticationController
     /**
      * Logs a user in if a session identifier is available under the given token in the token cache.
      *
-     * @param string $token
      * @return void
      * @throws StopActionException
      * @throws SessionNotStartedException
@@ -319,7 +317,6 @@ class LoginController extends AbstractAuthenticationController
     /**
      * Sets the session cookie to the given identifier, overriding an existing cookie.
      *
-     * @param string $sessionIdentifier
      * @return void
      */
     protected function replaceSessionCookie(string $sessionIdentifier): void

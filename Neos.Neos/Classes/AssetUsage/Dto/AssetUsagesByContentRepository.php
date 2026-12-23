@@ -27,7 +27,6 @@ final readonly class AssetUsagesByContentRepository implements \IteratorAggregat
     }
 
     /**
-     * @param \Closure $callback
      * @return \Traversable<mixed>
      */
     public function map(\Closure $callback): \Traversable

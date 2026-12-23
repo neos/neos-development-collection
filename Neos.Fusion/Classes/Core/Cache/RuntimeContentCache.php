@@ -68,9 +68,6 @@ class RuntimeContentCache
 
     private NormalizerInterface&DenormalizerInterface $serializer;
 
-    /**
-     * @param Runtime $runtime
-     */
     public function __construct(Runtime $runtime)
     {
         $this->runtime = $runtime;
@@ -113,7 +110,6 @@ class RuntimeContentCache
      * Needs to be called right before evaluation of a path starts to check the cache mode and set internal state
      * like the cache entry point.
      *
-     * @param array $configuration
      * @param string $fusionPath
      * @return array An evaluate context array that needs to be passed to subsequent calls to pass the current state
      * @throws Exception
@@ -312,7 +308,6 @@ class RuntimeContentCache
      * This is used to render uncached segments "out of band" in getCachedSegment of ContentCache.
      *
      * @param string $path
-     * @param array $contextArray
      * @return mixed
      *
      * TODO Find another way of disabling the cache (especially to allow cached content inside uncached content)
@@ -332,7 +327,6 @@ class RuntimeContentCache
      * Builds an array of additional key / values which must go into the calculation of the cache entry identifier for
      * a cached content segment.
      *
-     * @param array $configuration
      * @param string $fusionPath
      * @param object $fusionObject The actual Fusion object
      * @return array
@@ -349,7 +343,6 @@ class RuntimeContentCache
     /**
      * Builds an array of string which must be used as tags for the cache entry identifier of a specific cached content segment.
      *
-     * @param array $configuration
      * @param string $fusionPath
      * @param object $fusionObject The actual Fusion object
      * @return array

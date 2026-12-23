@@ -210,7 +210,6 @@ class AssetController extends ActionController
     /**
      * Set common variables on the view
      *
-     * @param ViewInterface $view
      * @return void
      */
     protected function initializeView(ViewInterface $view): void
@@ -345,7 +344,6 @@ class AssetController extends ActionController
     }
 
     /**
-     * @param Asset $asset
      * @return void
      */
     public function replaceAssetResourceAction(Asset $asset): void
@@ -367,8 +365,6 @@ class AssetController extends ActionController
     /**
      * Show an asset
      *
-     * @param string $assetSourceIdentifier
-     * @param string $assetProxyIdentifier
      * @return void
      * @throws StopActionException
      */
@@ -395,8 +391,6 @@ class AssetController extends ActionController
     /**
      * Edit an asset
      *
-     * @param string $assetSourceIdentifier
-     * @param string $assetProxyIdentifier
      * @return void
      * @throws StopActionException
      */
@@ -448,9 +442,6 @@ class AssetController extends ActionController
     /**
      * Display variants of an asset
      *
-     * @param string $assetSourceIdentifier
-     * @param string $assetProxyIdentifier
-     * @param string $overviewAction
      * @throws StopActionException
      */
     public function variantsAction(string $assetSourceIdentifier, string $assetProxyIdentifier, string $overviewAction): void
@@ -489,9 +480,6 @@ class AssetController extends ActionController
     /**
      * Create missing variants for the given image
      *
-     * @param string $assetSourceIdentifier
-     * @param string $assetProxyIdentifier
-     * @param string $overviewAction
      * @throws StopActionException
      */
     public function createVariantsAction(string $assetSourceIdentifier, string $assetProxyIdentifier, string $overviewAction): void
@@ -526,7 +514,6 @@ class AssetController extends ActionController
     /**
      * Update an asset
      *
-     * @param Asset $asset
      * @return void
      * @throws StopActionException
      * @throws IllegalObjectTypeException
@@ -556,7 +543,6 @@ class AssetController extends ActionController
     /**
      * Create a new asset
      *
-     * @param Asset $asset
      * @return void
      * @throws StopActionException
      * @throws IllegalObjectTypeException
@@ -588,7 +574,6 @@ class AssetController extends ActionController
     /**
      * Upload a new asset. No redirection and no response body, for use by plupload (or similar).
      *
-     * @param Asset $asset
      * @return string
      * @throws IllegalObjectTypeException
      */
@@ -619,8 +604,6 @@ class AssetController extends ActionController
      *
      * No redirection and no response body, no flash message, for use by plupload (or similar).
      *
-     * @param Asset $asset
-     * @param Tag $tag
      * @return void
      * @throws IllegalObjectTypeException
      */
@@ -638,8 +621,6 @@ class AssetController extends ActionController
     /**
      * Adds an asset to an asset collection
      *
-     * @param Asset $asset
-     * @param AssetCollection $assetCollection
      * @return void
      * @throws IllegalObjectTypeException
      */
@@ -657,7 +638,6 @@ class AssetController extends ActionController
     /**
      * Delete an asset
      *
-     * @param Asset $asset
      * @return void
      * @throws IllegalObjectTypeException
      * @throws StopActionException
@@ -685,9 +665,6 @@ class AssetController extends ActionController
     /**
      * Update the resource on an asset.
      *
-     * @param AssetInterface $asset
-     * @param PersistentResource $resource
-     * @param array $options
      * @return void
      * @throws StopActionException
      * @throws ForwardException
@@ -725,7 +702,6 @@ class AssetController extends ActionController
     /**
      * Get Related Nodes for an asset (proxy action)
      *
-     * @param AssetInterface $asset
      * @return void
      * @throws ForwardException
      */
@@ -735,7 +711,6 @@ class AssetController extends ActionController
     }
 
     /**
-     * @param string $label
      * @return void
      * @Flow\Validate(argumentName="label", type="NotEmpty")
      * @Flow\Validate(argumentName="label", type="Label")
@@ -748,7 +723,6 @@ class AssetController extends ActionController
     }
 
     /**
-     * @param Tag $tag
      * @return void
      * @throws ForwardException
      */
@@ -758,7 +732,6 @@ class AssetController extends ActionController
     }
 
     /**
-     * @param Tag $tag
      * @return void
      * @throws ForwardException
      */
@@ -769,7 +742,6 @@ class AssetController extends ActionController
     }
 
     /**
-     * @param Tag $tag
      * @return void
      * @throws ForwardException
      */
@@ -793,7 +765,6 @@ class AssetController extends ActionController
     }
 
     /**
-     * @param AssetCollection $assetCollection
      * @return void
      * @throws ForwardException
      */
@@ -803,7 +774,6 @@ class AssetController extends ActionController
     }
 
     /**
-     * @param AssetCollection $assetCollection
      * @return void
      * @throws ForwardException
      */
@@ -814,7 +784,6 @@ class AssetController extends ActionController
     }
 
     /**
-     * @param AssetCollection $assetCollection
      * @return void
      * @throws ForwardException
      */
@@ -909,7 +878,6 @@ class AssetController extends ActionController
     /**
      * @param int $tagMode
      * @param Tag $tag
-     * @param AssetCollection|null $activeAssetCollection
      */
     private function applyTagToBrowserState(?int $tagMode = null, ?Tag $tag = null, ?AssetCollection $activeAssetCollection = null): void
     {
@@ -982,9 +950,6 @@ class AssetController extends ActionController
         return $activeAssetCollection;
     }
 
-    /**
-     * @param AssetProxyRepositoryInterface $assetProxyRepository
-     */
     private function applySortingFromBrowserState(AssetProxyRepositoryInterface $assetProxyRepository): void
     {
         if ($assetProxyRepository instanceof SupportsSortingInterface) {
@@ -995,17 +960,11 @@ class AssetController extends ActionController
         }
     }
 
-    /**
-     * @param AssetProxyRepositoryInterface $assetProxyRepository
-     */
     private function applyAssetTypeFilterFromBrowserState(AssetProxyRepositoryInterface $assetProxyRepository): void
     {
         $assetProxyRepository->filterByType($this->assetConstraints->applyToAssetTypeFilter($this->browserState->get('filter')));
     }
 
-    /**
-     * @param AssetProxyRepositoryInterface $assetProxyRepository
-     */
     private function applyAssetCollectionFilterFromBrowserState(AssetProxyRepositoryInterface $assetProxyRepository): void
     {
         if ($assetProxyRepository instanceof SupportsCollectionsInterface) {
@@ -1016,7 +975,6 @@ class AssetController extends ActionController
     /**
      * Custom redirect method that adds "constraints" arguments from the current request
      *
-     * @param array $arguments
      * @throws StopActionException | NoSuchArgumentException
      */
     private function redirectToIndex(array $arguments = []): void
@@ -1030,9 +988,6 @@ class AssetController extends ActionController
     /**
      * Custom forward method that adds "constraints" arguments from the current request
      *
-     * @param string $actionName
-     * @param string $controllerName
-     * @param array $arguments
      * @throws ForwardException | NoSuchArgumentException
      */
     private function forwardWithConstraints(string $actionName, string $controllerName, array $arguments = []): void

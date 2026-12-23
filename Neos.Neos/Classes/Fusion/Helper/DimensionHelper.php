@@ -45,7 +45,6 @@ final class DimensionHelper implements ProtectedContextAwareInterface
      *
      *     Neos.Dimension.currentValue(node, 'language')
      *
-     * @param Node $node
      * @param ContentDimensionId|string $dimensionName String will be converted to `ContentDimensionId`
      * @return ContentDimensionValue|null
      */
@@ -68,7 +67,6 @@ final class DimensionHelper implements ProtectedContextAwareInterface
      *
      *     Neos.Dimension.originValue(node, 'language')
      *
-     * @param Node $node
      * @param ContentDimensionId|string $dimensionName String will be converted to `ContentDimensionId`
      * @return ContentDimensionValue|null
      */
@@ -134,7 +132,6 @@ final class DimensionHelper implements ProtectedContextAwareInterface
      *
      *     Neos.Dimension.findVariantInDimension(node, 'language', 'en_UK')
      *
-     * @param Node $node
      * @param ContentDimensionId|string $dimensionName String will be converted to `ContentDimensionId`
      * @param ContentDimensionValue|string $dimensionValue String will be converted to `ContentDimensionValue`
      * @return Node|null

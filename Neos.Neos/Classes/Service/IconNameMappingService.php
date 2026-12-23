@@ -516,7 +516,6 @@ class IconNameMappingService
     ];
 
     /**
-     * @param string $iconName
      * @return string
      */
     public function convert(string $iconName): string

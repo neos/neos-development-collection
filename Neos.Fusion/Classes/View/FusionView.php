@@ -169,7 +169,6 @@ class FusionView extends AbstractView
     }
 
     /**
-     * @param array $pathPatterns
      * @return void
      */
     public function setFusionPathPatterns(array $pathPatterns)
