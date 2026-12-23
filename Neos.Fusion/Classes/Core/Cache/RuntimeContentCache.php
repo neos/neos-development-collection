@@ -41,7 +41,7 @@ class RuntimeContentCache
     /**
      * @var boolean|null
      */
-    protected $inCacheEntryPoint = null;
+    protected $inCacheEntryPoint;
 
     /**
      * @var boolean

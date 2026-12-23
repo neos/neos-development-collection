@@ -30,7 +30,7 @@ abstract class AbstractDataSource implements DataSourceInterface
      * @var string
      * @api
      */
-    protected static $identifier = null;
+    protected static $identifier;
 
     /**
      * @var ControllerContext

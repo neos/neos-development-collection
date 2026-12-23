@@ -69,7 +69,7 @@ class FusionView extends AbstractView
      *
      * @var string
      */
-    protected $fusionPath = null;
+    protected $fusionPath;
 
     /**
      * @Flow\Inject
@@ -82,7 +82,7 @@ class FusionView extends AbstractView
      *
      * @var Runtime
      */
-    protected $fusionRuntime = null;
+    protected $fusionRuntime;
 
     /**
      * Via {@see assign} request using the "request" key,

@@ -37,7 +37,7 @@ class MenuHelper
     /**
      * @var array|null
      */
-    protected $moduleListFirstLevelCache = null;
+    protected $moduleListFirstLevelCache;
 
     /**
      * @var SiteRepository
