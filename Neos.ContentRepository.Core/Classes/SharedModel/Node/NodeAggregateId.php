@@ -21,7 +21,7 @@ use Neos\ContentRepository\Core\SharedModel\Id\UuidFactory;
  *
  * @api
  */
-final readonly class NodeAggregateId implements \JsonSerializable
+final readonly class NodeAggregateId implements \JsonSerializable, \Stringable
 {
     /**
      * A preg pattern to match against node aggregate identifiers

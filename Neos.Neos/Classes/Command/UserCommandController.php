@@ -375,7 +375,7 @@ class UserCommandController extends CommandController
                 } else {
                     $this->outputLine('User "%s" already had the role "%s" assigned.', [$username, $role]);
                 }
-            } catch (NoSuchRoleException $exception) {
+            } catch (NoSuchRoleException) {
                 $this->outputLine('The role "%s" does not exist.', [$role]);
                 $this->quit(2);
             }
@@ -413,7 +413,7 @@ class UserCommandController extends CommandController
                 } else {
                     $this->outputLine('User "%s" did not have the role "%s" assigned.', [$username, $role]);
                 }
-            } catch (NoSuchRoleException $exception) {
+            } catch (NoSuchRoleException) {
                 $this->outputLine('The role "%s" does not exist.', [$role]);
                 $this->quit(2);
             }

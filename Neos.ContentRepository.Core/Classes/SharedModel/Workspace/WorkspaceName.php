@@ -22,7 +22,7 @@ use Behat\Transliterator\Transliterator;
  *
  * @api
  */
-final class WorkspaceName implements \JsonSerializable
+final class WorkspaceName implements \JsonSerializable, \Stringable
 {
     public const MAX_LENGTH = 36;
 

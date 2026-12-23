@@ -36,7 +36,7 @@ use Neos\ContentRepository\Core\Projection\ContentGraph\NodePath;
  *
  * @api
  */
-final readonly class NodeName implements \JsonSerializable
+final readonly class NodeName implements \JsonSerializable, \Stringable
 {
     public const PATTERN = '/^[a-z0-9\-]+$/';
 

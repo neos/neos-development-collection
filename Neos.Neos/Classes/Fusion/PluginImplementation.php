@@ -26,7 +26,7 @@ use Neos\Fusion\FusionObjects\AbstractArrayFusionObject;
 /**
  * A Fusion Plugin object.
  */
-class PluginImplementation extends AbstractArrayFusionObject
+class PluginImplementation extends AbstractArrayFusionObject implements \Stringable
 {
     /**
      * @Flow\Inject
@@ -241,7 +241,7 @@ class PluginImplementation extends AbstractArrayFusionObject
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->evaluate();
     }

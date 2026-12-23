@@ -222,7 +222,7 @@ final class NodeTypeManager
         // Constraints configured at the childNode configuration of the parent.
         try {
             $childNodeConstraintConfiguration = $parentNodeType->getConfiguration('childNodes.' . $tetheredNodeName->value . '.constraints.nodeTypes') ?? [];
-        } catch (PropertyNotAccessibleException $exception) {
+        } catch (PropertyNotAccessibleException) {
             // We ignore this because the configuration might just not have any constraints, if the childNode was not configured null would have been returned.
             $childNodeConstraintConfiguration = [];
         }
@@ -265,7 +265,7 @@ final class NodeTypeManager
                     $completeNodeTypeConfiguration
                 )
                 : [];
-        } catch (NodeConfigurationException $exception) {
+        } catch (NodeConfigurationException) {
             throw new NodeConfigurationException(
                 'Node type "' . $nodeTypeName . '" sets super type with a non-string key to NULL.',
                 1416578395

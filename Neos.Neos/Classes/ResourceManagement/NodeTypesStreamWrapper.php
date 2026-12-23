@@ -300,7 +300,7 @@ class NodeTypesStreamWrapper implements StreamWrapperInterface
     {
         // w, a or x should try to create the file
         // x should fail if file exists - fopen handles that below!
-        if (strpos($mode, 'w') !== false || strpos($mode, 'a') !== false || strpos($mode, 'x') !== false) {
+        if (str_contains($mode, 'w') || str_contains($mode, 'a') || str_contains($mode, 'x')) {
             $resourceUriOrStream = $this->evaluateNodeTypesPath($path, false);
         } else {
             $resourceUriOrStream = $this->evaluateNodeTypesPath($path);
@@ -549,7 +549,7 @@ class NodeTypesStreamWrapper implements StreamWrapperInterface
 
     private function pathRespectsTraversalBoundaries(string $path): bool
     {
-        if (strpos($path, '..') === false) {
+        if (!str_contains($path, '..')) {
             return true;
         }
 

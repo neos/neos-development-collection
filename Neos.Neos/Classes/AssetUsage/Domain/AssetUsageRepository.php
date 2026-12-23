@@ -176,7 +176,7 @@ final class AssetUsageRepository
                 'origindimensionspacepointhash' => $node->dimensionSpacePoint->hash,
                 'propertyname' => $propertyName,
             ]);
-        } catch (UniqueConstraintViolationException $e) {
+        } catch (UniqueConstraintViolationException) {
             // A usage already exists for this node and property -> can be ignored
         }
     }

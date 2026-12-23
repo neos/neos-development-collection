@@ -733,7 +733,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
 
             if (is_null($nodeAnchorPoint)) {
                 throw new \InvalidArgumentException(
-                    'Could not apply event of type "' . get_class($event)
+                    'Could not apply event of type "' . $event::class
                     . '" since no anchor point could be resolved for node '
                     . $event->getNodeAggregateId()->value . ' in content stream '
                     . $event->getContentStreamId()->value,

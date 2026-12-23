@@ -22,7 +22,7 @@ use Neos\ContentRepository\Core\SharedModel\Id\UuidFactory;
  *
  * @api
  */
-final class ContentStreamId implements \JsonSerializable
+final class ContentStreamId implements \JsonSerializable, \Stringable
 {
     /**
      * A preg pattern to match against content stream identifiers

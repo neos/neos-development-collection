@@ -730,7 +730,7 @@ class UserService
      */
     protected function normalizeRoleIdentifier($roleIdentifier)
     {
-        if (strpos($roleIdentifier, ':') === false) {
+        if (!str_contains($roleIdentifier, ':')) {
             $roleIdentifier = 'Neos.Neos:' . $roleIdentifier;
         }
         if (!$this->policyService->hasRole($roleIdentifier)) {
@@ -826,7 +826,7 @@ class UserService
                 sprintf(
                     'Unexpected user type "%s". An account with the identifier "%s" exists,'
                     . ' but the corresponding party is not a Neos User.',
-                    get_class($user),
+                    $user::class,
                     $username
                 ),
                 1422270948

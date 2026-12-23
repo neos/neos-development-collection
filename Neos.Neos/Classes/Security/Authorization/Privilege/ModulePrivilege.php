@@ -131,7 +131,7 @@ class ModulePrivilege extends AbstractPrivilege implements MethodPrivilegeInterf
                     self::class,
                     ModulePrivilegeSubject::class,
                     MethodPrivilegeSubject::class,
-                    get_class($subject)
+                    $subject::class
                 ),
                 1493130646
             );

@@ -37,7 +37,7 @@ final class Filters
                     'Filter object must implement either %s or %s. Given: %s',
                     NodeBasedFilterInterface::class,
                     NodeAggregateBasedFilterInterface::class,
-                    is_object($filterObject) ? get_class($filterObject) : gettype($filterObject)
+                    get_debug_type($filterObject)
                 ), 1611735521);
             }
         }

@@ -251,7 +251,7 @@ final class PropertyValueCriteriaParser
                 TokenType::EQUALS, TokenType::EQUALS_CI => PropertyValueEquals::create($propertyName, $value, $operator->type->isCaseSensitive()),
                 default => self::throwParserException(sprintf('Invalid comparison token type "%s"', $operator->type->name), self::$index),
             };
-        } catch (\TypeError $_) {
+        } catch (\TypeError) {
             self::throwParserException(sprintf('The %s operator does not support values of type %s', $operator->type->name, get_debug_type($value)), self::$index - 2);
         }
     }

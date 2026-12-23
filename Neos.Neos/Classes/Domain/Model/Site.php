@@ -27,7 +27,7 @@ use Neos\Utility\Arrays;
  * @Flow\Entity
  * @api
  */
-class Site
+class Site implements \Stringable
 {
     /**
      * Site states
@@ -127,7 +127,7 @@ class Site
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->getNodeName()->value;
     }

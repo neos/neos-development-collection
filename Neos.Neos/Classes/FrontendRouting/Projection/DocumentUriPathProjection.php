@@ -769,7 +769,7 @@ final class DocumentUriPathProjection implements ProjectionInterface
     {
         try {
             return $closure();
-        } catch (NodeNotFoundException $_) {
+        } catch (NodeNotFoundException) {
             /** @noinspection BadExceptionsProcessingInspection */
             return null;
         }

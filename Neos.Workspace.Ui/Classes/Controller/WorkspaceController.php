@@ -448,7 +448,7 @@ class WorkspaceController extends AbstractModuleController
                 ->countByContentStreamId(
                     $workspace->currentContentStreamId
                 );
-        } catch (\Exception $exception) {
+        } catch (\Exception) {
             $message = $this->getModuleLabel(
                 'workspaces.notDeletedErrorWhileFetchingUnpublishedNodes',
                 [$workspaceMetadata->title->value],

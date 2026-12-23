@@ -179,7 +179,7 @@ class NodeTypeEnrichmentService
         if ($nodeTypeName !== null) {
             if (isset($configurationThumbnail)) {
                 $thumbnailUrl = $configurationThumbnail;
-                if (strpos($thumbnailUrl, 'resource://') === 0) {
+                if (str_starts_with($thumbnailUrl, 'resource://')) {
                     $thumbnailUrl = $this->resourceManager->getPublicPackageResourceUriByPath($thumbnailUrl);
                 }
             } else {

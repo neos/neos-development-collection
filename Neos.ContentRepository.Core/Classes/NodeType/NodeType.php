@@ -242,7 +242,7 @@ final class NodeType
                 throw new InvalidNodeTypePostprocessorException(
                     sprintf(
                         'Expected NodeTypePostprocessorInterface but got "%s"',
-                        get_class($postprocessor)
+                        $postprocessor::class
                     ),
                     1364759955
                 );

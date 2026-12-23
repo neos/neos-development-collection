@@ -562,6 +562,6 @@ final class EventExportProcessor implements ProcessorInterface
 
     private function isRootNodePath(string $path): bool
     {
-        return strpos($path, '/') === 0 && strpos($path, '/', 1) === false;
+        return str_starts_with($path, '/') && strpos($path, '/', 1) === false;
     }
 }

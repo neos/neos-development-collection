@@ -28,7 +28,7 @@ class UpdateRootNodeAggregateDimensionsTransformationFactory implements Transfor
         }
         try {
             $nodeTypeName = NodeTypeName::fromString($settings['nodeType']);
-        } catch (\InvalidArgumentException $exception) {
+        } catch (\InvalidArgumentException) {
             throw new MigrationException(
                 sprintf('The given "nodeType" ("%s") is not valid.', $settings['nodeType']),
                 1726754273

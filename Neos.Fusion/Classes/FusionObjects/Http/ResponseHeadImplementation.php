@@ -75,7 +75,7 @@ class ResponseHeadImplementation extends AbstractFusionObject
     public function evaluate(): ResponseInterface
     {
         $httpVersion = $this->getHttpVersion();
-        if (strpos($httpVersion, 'HTTP/') === 0) {
+        if (str_starts_with($httpVersion, 'HTTP/')) {
             $httpVersion = substr($httpVersion, 5);
         }
 
