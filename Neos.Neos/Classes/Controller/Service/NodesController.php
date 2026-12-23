@@ -438,7 +438,7 @@ class NodesController extends ActionController
                 )
             );
 
-            if ($copyContent === true) {
+            if ($copyContent) {
                 $contentNodeConstraint = NodeTypeCriteria::fromFilterString('!' . NodeTypeNameFactory::NAME_DOCUMENT);
                 $this->createNodeVariantsForChildNodes(
                     $workspaceName,

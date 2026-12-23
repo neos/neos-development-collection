@@ -129,7 +129,7 @@ final class NodeType
      */
     protected function initialize(): void
     {
-        if ($this->initialized === true) {
+        if ($this->initialized) {
             return;
         }
         $this->initialized = true;

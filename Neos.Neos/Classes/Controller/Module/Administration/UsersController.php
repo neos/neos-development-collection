@@ -583,7 +583,7 @@ class UsersController extends AbstractModuleController
     protected function getAllowedRoles(): array
     {
         $currentUserRoles = $this->userService->getAllRoles($this->currentUser);
-        $currentUserRoles = array_filter($currentUserRoles, static fn (Role $role) => $role->isAbstract() !== true);
+        $currentUserRoles = array_filter($currentUserRoles, static fn (Role $role) => !$role->isAbstract());
 
         $roles = $this->userService->currentUserIsAdministrator() ? $this->policyService->getRoles() : $currentUserRoles;
 

@@ -625,7 +625,7 @@ final class ContentSubgraph implements ContentSubgraphInterface
         }
 
         $ancestorSortPaths = $sortPath->getAncestors();
-        if ($includeStartingPoint === true) {
+        if ($includeStartingPoint) {
             array_unshift($ancestorSortPaths, $sortPath);
         }
 

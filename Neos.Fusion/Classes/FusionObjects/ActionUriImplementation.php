@@ -154,7 +154,7 @@ class ActionUriImplementation extends AbstractFusionObject
         }
 
         $absolute = $this->isAbsolute();
-        if ($absolute === true) {
+        if ($absolute) {
             $uriBuilder->setCreateAbsoluteUri(true);
         }
 

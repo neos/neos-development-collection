@@ -74,7 +74,7 @@ class HtmlAugmenter
         $domDocument->loadHTML((str_starts_with($html, '<?xml')) ? $html : '<?xml encoding="UTF-8"?>' . $html);
         $xPath = new \DOMXPath($domDocument);
         $rootElement = $xPath->query('//html/body/*|//html/head/*');
-        if ($useInternalErrorsBackup !== true) {
+        if (!$useInternalErrorsBackup) {
             libxml_use_internal_errors($useInternalErrorsBackup);
         }
         if ($rootElement === false || $rootElement->length !== 1) {

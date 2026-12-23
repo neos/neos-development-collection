@@ -49,7 +49,7 @@ class ImpersonateAspect
         /** @var AuthenticationManagerInterface $proxy */
         $proxy = $joinPoint->getProxy();
 
-        if ($this->alreadyLoggedAuthenticateCall === true) {
+        if ($this->alreadyLoggedAuthenticateCall) {
             $this->alreadyLoggedAuthenticateCall = true;
             return;
         }

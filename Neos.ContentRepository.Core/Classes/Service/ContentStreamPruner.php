@@ -91,7 +91,7 @@ class ContentStreamPruner implements ContentRepositoryServiceInterface
             $danglingContentStreamPresent = true;
         }
 
-        if ($danglingContentStreamPresent === true) {
+        if ($danglingContentStreamPresent) {
             $outputFn('To remove the dangling streams from the projections please run ./flow contentStream:removeDangling');
             $outputFn('Then they are ready for removal from the event stream');
             $outputFn();
@@ -111,7 +111,7 @@ class ContentStreamPruner implements ContentRepositoryServiceInterface
             $outputFn(sprintf('  id: %s previous state: %s', $pruneableContentStream->id->value, $pruneableContentStream->status->value));
         }
 
-        if ($pruneableContentStreamPresent === true) {
+        if ($pruneableContentStreamPresent) {
             $outputFn('To prune the removed streams from the event stream run ./flow contentStream:pruneRemovedFromEventstream');
         } else {
             $outputFn('Okay. No pruneable streams in the event stream');

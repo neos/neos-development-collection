@@ -141,7 +141,7 @@ abstract class AbstractMenuItemsImplementation extends AbstractFusionObject
      */
     protected function isNodeHidden(Node $node)
     {
-        if ($this->getRenderHiddenInMenu() === true) {
+        if ($this->getRenderHiddenInMenu()) {
             // Please show hiddenInMenu nodes
             // -> node is *never* hidden!
             return false;
