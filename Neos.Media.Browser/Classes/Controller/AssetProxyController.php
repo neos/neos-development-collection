@@ -23,9 +23,9 @@ class AssetProxyController extends ActionController
 {
     use RequireUnsafeHttpMethodTrait;
     /**
-     * @Flow\Inject
      * @var AssetSourceService
      */
+    #[Flow\Inject]
     protected $assetSourceService;
 
     /**

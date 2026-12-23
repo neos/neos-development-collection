@@ -18,9 +18,9 @@ class ImageVariantController extends ActionController
 {
     use RequireUnsafeHttpMethodTrait;
     /**
-     * @Flow\Inject
      * @var AssetRepository
      */
+    #[Flow\Inject]
     protected $assetRepository;
 
     public function initializeUpdateAction()
