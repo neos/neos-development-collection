@@ -55,6 +55,7 @@ Feature: Create node peer variant
       | nodeAggregateId | "elder-mc-nodeface"  |
       | sourceOrigin    | {"example":"source"} |
       | targetOrigin    | {"example":"peer"}   |
+      | succeedingSiblingNodeAggregateId | "nody-mc-nodeface"    |
     # Complete the sibling set with a node in the target DSP between the middle and last node
     And the command CreateNodeAggregateWithNode is executed with payload:
       | Key                       | Value                                                            |

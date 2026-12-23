@@ -43,6 +43,7 @@ final readonly class NodePeerVariantWasCreated implements
         public OriginDimensionSpacePoint $sourceOrigin,
         public OriginDimensionSpacePoint $peerOrigin,
         public InterdimensionalSiblings $peerSucceedingSiblings,
+        public ?NodeAggregateId $parentNodeAggregateId,
     ) {
     }
 
@@ -64,28 +65,32 @@ final readonly class NodePeerVariantWasCreated implements
     public function withWorkspaceNameAndContentStreamId(WorkspaceName $targetWorkspaceName, ContentStreamId $contentStreamId): self
     {
         return new self(
-            $targetWorkspaceName,
-            $contentStreamId,
-            $this->nodeAggregateId,
-            $this->sourceOrigin,
-            $this->peerOrigin,
-            $this->peerSucceedingSiblings,
+            workspaceName: $targetWorkspaceName,
+            contentStreamId: $contentStreamId,
+            nodeAggregateId: $this->nodeAggregateId,
+            sourceOrigin: $this->sourceOrigin,
+            peerOrigin: $this->peerOrigin,
+            peerSucceedingSiblings: $this->peerSucceedingSiblings,
+            parentNodeAggregateId: $this->parentNodeAggregateId,
         );
     }
 
     public static function fromArray(array $values): self
     {
         return new self(
-            WorkspaceName::fromString($values['workspaceName']),
-            ContentStreamId::fromString($values['contentStreamId']),
-            NodeAggregateId::fromString($values['nodeAggregateId']),
-            OriginDimensionSpacePoint::fromArray($values['sourceOrigin']),
-            OriginDimensionSpacePoint::fromArray($values['peerOrigin']),
-            array_key_exists('peerSucceedingSiblings', $values)
+            workspaceName: WorkspaceName::fromString($values['workspaceName']),
+            contentStreamId: ContentStreamId::fromString($values['contentStreamId']),
+            nodeAggregateId: NodeAggregateId::fromString($values['nodeAggregateId']),
+            sourceOrigin: OriginDimensionSpacePoint::fromArray($values['sourceOrigin']),
+            peerOrigin: OriginDimensionSpacePoint::fromArray($values['peerOrigin']),
+            peerSucceedingSiblings: array_key_exists('peerSucceedingSiblings', $values)
                 ? InterdimensionalSiblings::fromArray($values['peerSucceedingSiblings'])
                 : InterdimensionalSiblings::fromDimensionSpacePointSetWithoutSucceedingSiblings(
                     DimensionSpacePointSet::fromArray($values['peerCoverage']),
                 ),
+            parentNodeAggregateId: is_string($parentNodeAggregateId = ($values['parentNodeAggregateId'] ?? null))
+                ? NodeAggregateId::fromString($parentNodeAggregateId)
+                : null,
         );
     }
 
