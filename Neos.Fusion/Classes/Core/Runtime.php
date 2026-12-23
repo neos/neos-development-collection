@@ -731,34 +731,32 @@ class Runtime
             ObjectAccess::setProperty($fusionObject, $key, $value);
         }
 
-        if ($applyValuePaths !== []) {
-            foreach ($applyValuePaths as $path) {
-                $entry = $this->currentApplyValues[$path];
-                $key = $entry['key'];
-                if (isset($entry['lazy'])) {
-                    $valueAst = [
-                        '__eelExpression' => null,
-                        // Mark this property as not having a simple value in the AST -
-                        // the object implementation has to evaluate the key through the Runtime
-                        '__objectType' => 'Neos.Fusion:Lazy',
-                        '__value' => null
-                    ];
-                } else {
-                    $valueAst = [
-                        '__eelExpression' => null,
-                        '__objectType' => null,
-                        '__value' => $entry['value']
-                    ];
-                }
-
-                // merge existing meta-configuration to valueAst
-                // to preserve @if, @process and @position informations
-                if ($meta = Arrays::getValueByPath($fusionConfiguration, [$key, '__meta'])) {
-                    $valueAst['__meta'] = $meta;
-                }
-
-                ObjectAccess::setProperty($fusionObject, $entry['key'], $valueAst);
+        foreach ($applyValuePaths as $path) {
+            $entry = $this->currentApplyValues[$path];
+            $key = $entry['key'];
+            if (isset($entry['lazy'])) {
+                $valueAst = [
+                    '__eelExpression' => null,
+                    // Mark this property as not having a simple value in the AST -
+                    // the object implementation has to evaluate the key through the Runtime
+                    '__objectType' => 'Neos.Fusion:Lazy',
+                    '__value' => null
+                ];
+            } else {
+                $valueAst = [
+                    '__eelExpression' => null,
+                    '__objectType' => null,
+                    '__value' => $entry['value']
+                ];
             }
+
+            // merge existing meta-configuration to valueAst
+            // to preserve @if, @process and @position informations
+            if ($meta = Arrays::getValueByPath($fusionConfiguration, [$key, '__meta'])) {
+                $valueAst['__meta'] = $meta;
+            }
+
+            ObjectAccess::setProperty($fusionObject, $entry['key'], $valueAst);
         }
     }
 
