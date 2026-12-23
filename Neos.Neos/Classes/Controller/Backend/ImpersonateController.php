@@ -115,7 +115,7 @@ class ImpersonateController extends ActionController
         $uriBuilder->setRequest($request);
 
         if ($packageKey !== null && strpos($packageKey, '\\') !== false) {
-            list($packageKey, $subpackageKey) = explode('\\', $packageKey, 2);
+            [$packageKey, $subpackageKey] = explode('\\', $packageKey, 2);
         } else {
             $subpackageKey = null;
         }

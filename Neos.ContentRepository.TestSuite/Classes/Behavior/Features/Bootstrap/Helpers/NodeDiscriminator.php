@@ -39,7 +39,7 @@ final readonly class NodeDiscriminator implements \JsonSerializable
 
     public static function fromShorthand(string $shorthand): self
     {
-        list($contentStreamId, $nodeAggregateId, $originDimensionSpacePoint) = explode(';', $shorthand);
+        [$contentStreamId, $nodeAggregateId, $originDimensionSpacePoint] = explode(';', $shorthand);
 
         return new self(
             ContentStreamId::fromString($contentStreamId),
