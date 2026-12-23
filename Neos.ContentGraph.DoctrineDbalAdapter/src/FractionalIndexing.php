@@ -15,11 +15,11 @@ namespace Neos\ContentGraph\DoctrineDbalAdapter;
  */
 final class FractionalIndexing
 {
-    private const INTEGER_ZERO = "a0";
+    private const string INTEGER_ZERO = "a0";
 
-    private const SMALLEST_INTEGER = "A00000000000000000000000000";
+    private const string SMALLEST_INTEGER = "A00000000000000000000000000";
 
-    private const BASE_62_DIGITS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+    private const string BASE_62_DIGITS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 
     /**
      * `a` is an order key or null (START).

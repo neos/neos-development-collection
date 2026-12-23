@@ -31,7 +31,7 @@ class NodeTypesStreamWrapper implements StreamWrapperInterface
     /**
      * @const string
      */
-    private const SCHEME = 'nodetypes';
+    private const string SCHEME = 'nodetypes';
 
     /**
      * @var resource

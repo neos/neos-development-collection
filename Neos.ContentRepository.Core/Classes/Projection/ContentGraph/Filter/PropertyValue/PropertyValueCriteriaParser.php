@@ -104,7 +104,7 @@ final class PropertyValueCriteriaParser
 
     private static string $query = '';
 
-    private const TOKEN_PATTERNS = [
+    private const array TOKEN_PATTERNS = [
         '/^(AND)/' => TokenType::AND,
         '/^(OR)/' => TokenType::OR,
         '/^(NOT)/' => TokenType::NOT,

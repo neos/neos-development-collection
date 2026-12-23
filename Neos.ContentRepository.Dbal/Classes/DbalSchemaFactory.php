@@ -29,7 +29,7 @@ use Neos\ContentRepository\Core\SharedModel\Workspace\WorkspaceName;
  */
 final class DbalSchemaFactory
 {
-    public const DEFAULT_MYSQL_COLLATION = 'utf8mb4_unicode_520_ci';
+    public const string DEFAULT_MYSQL_COLLATION = 'utf8mb4_unicode_520_ci';
 
     // This class only contains static members and should not be constructed
     private function __construct()

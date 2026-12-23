@@ -47,7 +47,7 @@ final readonly class ResetupAndReplayContentGraphUpgrade
     private SubscriptionId $contentGraphSubscriptionId;
 
     /** Same setting as {@see ContentRepositoryMaintainer::REPLAY_BATCH_SIZE} */
-    private const REPLAY_BATCH_SIZE = 500;
+    private const int REPLAY_BATCH_SIZE = 500;
 
     public function __construct(
         private CRUpgradeContext $context,

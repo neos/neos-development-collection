@@ -21,7 +21,7 @@ namespace Neos\ContentRepository\Core\NodeType;
  */
 final class NodeTypeName implements \JsonSerializable, \Stringable
 {
-    public const ROOT_NODE_TYPE_NAME = 'Neos.ContentRepository:Root';
+    public const string ROOT_NODE_TYPE_NAME = 'Neos.ContentRepository:Root';
 
     /**
      * @var array<string,self>

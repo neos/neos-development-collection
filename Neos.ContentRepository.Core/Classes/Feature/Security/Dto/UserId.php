@@ -21,7 +21,7 @@ use Neos\ContentRepository\Core\SharedModel\Id\UuidFactory;
  */
 final class UserId implements \JsonSerializable, \Stringable
 {
-    private const SYSTEM_USER_ID = 'system';
+    private const string SYSTEM_USER_ID = 'system';
 
     /**
      * @var array<string,self>

@@ -42,7 +42,7 @@ use Neos\Neos\FrontendRouting\Exception\NodeNotFoundException;
  */
 final class DocumentUriPathProjection implements ProjectionInterface
 {
-    public const COLUMN_TYPES_DOCUMENT_URIS = [
+    public const array COLUMN_TYPES_DOCUMENT_URIS = [
         'shortcutTarget' => Types::JSON,
     ];
 

@@ -34,13 +34,13 @@ class UpdateRootNodeAggregateDimensionsTransformationFactory implements Transfor
                 1726754273
             );
         }
-        return new class (
+        return new readonly class (
             $nodeTypeName,
             $contentRepository
         ) implements GlobalTransformationInterface {
             public function __construct(
-                private readonly NodeTypeName $nodeTypeName,
-                private readonly ContentRepository $contentRepository,
+                private NodeTypeName $nodeTypeName,
+                private ContentRepository $contentRepository,
             ) {
             }
 
