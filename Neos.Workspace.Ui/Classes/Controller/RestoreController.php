@@ -202,7 +202,7 @@ class RestoreController extends AbstractModuleController
         $this->view?->assignMultiple([
             'workspaceName' => $workspaceName->value,
             'workspaceLabel' => $workspaceMetadata->title->value,
-            'restoreListItems' => $listItems ? RestoreListItems::fromArray($listItems) : array(),
+            'restoreListItems' => $listItems ? RestoreListItems::fromArray($listItems) : [],
             'flashMessages' => $this->controllerContext->getFlashMessageContainer()->getMessagesAndFlush(),
             'sorting' => $sortingObject,
             'searchTerm' => $searchTerm,
