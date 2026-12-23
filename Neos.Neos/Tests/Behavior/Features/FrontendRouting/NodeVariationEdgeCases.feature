@@ -57,10 +57,11 @@ Feature: Test cases for node variation edge cases
       | sourceOrigin    | {"example":"source"} |
       | targetOrigin    | {"example":"peer"}   |
     And the command CreateNodeVariant is executed with payload:
-      | Key             | Value                |
-      | nodeAggregateId | "elder-mc-nodeface"  |
-      | sourceOrigin    | {"example":"source"} |
-      | targetOrigin    | {"example":"peer"}   |
+      | Key                              | Value                |
+      | nodeAggregateId                  | "elder-mc-nodeface"  |
+      | sourceOrigin                     | {"example":"source"} |
+      | targetOrigin                     | {"example":"peer"}   |
+      | succeedingSiblingNodeAggregateId | "nody-mc-nodeface"   |
     # Complete the sibling set with a node in the target DSP between the middle and last node
     And the command CreateNodeAggregateWithNode is executed with payload:
       | Key                       | Value                         |
@@ -143,11 +144,11 @@ Feature: Test cases for node variation edge cases
       | nodeAggregateId | "lady-eleonode-rootford" |
       | nodeTypeName    | "Neos.Neos:Sites"        |
     And the following CreateNodeAggregateWithNode commands are executed:
-      | nodeAggregateId        | originDimensionSpacePoint | nodeName       | parentNodeAggregateId  | nodeTypeName       | initialPropertyValues                                              |
-      | shernode-homes         | {"example":"peerA"}       | site           | lady-eleonode-rootford | Neos.Neos:Site     | {}                                                                 |
-      | sir-david-nodenborough | {"example":"peerA"}       | document       | shernode-homes         | Neos.Neos:Document | {"uriPathSegment": "sir-david-nodenborough"}                       |
+      | nodeAggregateId        | originDimensionSpacePoint | nodeName       | parentNodeAggregateId  | nodeTypeName               | initialPropertyValues                                              |
+      | shernode-homes         | {"example":"peerA"}       | site           | lady-eleonode-rootford | Neos.Neos:Site             | {}                                                                 |
+      | sir-david-nodenborough | {"example":"peerA"}       | document       | shernode-homes         | Neos.Neos:Document         | {"uriPathSegment": "sir-david-nodenborough"}                       |
       | nody-mc-nodeface       | {"example":"peerA"}       | document       | sir-david-nodenborough | Neos.Neos:ExtendedShortcut | {"targetMode": "parentNode", "uriPathSegment": "nody-mc-nodeface"} |
-      | nodimus-mediocre       | {"example":"peerA"}       | child-document | nody-mc-nodeface       | Neos.Neos:Document | {"uriPathSegment": "nodimus-mediocre"}                             |
+      | nodimus-mediocre       | {"example":"peerA"}       | child-document | nody-mc-nodeface       | Neos.Neos:Document         | {"uriPathSegment": "nodimus-mediocre"}                             |
     And the command CreateNodeVariant is executed with payload:
       | Key             | Value               |
       | nodeAggregateId | "shernode-homes"    |
@@ -159,9 +160,9 @@ Feature: Test cases for node variation edge cases
       | sourceOrigin    | {"example":"peerA"}      |
       | targetOrigin    | {"example":"peerB"}      |
     And the command SetNodeProperties is executed with payload:
-      | Key                       | Value                                   |
-      | nodeAggregateId           | "sir-david-nodenborough"                      |
-      | originDimensionSpacePoint | {"example":"peerB"}                     |
+      | Key                       | Value                                          |
+      | nodeAggregateId           | "sir-david-nodenborough"                       |
+      | originDimensionSpacePoint | {"example":"peerB"}                            |
       | propertyValues            | {"uriPathSegment": "sir-david-nodenborough-b"} |
     And the command CreateNodeVariant is executed with payload:
       | Key             | Value               |
@@ -174,9 +175,9 @@ Feature: Test cases for node variation edge cases
       | sourceOrigin    | {"example":"peerA"} |
       | targetOrigin    | {"example":"peerB"} |
     And the command SetNodeProperties is executed with payload:
-      | Key                       | Value                                   |
-      | nodeAggregateId           | "nody-mc-nodeface"                      |
-      | originDimensionSpacePoint | {"example":"peerA"}                     |
+      | Key                       | Value                                    |
+      | nodeAggregateId           | "nody-mc-nodeface"                       |
+      | originDimensionSpacePoint | {"example":"peerA"}                      |
       | propertyValues            | {"uriPathSegment": "nody-mc-nodeface-a"} |
     And the command SetNodeProperties is executed with payload:
       | Key                       | Value                                    |
@@ -191,17 +192,17 @@ Feature: Test cases for node variation edge cases
     Then I expect the documenturipath table to contain exactly:
       # peerA: ce8c33b8706a371bdb180b4c827970d1
       # peerB: 90e084beff988e487bd0fa6c4854e2cf
-      | dimensionspacepointhash            | uripath                                                        | nodeaggregateidpath                                                                              | nodeaggregateid          | parentnodeaggregateid    | precedingnodeaggregateid | succeedingnodeaggregateid | nodetypename         |
-      | "90e084beff988e487bd0fa6c4854e2cf" | ""                                                             | "lady-eleonode-rootford"                                                                         | "lady-eleonode-rootford" | null                     | null                     | null                      | "Neos.Neos:Sites"    |
-      | "ce8c33b8706a371bdb180b4c827970d1" | ""                                                             | "lady-eleonode-rootford"                                                                         | "lady-eleonode-rootford" | null                     | null                     | null                      | "Neos.Neos:Sites"    |
-      | "90e084beff988e487bd0fa6c4854e2cf" | ""                                                             | "lady-eleonode-rootford/shernode-homes"                                                          | "shernode-homes"         | "lady-eleonode-rootford" | null                     | null                      | "Neos.Neos:Site"     |
-      | "ce8c33b8706a371bdb180b4c827970d1" | ""                                                             | "lady-eleonode-rootford/shernode-homes"                                                          | "shernode-homes"         | "lady-eleonode-rootford" | null                     | null                      | "Neos.Neos:Site"     |
-      | "90e084beff988e487bd0fa6c4854e2cf" | "sir-david-nodenborough-b"                                       | "lady-eleonode-rootford/shernode-homes/sir-david-nodenborough"                                   | "sir-david-nodenborough" | "shernode-homes"         | null                     | null                      | "Neos.Neos:Document" |
-      | "ce8c33b8706a371bdb180b4c827970d1" | "sir-david-nodenborough"                                       | "lady-eleonode-rootford/shernode-homes/sir-david-nodenborough"                                   | "sir-david-nodenborough" | "shernode-homes"         | null                     | null                      | "Neos.Neos:Document" |
-      | "90e084beff988e487bd0fa6c4854e2cf" | "sir-david-nodenborough-b/nody-mc-nodeface-b" | "lady-eleonode-rootford/shernode-homes/sir-david-nodenborough/nody-mc-nodeface" | "nody-mc-nodeface"       | "sir-david-nodenborough"       | null                     | null                      | "Neos.Neos:ExtendedShortcut" |
-      | "ce8c33b8706a371bdb180b4c827970d1" | "sir-david-nodenborough/nody-mc-nodeface-a"    | "lady-eleonode-rootford/shernode-homes/sir-david-nodenborough/nody-mc-nodeface" | "nody-mc-nodeface"       | "sir-david-nodenborough"       | null                     | null                      | "Neos.Neos:ExtendedShortcut" |
-      | "90e084beff988e487bd0fa6c4854e2cf" | "sir-david-nodenborough-b/nody-mc-nodeface-b/nodimus-mediocre-b" | "lady-eleonode-rootford/shernode-homes/sir-david-nodenborough/nody-mc-nodeface/nodimus-mediocre" | "nodimus-mediocre"       | "nody-mc-nodeface"       | null                     | null                      | "Neos.Neos:Document" |
-      | "ce8c33b8706a371bdb180b4c827970d1" | "sir-david-nodenborough/nody-mc-nodeface-a/nodimus-mediocre"    | "lady-eleonode-rootford/shernode-homes/sir-david-nodenborough/nody-mc-nodeface/nodimus-mediocre" | "nodimus-mediocre"       | "nody-mc-nodeface"       | null                     | null                      | "Neos.Neos:Document" |
+      | dimensionspacepointhash            | uripath                                                          | nodeaggregateidpath                                                                              | nodeaggregateid          | parentnodeaggregateid    | precedingnodeaggregateid | succeedingnodeaggregateid | nodetypename                 |
+      | "90e084beff988e487bd0fa6c4854e2cf" | ""                                                               | "lady-eleonode-rootford"                                                                         | "lady-eleonode-rootford" | null                     | null                     | null                      | "Neos.Neos:Sites"            |
+      | "ce8c33b8706a371bdb180b4c827970d1" | ""                                                               | "lady-eleonode-rootford"                                                                         | "lady-eleonode-rootford" | null                     | null                     | null                      | "Neos.Neos:Sites"            |
+      | "90e084beff988e487bd0fa6c4854e2cf" | ""                                                               | "lady-eleonode-rootford/shernode-homes"                                                          | "shernode-homes"         | "lady-eleonode-rootford" | null                     | null                      | "Neos.Neos:Site"             |
+      | "ce8c33b8706a371bdb180b4c827970d1" | ""                                                               | "lady-eleonode-rootford/shernode-homes"                                                          | "shernode-homes"         | "lady-eleonode-rootford" | null                     | null                      | "Neos.Neos:Site"             |
+      | "90e084beff988e487bd0fa6c4854e2cf" | "sir-david-nodenborough-b"                                       | "lady-eleonode-rootford/shernode-homes/sir-david-nodenborough"                                   | "sir-david-nodenborough" | "shernode-homes"         | null                     | null                      | "Neos.Neos:Document"         |
+      | "ce8c33b8706a371bdb180b4c827970d1" | "sir-david-nodenborough"                                         | "lady-eleonode-rootford/shernode-homes/sir-david-nodenborough"                                   | "sir-david-nodenborough" | "shernode-homes"         | null                     | null                      | "Neos.Neos:Document"         |
+      | "90e084beff988e487bd0fa6c4854e2cf" | "sir-david-nodenborough-b/nody-mc-nodeface-b"                    | "lady-eleonode-rootford/shernode-homes/sir-david-nodenborough/nody-mc-nodeface"                  | "nody-mc-nodeface"       | "sir-david-nodenborough" | null                     | null                      | "Neos.Neos:ExtendedShortcut" |
+      | "ce8c33b8706a371bdb180b4c827970d1" | "sir-david-nodenborough/nody-mc-nodeface-a"                      | "lady-eleonode-rootford/shernode-homes/sir-david-nodenborough/nody-mc-nodeface"                  | "nody-mc-nodeface"       | "sir-david-nodenborough" | null                     | null                      | "Neos.Neos:ExtendedShortcut" |
+      | "90e084beff988e487bd0fa6c4854e2cf" | "sir-david-nodenborough-b/nody-mc-nodeface-b/nodimus-mediocre-b" | "lady-eleonode-rootford/shernode-homes/sir-david-nodenborough/nody-mc-nodeface/nodimus-mediocre" | "nodimus-mediocre"       | "nody-mc-nodeface"       | null                     | null                      | "Neos.Neos:Document"         |
+      | "ce8c33b8706a371bdb180b4c827970d1" | "sir-david-nodenborough/nody-mc-nodeface-a/nodimus-mediocre"     | "lady-eleonode-rootford/shernode-homes/sir-david-nodenborough/nody-mc-nodeface/nodimus-mediocre" | "nodimus-mediocre"       | "nody-mc-nodeface"       | null                     | null                      | "Neos.Neos:Document"         |
 
   Scenario: Create generalization of node to dimension space point with further generalization and specializations
     Given using the following content dimensions:
@@ -249,15 +250,17 @@ Feature: Test cases for node variation edge cases
       | youngest-mc-nodeface | {"example":"source"}      | youngest-document | shernode-homes        |                                  | Neos.Neos:Document | {"uriPathSegment": "youngest"} |
 
     When the command CreateNodeVariant is executed with payload:
-      | Key             | Value                 |
-      | nodeAggregateId | "nody-mc-nodeface"    |
-      | sourceOrigin    | {"example":"source"}  |
-      | targetOrigin    | {"example":"general"} |
+      | Key                              | Value                 |
+      | nodeAggregateId                  | "nody-mc-nodeface"    |
+      | sourceOrigin                     | {"example":"source"}  |
+      | targetOrigin                     | {"example":"general"} |
+      | succeedingSiblingNodeAggregateId | "younger-mc-nodeface" |
     And the command CreateNodeVariant is executed with payload:
-      | Key             | Value                 |
-      | nodeAggregateId | "elder-mc-nodeface"   |
-      | sourceOrigin    | {"example":"source"}  |
-      | targetOrigin    | {"example":"general"} |
+      | Key                              | Value                 |
+      | nodeAggregateId                  | "elder-mc-nodeface"   |
+      | sourceOrigin                     | {"example":"source"}  |
+      | targetOrigin                     | {"example":"general"} |
+      | succeedingSiblingNodeAggregateId | "nody-mc-nodeface"    |
     And the command CreateNodeVariant is executed with payload:
       | Key             | Value                  |
       | nodeAggregateId | "youngest-mc-nodeface" |
@@ -346,11 +349,12 @@ Feature: Test cases for node variation edge cases
       | nodeVariantSelectionStrategy | "allSpecializations" |
 
     When the command CreateNodeVariant is executed with payload:
-      | Key             | Value                |
-      | contentStreamId | "cs-identifier"      |
-      | nodeAggregateId | "nody-mc-nodeface"   |
-      | sourceOrigin    | {"example":"source"} |
-      | targetOrigin    | {"example":"spec"}   |
+      | Key                              | Value                 |
+      | contentStreamId                  | "cs-identifier"       |
+      | nodeAggregateId                  | "nody-mc-nodeface"    |
+      | sourceOrigin                     | {"example":"source"}  |
+      | targetOrigin                     | {"example":"spec"}    |
+      | succeedingSiblingNodeAggregateId | "younger-mc-nodeface" |
 
     Then I expect the documenturipath table to contain exactly:
       # source: 65901ded4f068dac14ad0dce4f459b29
@@ -744,3 +748,143 @@ Feature: Test cases for node variation edge cases
     And I expect the node with aggregate identifier "hidden-general" to be explicitly tagged "disabled"
     And the node "hidden-general" in dimension '{"language":"en"}' should resolve to URL "/en-GB/general-parent/generalization"
     And no node should match URL "/en-UK/general-parent/generalization"
+
+  Scenario: Create variants of all kinds - to new parents
+    Given using the following content dimensions:
+      | Identifier | Values                                | Generalizations                                |
+      | example    | general, source, spec, peer, peerSpec | spec->source->general, peerSpec->peer->general |
+    And using the following node types:
+    """yaml
+    'Neos.Neos:Sites':
+      superTypes:
+        'Neos.ContentRepository:Root': true
+    'Neos.Neos:Document':
+      properties:
+        uriPathSegment:
+          type: string
+    'Neos.Neos:Site':
+      superTypes:
+        'Neos.Neos:Document': true
+    """
+
+    And using identifier "default", I define a content repository
+    And I am in content repository "default"
+    And I am user identified by "initiating-user-identifier"
+    And the command CreateRootWorkspace is executed with payload:
+      | Key                | Value           |
+      | workspaceName      | "live"          |
+      | newContentStreamId | "cs-identifier" |
+    And I am in workspace "live"
+    And the command CreateRootNodeAggregateWithNode is executed with payload:
+      | Key             | Value                    |
+      | nodeAggregateId | "lady-eleonode-rootford" |
+      | nodeTypeName    | "Neos.Neos:Sites"        |
+    When the following CreateNodeAggregateWithNode commands are executed:
+      | nodeAggregateId            | originDimensionSpacePoint | parentNodeAggregateId      | nodeTypeName       | initialPropertyValues                |
+      | shernode-homes             | {"example": "general"}    | lady-eleonode-rootford     | Neos.Neos:Site     | {}                                   |
+      | sir-david-nodenborough     | {"example": "general"}    | shernode-homes             | Neos.Neos:Document | {"uriPathSegment": "nodenborough"}   |
+      | sir-nodeward-nodington-iii | {"example": "general"}    | shernode-homes             | Neos.Neos:Document | {"uriPathSegment": "nodington-iii"}  |
+      | nody-mc-specface           | {"example": "general"}    | sir-nodeward-nodington-iii | Neos.Neos:Document | {"uriPathSegment": "mc-specface"}    |
+      | nody-mc-generalface        | {"example": "source"}     | sir-nodeward-nodington-iii | Neos.Neos:Document | {"uriPathSegment": "mc-generalface"} |
+      | nody-mc-peerface           | {"example": "source"}     | sir-nodeward-nodington-iii | Neos.Neos:Document | {"uriPathSegment": "mc-peerface"}    |
+    And A site exists for node name "site"
+    And the sites configuration is:
+    """yaml
+    Neos:
+      Neos:
+        sites:
+          'site':
+            preset: default
+            uriPathSuffix: ''
+            contentDimensions:
+              resolver:
+                factoryClassName: Neos\Neos\FrontendRouting\DimensionResolution\Resolver\UriPathResolverFactory
+                options:
+                  segments:
+                    -
+                      dimensionIdentifier: example
+                      dimensionValueMapping:
+                        general: general
+                        source: source
+                        spec: spec
+                        peer: peer
+                        peerSpec: peerSpec
+    """
+    # We do not care for setting siblings here as they do not affect the hierarchy
+    When the command CreateNodeVariant is executed with payload:
+      | Key                   | Value                    |
+      | nodeAggregateId       | "nody-mc-specface"       |
+      | sourceOrigin          | {"example":"general"}    |
+      | targetOrigin          | {"example":"source"}     |
+      | parentNodeAggregateId | "sir-david-nodenborough" |
+    When the command CreateNodeVariant is executed with payload:
+      | Key                   | Value                    |
+      | nodeAggregateId       | "nody-mc-generalface"    |
+      | sourceOrigin          | {"example":"source"}     |
+      | targetOrigin          | {"example":"general"}    |
+      | parentNodeAggregateId | "sir-david-nodenborough" |
+    When the command CreateNodeVariant is executed with payload:
+      | Key                   | Value                    |
+      | nodeAggregateId       | "nody-mc-peerface"       |
+      | sourceOrigin          | {"example":"source"}     |
+      | targetOrigin          | {"example":"peer"}       |
+      | parentNodeAggregateId | "sir-david-nodenborough" |
+
+    When I am in dimension space point {"language": "general"}
+    Then the URL "/general/nodenborough" should match the node "sir-david-nodenborough" in dimension '{"language":"general"}'
+    And the node "sir-david-nodenborough" in dimension '{"language":"general"}' should resolve to URL "/general/nodenborough"
+    And the URL "/general/nodington-iii" should match the node "sir-nodeward-nodington-iii" in dimension '{"language":"general"}'
+    And the node "sir-nodeward-nodington-iii" in dimension '{"language":"general"}' should resolve to URL "/general/nodington-iii"
+    And the URL "/general/nodington-iii/mc-specface" should match the node "nody-mc-specface" in dimension '{"language":"general"}'
+    And the node "nody-mc-specface" in dimension '{"language":"general"}' should resolve to URL "/general/nodington-iii/mc-specface"
+    And the node "nody-mc-peerface" in dimension '{"language":"general"}' should not resolve to an URL
+    And the URL "/general/nodenborough/mc-generalface" should match the node "nody-mc-generalface" in dimension '{"language":"general"}'
+    And the node "nody-mc-generalface" in dimension '{"language":"general"}' should resolve to URL "/general/nodenborough/mc-generalface"
+
+    When I am in dimension space point {"language": "source"}
+    Then the URL "/source/nodenborough" should match the node "sir-david-nodenborough" in dimension '{"language":"source"}'
+    And the node "sir-david-nodenborough" in dimension '{"language":"source"}' should resolve to URL "/source/nodenborough"
+    And the URL "/source/nodington-iii" should match the node "sir-nodeward-nodington-iii" in dimension '{"language":"source"}'
+    And the node "sir-nodeward-nodington-iii" in dimension '{"language":"source"}' should resolve to URL "/general/nodington-iii"
+    And the URL "/source/nodenborough/mc-specface" should match the node "nody-mc-specface" in dimension '{"language":"source"}'
+    And the node "nody-mc-specface" in dimension '{"language":"source"}' should resolve to URL "/source/nodenborough/mc-specface"
+    And the URL "/source/nodenborough/mc-peerface" should match the node "nody-mc-peerface" in dimension '{"language":"source"}'
+    And the node "nody-mc-peerface" in dimension '{"language":"source"}' should resolve to URL "/source/nodenborough/mc-peerface"
+    And the URL "/source/nodington-iii/mc-generalface" should match the node "nody-mc-generalface" in dimension '{"language":"source"}'
+    And the node "nody-mc-generalface" in dimension '{"language":"general"}' should resolve to URL "/general/nodington-iii/mc-generalface"
+
+    When I am in dimension space point {"language": "spec"}
+    Then the URL "/source/nodenborough" should match the node "sir-david-nodenborough" in dimension '{"language":"spec"}'
+    And the node "sir-david-nodenborough" in dimension '{"language":"spec"}' should resolve to URL "/source/nodenborough"
+    And the URL "/source/nodington-iii" should match the node "sir-nodeward-nodington-iii" in dimension '{"language":"spec"}'
+    And the node "sir-nodeward-nodington-iii" in dimension '{"language":"spec"}' should resolve to URL "/general/nodington-iii"
+    And the URL "/source/nodenborough/mc-specface" should match the node "nody-mc-specface" in dimension '{"language":"spec"}'
+    And the node "nody-mc-specface" in dimension '{"language":"spec"}' should resolve to URL "/source/nodenborough/mc-specface"
+    And the URL "/source/nodenborough/mc-peerface" should match the node "nody-mc-peerface" in dimension '{"language":"spec"}'
+    And the node "nody-mc-peerface" in dimension '{"language":"spec"}' should resolve to URL "/source/nodenborough/mc-peerface"
+    And the URL "/source/nodington-iii/mc-generalface" should match the node "nody-mc-generalface" in dimension '{"language":"spec"}'
+    And the node "nody-mc-generalface" in dimension '{"language":"spec"}' should resolve to URL "/general/nodington-iii/mc-generalface"
+
+    When I am in dimension space point {"language": "peer"}
+    Then the URL "/source/nodenborough" should match the node "sir-david-nodenborough" in dimension '{"language":"peer"}'
+    And the node "sir-david-nodenborough" in dimension '{"language":"peer"}' should resolve to URL "/source/nodenborough"
+    And the URL "/source/nodington-iii" should match the node "sir-nodeward-nodington-iii" in dimension '{"language":"peer"}'
+    And the node "sir-nodeward-nodington-iii" in dimension '{"language":"peer"}' should resolve to URL "/general/nodington-iii"
+    And the URL "/source/nodington-iii/mc-specface" should match the node "nody-mc-specface" in dimension '{"language":"peer"}'
+    And the node "nody-mc-specface" in dimension '{"language":"peer"}' should resolve to URL "/source/nodington-iii/mc-specface"
+    And the URL "/source/nodenborough/mc-peerface" should match the node "nody-mc-peerface" in dimension '{"language":"peer"}'
+    And the node "nody-mc-peerface" in dimension '{"language":"peer"}' should resolve to URL "/source/nodenborough/mc-peerface"
+    And the URL "/source/nodington-iii/mc-generalface" should match the node "nody-mc-generalface" in dimension '{"language":"peer"}'
+    And the node "nody-mc-generalface" in dimension '{"language":"peer"}' should resolve to URL "/general/nodington-iii/mc-generalface"
+
+    When I am in dimension space point {"language": "peerSpec"}
+    Then the URL "/source/nodenborough" should match the node "sir-david-nodenborough" in dimension '{"language":"peerSpec"}'
+    And the node "sir-david-nodenborough" in dimension '{"language":"peerSpec"}' should resolve to URL "/source/nodenborough"
+    And the URL "/source/nodington-iii" should match the node "sir-nodeward-nodington-iii" in dimension '{"language":"peerSpec"}'
+    And the node "sir-nodeward-nodington-iii" in dimension '{"language":"peerSpec"}' should resolve to URL "/general/nodington-iii"
+    And the URL "/source/nodington-iii/mc-specface" should match the node "nody-mc-specface" in dimension '{"language":"peerSpec"}'
+    And the node "nody-mc-specface" in dimension '{"language":"peerSpec"}' should resolve to URL "/source/nodington-iii/mc-specface"
+    And the URL "/source/nodenborough/mc-peerface" should match the node "nody-mc-peerface" in dimension '{"language":"peerSpec"}'
+    And the node "nody-mc-peerface" in dimension '{"language":"peerSpec"}' should resolve to URL "/source/nodenborough/mc-peerface"
+    And the URL "/source/nodington-iii/mc-generalface" should match the node "nody-mc-generalface" in dimension '{"language":"peerSpec"}'
+    And the node "nody-mc-generalface" in dimension '{"language":"peerSpec"}' should resolve to URL "/general/nodington-iii/mc-generalface"
