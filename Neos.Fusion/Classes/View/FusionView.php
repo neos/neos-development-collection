@@ -206,7 +206,7 @@ class FusionView extends AbstractView
             $this->loadFusion();
             $additionalGlobals = FusionGlobals::fromArray($this->options['fusionGlobals'] ?? []);
             if ($additionalGlobals->has('request')) {
-                throw new \RuntimeException(sprintf('The request cannot be set using the additional fusion globals. Please use $view->assign("request", ...) instead.'), 1708854895);
+                throw new \RuntimeException('The request cannot be set using the additional fusion globals. Please use $view->assign("request", ...) instead.', 1708854895);
             }
             $this->fusionRuntime = $this->runtimeFactory->createFromConfiguration(
                 $this->parsedFusion,
@@ -286,7 +286,7 @@ class FusionView extends AbstractView
             return $packageKey;
         } else {
             if (!$this->assignedActionRequest) {
-                throw new \RuntimeException(sprintf('To resolve the @package in all fusionPathPatterns, either packageKey has to be specified, or the current request be available.'), 1708267874);
+                throw new \RuntimeException('To resolve the @package in all fusionPathPatterns, either packageKey has to be specified, or the current request be available.', 1708267874);
             }
             return $this->assignedActionRequest->getControllerPackageKey();
         }
@@ -306,7 +306,7 @@ class FusionView extends AbstractView
             } else {
                 $request = $this->assignedActionRequest;
                 if (!$request) {
-                    throw new \RuntimeException(sprintf('The option `fusionPath` was not set. Could not fallback to the current request.'), 1708267857);
+                    throw new \RuntimeException('The option `fusionPath` was not set. Could not fallback to the current request.', 1708267857);
                 }
                 $fusionPathForCurrentRequest = $request->getControllerObjectName();
                 $fusionPathForCurrentRequest = str_replace('\\Controller\\', '\\', $fusionPathForCurrentRequest);
