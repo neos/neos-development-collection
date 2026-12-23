@@ -47,7 +47,7 @@ class DefaultPropertyEditorPostprocessor implements NodeTypePostprocessorInterfa
     {
         $nodeTypeName = $nodeType->name->value;
 
-        foreach ($configuration['references'] as $referenceName => &$referenceConfiguration) {
+        foreach ($configuration['references'] as &$referenceConfiguration) {
             if (!isset($referenceConfiguration['ui']['inspector'])) {
                 // we presume that these are properties wich are not shown
                 continue;

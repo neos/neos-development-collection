@@ -366,7 +366,7 @@ class RuntimeContentCache
                     $cacheTags[] = $tagValue;
                 }
             }
-            foreach ($this->flushTags() as $tagKey => $tagValue) {
+            foreach ($this->flushTags() as $tagValue) {
                 $cacheTags[] = $tagValue;
             }
         } else {

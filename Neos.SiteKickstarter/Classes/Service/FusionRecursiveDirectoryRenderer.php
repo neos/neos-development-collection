@@ -39,7 +39,7 @@ class FusionRecursiveDirectoryRenderer
     {
         $files = scandir($srcDirectory) ?: [];
 
-        foreach ($files as $key => $value) {
+        foreach ($files as $value) {
             $path = realpath($srcDirectory . DIRECTORY_SEPARATOR . $value);
             if ($path === false) {
                 throw new \RuntimeException('Could not read directory "' . $srcDirectory . DIRECTORY_SEPARATOR . $value . '".');

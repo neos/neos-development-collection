@@ -831,7 +831,7 @@ class AssetController extends ActionController
      */
     protected function errorAction(): string
     {
-        foreach ($this->arguments->getValidationResults()->getFlattenedErrors() as $propertyPath => $errors) {
+        foreach ($this->arguments->getValidationResults()->getFlattenedErrors() as $errors) {
             foreach ($errors as $error) {
                 $this->controllerContext->getFlashMessageContainer()->addMessage($error);
             }
