@@ -1133,9 +1133,7 @@ class WorkspaceController extends AbstractModuleController
                     if ($this->getNodeType($ancestor)->isOfType(NodeTypeNameFactory::NAME_DOCUMENT)) {
                         $documentPathSegments[] = $pathSegment;
                         $documentPathSegmentsNames[] = $this->nodeLabelGenerator->getLabel($ancestor);
-                        if (is_null($documentNode)) {
-                            $documentNode = $ancestor;
-                        }
+                        $documentNode ??= $ancestor;
                     }
                     if ($this->getNodeType($ancestor)->isOfType(NodeTypeNameFactory::NAME_SITE)) {
                         $siteNode = $ancestor;

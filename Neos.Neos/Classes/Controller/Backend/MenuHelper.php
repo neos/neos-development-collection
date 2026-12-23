@@ -102,9 +102,7 @@ class MenuHelper
             $active = false;
             /** @var Site $site */
             if ($site->hasActiveDomains()) {
-                $activeHostPatterns = $site->getActiveDomains()->map(static function ($domain) {
-                    return $domain->getHostname();
-                })->toArray();
+                $activeHostPatterns = $site->getActiveDomains()->map(static fn ($domain) => $domain->getHostname())->toArray();
 
                 $active = in_array($requestUriHost, $activeHostPatterns, true);
 

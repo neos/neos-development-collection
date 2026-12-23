@@ -214,9 +214,7 @@ class DimensionsMenuItemsImplementation extends AbstractMenuItemsImplementation
         } elseif ($variant) {
             return $this->nodeLabelGenerator->getLabel($variant) ?: '';
         } else {
-            return array_reduce($metadata, function ($carry, $item) {
-                return $carry . (empty($carry) ? '' : '-') . $item['label'];
-            }, '');
+            return array_reduce($metadata, fn ($carry, $item) => $carry . (empty($carry) ? '' : '-') . $item['label'], '');
         }
     }
 

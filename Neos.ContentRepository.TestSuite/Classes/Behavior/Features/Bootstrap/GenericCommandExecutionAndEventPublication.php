@@ -375,15 +375,13 @@ trait GenericCommandExecutionAndEventPublication
      */
     protected function addDefaultCommandArgumentValues(string $commandClassName, array $commandArguments): array
     {
-        $commandArguments['workspaceName'] = $commandArguments['workspaceName'] ?? $this->currentWorkspaceName?->value;
-        $commandArguments['coveredDimensionSpacePoint'] = $commandArguments['coveredDimensionSpacePoint'] ?? $this->currentDimensionSpacePoint?->coordinates;
+        $commandArguments['workspaceName'] ??= $this->currentWorkspaceName?->value;
+        $commandArguments['coveredDimensionSpacePoint'] ??= $this->currentDimensionSpacePoint?->coordinates;
         if (is_string($commandArguments['coveredDimensionSpacePoint'])) {
             $commandArguments['coveredDimensionSpacePoint'] = \json_decode($commandArguments['coveredDimensionSpacePoint'], true, 512, JSON_THROW_ON_ERROR);
         }
-        $commandArguments['dimensionSpacePoint'] = $commandArguments['dimensionSpacePoint'] ?? $this->currentDimensionSpacePoint?->coordinates;
-        if (!isset($commandArguments['nodeAggregateId'])) {
-            $commandArguments['nodeAggregateId'] = $this->getCurrentNodeAggregateId()?->value;
-        }
+        $commandArguments['dimensionSpacePoint'] ??= $this->currentDimensionSpacePoint?->coordinates;
+        $commandArguments['nodeAggregateId'] ??= $this->getCurrentNodeAggregateId()?->value;
         if ($commandClassName === CreateNodeAggregateWithNode::class) {
             if (is_string($commandArguments['initialPropertyValues'] ?? null)) {
                 $commandArguments['initialPropertyValues'] = $this->deserializeProperties(json_decode($commandArguments['initialPropertyValues'], true, 512, JSON_THROW_ON_ERROR))->values;
@@ -424,9 +422,7 @@ trait GenericCommandExecutionAndEventPublication
             } elseif (!isset($commandArguments['sourceOriginDimensionSpacePoint'])) {
                 $commandArguments['sourceOriginDimensionSpacePoint'] = $this->currentDimensionSpacePoint?->coordinates;
             }
-            if (!isset($commandArguments['sourceNodeAggregateId'])) {
-                $commandArguments['sourceNodeAggregateId'] = $this->currentNodeAggregate?->nodeAggregateId->value;
-            }
+            $commandArguments['sourceNodeAggregateId'] ??= $this->currentNodeAggregate?->nodeAggregateId->value;
         }
         if ($commandClassName === CreateNodeAggregateWithNode::class || $commandClassName === ChangeNodeAggregateType::class || $commandClassName === CreateRootNodeAggregateWithNode::class) {
             if (is_string($commandArguments['tetheredDescendantNodeAggregateIds'] ?? null)) {

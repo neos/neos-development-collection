@@ -323,9 +323,7 @@ class SiteCommandController extends CommandController
     {
         return array_filter(
             $this->siteRepository->findAll()->toArray(),
-            function (Site $site) use ($siteNodePattern) {
-                return fnmatch($siteNodePattern, $site->getNodeName()->value);
-            }
+            fn (Site $site) => fnmatch($siteNodePattern, $site->getNodeName()->value)
         );
     }
 

@@ -40,9 +40,9 @@ class PluginImplementation extends AbstractArrayFusionObject
      */
     protected $dispatcher;
 
-    protected ?Node $node;
+    protected ?Node $node = null;
 
-    protected ?Node $documentNode;
+    protected ?Node $documentNode = null;
 
     /**
      * @return string

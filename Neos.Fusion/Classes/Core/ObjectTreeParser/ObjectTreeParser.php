@@ -186,9 +186,7 @@ class ObjectTreeParser
         } catch (ParserUnexpectedCharException $e) {
             throw $this->prepareParserException(new ParserException())
                 ->setCode($e->getCode())
-                ->setMessageCreator(function (MessageLinePart $nextLine) use ($e) {
-                    return "Unexpected char {$nextLine->charPrint()}. {$e->getMessage()}";
-                })
+                ->setMessageCreator(fn (MessageLinePart $nextLine) => "Unexpected char {$nextLine->charPrint()}. {$e->getMessage()}")
                 ->setPrevious($e)
                 ->build();
         } catch (Fusion\Exception $e) {

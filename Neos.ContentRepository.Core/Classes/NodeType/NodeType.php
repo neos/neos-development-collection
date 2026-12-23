@@ -285,9 +285,7 @@ final class NodeType
      */
     public function getDeclaredSuperTypes(): array
     {
-        return array_filter($this->declaredSuperTypes, function ($value) {
-            return $value !== null;
-        });
+        return array_filter($this->declaredSuperTypes, fn ($value) => $value !== null);
     }
 
     /**

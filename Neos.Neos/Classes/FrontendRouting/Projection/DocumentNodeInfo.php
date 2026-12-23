@@ -247,9 +247,7 @@ final class DocumentNodeInfo
                     $e->getMessage()
                 ), 1599036735, $e);
             }
-            if ($this->shortcutTarget === null) {
-                $this->shortcutTarget = ['mode' => 'none', 'target' => null];
-            }
+            $this->shortcutTarget ??= ['mode' => 'none', 'target' => null];
         }
         return $this->shortcutTarget;
     }

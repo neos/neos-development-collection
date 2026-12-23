@@ -122,9 +122,7 @@ class NodeTypeEnrichmentService
             $hasEditorOptions = isset($propertyConfiguration['ui']['inspector']['editorOptions']);
 
             if ($hasEditor && $hasEditorOptions) {
-                $translationIdGenerator = function ($path) use ($nodeTypeLabelIdPrefix, $propertyName, $configurationType) {
-                    return $this->getConfigurationTranslationId($nodeTypeLabelIdPrefix, $propertyName, $path, $configurationType);
-                };
+                $translationIdGenerator = (fn ($path) => $this->getConfigurationTranslationId($nodeTypeLabelIdPrefix, $propertyName, $path, $configurationType));
                 $this->applyEditorLabels(
                     $nodeTypeLabelIdPrefix,
                     $propertyName,
@@ -316,13 +314,11 @@ class NodeTypeEnrichmentService
                     isset($elementConfiguration['ui']['editor'])
                     && isset($elementConfiguration['ui']['editorOptions'])
                 ) {
-                    $translationIdGenerator = function ($path) use ($nodeTypeLabelIdPrefix, $elementName) {
-                        return $this->getInspectorElementTranslationId(
-                            $nodeTypeLabelIdPrefix,
-                            'creationDialog',
-                            $elementName . '.' . $path
-                        );
-                    };
+                    $translationIdGenerator = (fn ($path) => $this->getInspectorElementTranslationId(
+                        $nodeTypeLabelIdPrefix,
+                        'creationDialog',
+                        $elementName . '.' . $path
+                    ));
                     $this->applyEditorLabels(
                         $nodeTypeLabelIdPrefix,
                         $elementName,

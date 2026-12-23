@@ -124,12 +124,8 @@ class SitesController extends AbstractModuleController
         $sites = $this->siteRepository->findAll();
         foreach ($sites as $site) {
             $siteResourcePackageKey = strtolower(str_replace('.', '_', $site->getSiteResourcesPackageKey()));
-            if (!isset($sitePackagesAndSites[$siteResourcePackageKey])) {
-                $sitePackagesAndSites[$siteResourcePackageKey] = ['packageKey' => $site->getSiteResourcesPackageKey()];
-            }
-            if (!isset($sitePackagesAndSites[$siteResourcePackageKey]['sites'])) {
-                $sitePackagesAndSites[$siteResourcePackageKey]['sites'] = [];
-            }
+            $sitePackagesAndSites[$siteResourcePackageKey] ??= ['packageKey' => $site->getSiteResourcesPackageKey()];
+            $sitePackagesAndSites[$siteResourcePackageKey]['sites'] ??= [];
             $sitePackagesAndSites[$siteResourcePackageKey]['sites'][] = $site;
         }
         $this->view?->assignMultiple([

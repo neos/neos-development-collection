@@ -333,9 +333,7 @@ class UserService
         ?array $roleIdentifiers = null,
         $authenticationProviderName = null
     ) {
-        if ($roleIdentifiers === null) {
-            $roleIdentifiers = ['Neos.Neos:Editor'];
-        }
+        $roleIdentifiers ??= ['Neos.Neos:Editor'];
         $roleIdentifiers = $this->normalizeRoleIdentifiers($roleIdentifiers);
         $account = $this->accountFactory->createAccountWithPassword(
             $username,

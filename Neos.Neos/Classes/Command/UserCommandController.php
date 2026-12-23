@@ -432,12 +432,10 @@ class UserCommandController extends CommandController
         if (preg_match('/[\\?\\*\\{\\[]/u', $usernamePattern)) {
             return array_filter(
                 $this->userService->getUsers()->toArray(),
-                function ($user) use ($usernamePattern, $authenticationProviderName) {
-                    return fnmatch(
-                        $usernamePattern,
-                        $this->userService->getUsername($user, $authenticationProviderName) ?: ''
-                    );
-                }
+                fn ($user) => fnmatch(
+                    $usernamePattern,
+                    $this->userService->getUsername($user, $authenticationProviderName) ?: ''
+                )
             );
         } else {
             $user = $this->userService->getUser($usernamePattern, $authenticationProviderName);
