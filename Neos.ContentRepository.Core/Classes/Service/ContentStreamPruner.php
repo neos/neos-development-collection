@@ -336,11 +336,6 @@ class ContentStreamPruner implements ContentRepositoryServiceInterface
 
             switch ($domainEvent::class) {
                 case RootWorkspaceWasCreated::class:
-                    if (isset($cs[$domainEvent->newContentStreamId->value])) {
-                        $cs[$domainEvent->newContentStreamId->value] = $cs[$domainEvent->newContentStreamId->value]
-                                ->withWorkspace($domainEvent->workspaceName);
-                    }
-                    break;
                 case WorkspaceWasCreated::class:
                     if (isset($cs[$domainEvent->newContentStreamId->value])) {
                         $cs[$domainEvent->newContentStreamId->value] = $cs[$domainEvent->newContentStreamId->value]
@@ -348,6 +343,7 @@ class ContentStreamPruner implements ContentRepositoryServiceInterface
                     }
                     break;
                 case WorkspaceWasDiscarded::class:
+                case WorkspaceWasRebased::class:
                     if (isset($cs[$domainEvent->newContentStreamId->value])) {
                         $cs[$domainEvent->newContentStreamId->value] = $cs[$domainEvent->newContentStreamId->value]
                             ->withWorkspace($domainEvent->workspaceName);
@@ -364,16 +360,6 @@ class ContentStreamPruner implements ContentRepositoryServiceInterface
                     }
                     if (isset($cs[$domainEvent->previousSourceContentStreamId->value])) {
                         $cs[$domainEvent->previousSourceContentStreamId->value] = $cs[$domainEvent->previousSourceContentStreamId->value]
-                            ->withNoLongerInUse();
-                    }
-                    break;
-                case WorkspaceWasRebased::class:
-                    if (isset($cs[$domainEvent->newContentStreamId->value])) {
-                        $cs[$domainEvent->newContentStreamId->value] = $cs[$domainEvent->newContentStreamId->value]
-                            ->withWorkspace($domainEvent->workspaceName);
-                    }
-                    if (isset($cs[$domainEvent->previousContentStreamId->value])) {
-                        $cs[$domainEvent->previousContentStreamId->value] = $cs[$domainEvent->previousContentStreamId->value]
                             ->withNoLongerInUse();
                     }
                     break;
