@@ -37,23 +37,28 @@ return RectorConfig::configure()
         ]
     )
     ->withSkip([
-        // ignore classes that are manually optimized or generated
-        // skip rules that were not non breaky for us
+        # introduces breaking changes to return type
         ReturnNeverTypeRector::class,
+        # does not play well with proxy classes and di
         ClassPropertyAssignToConstructorPromotionRector::class,
+        # introduces breaking changes
         ReadOnlyClassRector::class,
         ReadOnlyPropertyRector::class,
+        # introduces errors to static analysis
         ArrayToFirstClassCallableRector::class,
+        # introduces breaking changes
         SimplifyUselessVariableRector::class,
+        # introduces breaking changes
         RemoveExtraParametersRector::class,
+        # introduces breaking changes
         RemoveUnusedPublicMethodParameterRector::class,
     ])
     // migrate php language features
     ->withPhpSets(
         php84: true
     )
-    // remove all obsoletes annotations and unreachable cpde
-    ->withDeadCodeLevel(72)
+    // remove all obsoletes annotations and unreachable code
+    ->withPreparedSets(deadCode: true)
     // annotaions to attributes
     ->withSets([
         NeosRectorSets::ANNOTATIONS_TO_ATTRIBUTES,
