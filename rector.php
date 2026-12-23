@@ -58,8 +58,10 @@ return RectorConfig::configure()
         php84: true
     )
     // remove all obsoletes annotations and unreachable code
-    ->withPreparedSets(deadCode: true)
-    // annotaions to attributes
+    ->withPreparedSets(
+        deadCode: true
+    )
+    // annotations to attributes
     ->withSets([
         NeosRectorSets::ANNOTATIONS_TO_ATTRIBUTES,
         DoctrineSetList::ANNOTATIONS_TO_ATTRIBUTES,
