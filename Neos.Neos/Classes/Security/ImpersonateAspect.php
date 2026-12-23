@@ -28,9 +28,6 @@ use Neos\Neos\Service\ImpersonateService;
  */
 class ImpersonateAspect
 {
-    /**
-     * @var bool
-     */
     protected bool $alreadyLoggedAuthenticateCall = false;
 
     /**
