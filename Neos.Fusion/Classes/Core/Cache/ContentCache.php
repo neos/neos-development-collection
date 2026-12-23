@@ -43,8 +43,8 @@ use Neos\Fusion\Exception\CacheException;
  *       TaggableBackendInterface.
  *
  * @internal
- * @Flow\Scope("singleton")
  */
+#[Flow\Scope('singleton')]
 class ContentCache
 {
     public const CACHE_SEGMENT_START_TOKEN = "\x02";
@@ -74,20 +74,20 @@ class ContentCache
 
     /**
      * @var StringFrontend
-     * @Flow\Inject
      */
+    #[Flow\Inject]
     protected $cache;
 
     /**
      * @var Context
-     * @Flow\Inject
      */
+    #[Flow\Inject]
     protected $securityContext;
 
     /**
      * @var HashService
-     * @Flow\Inject(lazy=false)
      */
+    #[Flow\Inject(lazy: false)]
     protected $hashService;
 
     /**
@@ -157,7 +157,6 @@ class ContentCache
      * @param string $content The content rendered by the Fusion Runtime
      * @param string $fusionPath The Fusion path that rendered the content, for example "page<Acme.Com:Page>/body<Acme.Demo:DefaultPageTemplate>/parts/breadcrumbMenu"
      * @param array<string, array{type: string, value: mixed}> $serializedContext Serialized Fusion context variables which are needed to correctly render the specified Fusion object
-     * @param array $cacheIdentifierValues
      * @param array $tags Tags to add to the cache entry
      * @param integer|null $lifetime Lifetime of the cache segment in seconds. NULL for the default lifetime and 0 for unlimited lifetime.
      * @param string $cacheDiscriminator The evaluated cache discriminator value
@@ -184,7 +183,6 @@ class ContentCache
      * Renders an identifier for a content cache entry
      *
      * @param string $fusionPath
-     * @param array $cacheIdentifierValues
      * @return string An MD5 hash built from the fusionPath and certain elements of the given identifier values
      * @throws CacheException If an invalid entry identifier value is given
      */
@@ -338,7 +336,6 @@ class ContentCache
     /**
      * Replace segments which are marked as not-cacheable by their actual content by invoking the Fusion Runtime.
      *
-     * @param \Closure $uncachedCommandCallback
      * @param string $content The content potentially containing not cacheable segments marked by the respective tokens
      * @return integer|boolean Number of replaced placeholders or false if a placeholder is not signed
      * @param-out string $content

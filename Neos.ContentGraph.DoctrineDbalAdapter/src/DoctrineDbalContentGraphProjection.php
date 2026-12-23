@@ -733,7 +733,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
 
             if (is_null($nodeAnchorPoint)) {
                 throw new \InvalidArgumentException(
-                    'Could not apply event of type "' . get_class($event)
+                    'Could not apply event of type "' . $event::class
                     . '" since no anchor point could be resolved for node '
                     . $event->getNodeAggregateId()->value . ' in content stream '
                     . $event->getContentStreamId()->value,
@@ -944,7 +944,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
      */
     private function determineRequiredSqlStatements(): array
     {
-        $schema = (new DoctrineDbalContentGraphSchemaBuilder($this->tableNames))->buildSchema($this->dbal);
+        $schema = new DoctrineDbalContentGraphSchemaBuilder($this->tableNames)->buildSchema($this->dbal);
         return DbalSchemaDiff::determineRequiredSqlStatements($this->dbal, $schema);
     }
 
@@ -1129,34 +1129,31 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
         // reconnect parent relations
         $missingParentRelations = $coverageSucceedingSiblings->toDimensionSpacePointSet()->points;
 
-        if (!empty($missingParentRelations)) {
-            // add yet missing parent relations
+        // add yet missing parent relations
+        foreach ($missingParentRelations as $dimensionSpacePoint) {
+            $parentNode = $this->projectionContentGraph->findNodeInAggregate(
+                $contentStreamLayers,
+                $parentNodeAggregateId,
+                $dimensionSpacePoint
+            );
 
-            foreach ($missingParentRelations as $dimensionSpacePoint) {
-                $parentNode = $this->projectionContentGraph->findNodeInAggregate(
+            $succeedingSiblingNodeAggregateId = $coverageSucceedingSiblings->getSucceedingSiblingIdForDimensionSpacePoint($dimensionSpacePoint);
+            $succeedingSibling = $succeedingSiblingNodeAggregateId
+                ? $this->projectionContentGraph->findNodeInAggregate(
                     $contentStreamLayers,
-                    $parentNodeAggregateId,
+                    $succeedingSiblingNodeAggregateId,
                     $dimensionSpacePoint
+                )
+                : null;
+
+            if ($parentNode) {
+                $this->connectHierarchy(
+                    $contentStreamLayers,
+                    $parentNode->relationAnchorPoint,
+                    $node->relationAnchorPoint,
+                    new DimensionSpacePointSet([$dimensionSpacePoint]),
+                    $succeedingSibling?->relationAnchorPoint,
                 );
-
-                $succeedingSiblingNodeAggregateId = $coverageSucceedingSiblings->getSucceedingSiblingIdForDimensionSpacePoint($dimensionSpacePoint);
-                $succeedingSibling = $succeedingSiblingNodeAggregateId
-                    ? $this->projectionContentGraph->findNodeInAggregate(
-                        $contentStreamLayers,
-                        $succeedingSiblingNodeAggregateId,
-                        $dimensionSpacePoint
-                    )
-                    : null;
-
-                if ($parentNode) {
-                    $this->connectHierarchy(
-                        $contentStreamLayers,
-                        $parentNode->relationAnchorPoint,
-                        $node->relationAnchorPoint,
-                        new DimensionSpacePointSet([$dimensionSpacePoint]),
-                        $succeedingSibling?->relationAnchorPoint,
-                    );
-                }
             }
         }
 

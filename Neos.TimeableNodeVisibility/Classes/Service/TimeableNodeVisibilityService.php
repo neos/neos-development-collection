@@ -38,7 +38,7 @@ class TimeableNodeVisibilityService
      * widens the prefiltered nodes from content graph, which might get filtered exactly after converting to
      * PHPs DateTimeImmutable. A meaningful comparison of DateTimes with timezones in MySQL/MariaDB is not possible.
      */
-    private const PREFILTER_TIMEZONE = '+14:00';
+    private const string PREFILTER_TIMEZONE = '+14:00';
 
     #[Flow\Inject]
     protected ContentRepositoryRegistry $contentRepositoryRegistry;

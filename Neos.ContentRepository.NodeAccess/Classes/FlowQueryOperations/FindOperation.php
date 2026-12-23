@@ -85,9 +85,9 @@ class FindOperation extends AbstractOperation
     protected static $priority = 100;
 
     /**
-     * @Flow\Inject
      * @var ContentRepositoryRegistry
      */
+    #[Flow\Inject]
     protected $contentRepositoryRegistry;
 
     /**
@@ -205,13 +205,11 @@ class FindOperation extends AbstractOperation
             $subgraph = $this->contentRepositoryRegistry->subgraphForNode($contextNode);
             $subgraphIdentifier = md5($subgraph->getWorkspaceName()->value
                 . '@' . $subgraph->getDimensionSpacePoint()->toJson());
-            if (!isset($entryPoints[(string) $subgraphIdentifier])) {
-                $entryPoints[(string) $subgraphIdentifier] = [
-                    'subgraph' => $subgraph,
-                    'nodes' => []
-                ];
-            }
-            $entryPoints[(string) $subgraphIdentifier]['nodes'][] = $contextNode;
+            $entryPoints[$subgraphIdentifier] ??= [
+                'subgraph' => $subgraph,
+                'nodes' => []
+            ];
+            $entryPoints[$subgraphIdentifier]['nodes'][] = $contextNode;
         }
 
         return $entryPoints;

@@ -326,12 +326,12 @@ class WorkspaceController extends AbstractModuleController
     /**
      * Update a workspace
      *
-     * @Flow\Validate(argumentName="title", type="\Neos\Flow\Validation\Validator\NotEmptyValidator")
      * @param WorkspaceName $workspaceName The name of the workspace that is being updated
      * @param WorkspaceTitle $title Human friendly title of the workspace, for example "Christmas Campaign"
      * @param WorkspaceDescription $description A description explaining the purpose of the new workspace
      * @param WorkspaceName|null $baseWorkspace The base workspace to rebase this workspace onto if modified
      */
+    #[Flow\Validate(argumentName: 'title', type: \Neos\Flow\Validation\Validator\NotEmptyValidator::class)]
     public function updateAction(
         WorkspaceName $workspaceName,
         WorkspaceTitle $title,
@@ -448,7 +448,7 @@ class WorkspaceController extends AbstractModuleController
                 ->countByContentStreamId(
                     $workspace->currentContentStreamId
                 );
-        } catch (\Exception $exception) {
+        } catch (\Exception) {
             $message = $this->getModuleLabel(
                 'workspaces.notDeletedErrorWhileFetchingUnpublishedNodes',
                 [$workspaceMetadata->title->value],
@@ -956,8 +956,6 @@ class WorkspaceController extends AbstractModuleController
 
     /**
      * Discards content of the whole workspace
-     *
-     * @param WorkspaceName $workspace
      */
     public function discardWorkspaceAction(WorkspaceName $workspace): void
     {
@@ -1001,7 +999,7 @@ class WorkspaceController extends AbstractModuleController
             $conflictInformation = array_map(fn (ConflictingEvent $conflictingEvent) => [
                 'error' => $conflictingEvent->getException()->getMessage(),
                 'affectedNode' => $conflictingEvent->getAffectedNodeAggregateId(),
-                'event' => (new \ReflectionClass($conflictingEvent->getEvent()))->getShortName() . ' ' . $conflictingEvent->getSequenceNumber()->value,
+                'event' => new \ReflectionClass($conflictingEvent->getEvent())->getShortName() . ' ' . $conflictingEvent->getSequenceNumber()->value,
                 'eventPayload' => htmlentities(json_encode($conflictingEvent->getEvent(), JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT), ENT_NOQUOTES),
             ], iterator_to_array($e->conflictingEvents));
         }
@@ -1133,9 +1131,7 @@ class WorkspaceController extends AbstractModuleController
                     if ($this->getNodeType($ancestor)->isOfType(NodeTypeNameFactory::NAME_DOCUMENT)) {
                         $documentPathSegments[] = $pathSegment;
                         $documentPathSegmentsNames[] = $this->nodeLabelGenerator->getLabel($ancestor);
-                        if (is_null($documentNode)) {
-                            $documentNode = $ancestor;
-                        }
+                        $documentNode ??= $ancestor;
                     }
                     if ($this->getNodeType($ancestor)->isOfType(NodeTypeNameFactory::NAME_SITE)) {
                         $siteNode = $ancestor;
@@ -1419,7 +1415,7 @@ class WorkspaceController extends AbstractModuleController
         }
 
         // hack, we use the eel helper here to support the shorthand syntax: PackageKey:Source:trans-unit-id
-        return (new TranslationHelper())->translate($label) ?: $label;
+        return new TranslationHelper()->translate($label) ?: $label;
     }
 
     /**

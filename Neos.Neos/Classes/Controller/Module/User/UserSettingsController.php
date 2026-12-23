@@ -31,21 +31,20 @@ use Neos\Party\Domain\Model\ElectronicAddress;
 
 /**
  * The Neos User Settings module controller
- *
- * @Flow\Scope("singleton")
  */
+#[Flow\Scope('singleton')]
 class UserSettingsController extends AbstractModuleController
 {
     /**
-     * @Flow\Inject
      * @var PrivilegeManagerInterface
      */
+    #[Flow\Inject]
     protected $privilegeManager;
 
     /**
-     * @Flow\Inject
      * @var UserService
      */
+    #[Flow\Inject]
     protected $userService;
 
     /**
@@ -54,9 +53,9 @@ class UserSettingsController extends AbstractModuleController
     protected $currentUser;
 
     /**
-     * @Flow\Inject
      * @var Translator
      */
+    #[Flow\Inject]
     protected $translator;
 
 
@@ -129,7 +128,6 @@ class UserSettingsController extends AbstractModuleController
     /**
      * Edit the given account
      *
-     * @param Account $account
      * @return void
      */
     public function editAccountAction(Account $account)
@@ -148,9 +146,9 @@ class UserSettingsController extends AbstractModuleController
      * Update a given account, ie. the password
      *
      * @param array $password Expects an array in the format array('<password>', '<password confirmation>')
-     * @Flow\Validate(argumentName="password", type="\Neos\Neos\Validation\Validator\PasswordValidator", options={ "allowEmpty"=1, "minimum"=1, "maximum"=255 })
      * @return void
      */
+    #[Flow\Validate(argumentName: 'password', type: \Neos\Neos\Validation\Validator\PasswordValidator::class, options: ['allowEmpty' => 1, 'minimum' => 1, 'maximum' => 255])]
     public function updateAccountAction(array $password = [])
     {
         $this->requireUnsafeHttpMethod();
@@ -193,7 +191,6 @@ class UserSettingsController extends AbstractModuleController
     /**
      * Create an new electronic address
      *
-     * @param ElectronicAddress $electronicAddress
      * @return void
      */
     public function createElectronicAddressAction(ElectronicAddress $electronicAddress)
@@ -217,7 +214,6 @@ class UserSettingsController extends AbstractModuleController
     /**
      * Delete an electronic address action
      *
-     * @param ElectronicAddress $electronicAddress
      * @return void
      */
     public function deleteElectronicAddressAction(ElectronicAddress $electronicAddress)

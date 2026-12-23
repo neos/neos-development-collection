@@ -67,7 +67,6 @@ class Token
 
     /**
      * @param int<1, 31> $type
-     * @param string $value
      */
     public function __construct(
         protected int $type,
@@ -107,9 +106,9 @@ class Token
     }
 
     /**
-     * @Flow\CompileStatic
      * @return array<string, int>
      */
+    #[Flow\CompileStatic]
     protected static function getConstants(): array
     {
         $reflection = new \ReflectionClass(self::class);

@@ -625,7 +625,7 @@ final class ContentSubgraph implements ContentSubgraphInterface
         }
 
         $ancestorSortPaths = $sortPath->getAncestors();
-        if ($includeStartingPoint === true) {
+        if ($includeStartingPoint) {
             array_unshift($ancestorSortPaths, $sortPath);
         }
 
@@ -723,7 +723,6 @@ final class ContentSubgraph implements ContentSubgraphInterface
     }
 
     /**
-     * @param QueryBuilder $queryBuilder
      * @return list<array<string,mixed>>
      */
     private function fetchNodeRows(QueryBuilder $queryBuilder): array

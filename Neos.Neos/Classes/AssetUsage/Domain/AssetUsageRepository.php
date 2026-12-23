@@ -24,7 +24,7 @@ use Neos\Neos\AssetUsage\Dto\AssetUsages;
 #[Scope("singleton")]
 final class AssetUsageRepository
 {
-    public const TABLE = 'neos_asset_usage';
+    public const string TABLE = 'neos_asset_usage';
 
     public function __construct(
         private readonly Connection $dbal,
@@ -38,7 +38,7 @@ final class AssetUsageRepository
         $queryBuilder->andWhere('contentrepositoryid = :contentRepositoryId');
         $queryBuilder->setParameter('contentRepositoryId', $contentRepositoryId->value);
         if ($filter->hasAssetId()) {
-            if ($filter->includeVariantsOfAsset === true) {
+            if ($filter->includeVariantsOfAsset) {
                 $queryBuilder->andWhere(
                     $queryBuilder->expr()->or(
                         $queryBuilder->expr()->eq('assetid', ':assetId'),
@@ -176,7 +176,7 @@ final class AssetUsageRepository
                 'origindimensionspacepointhash' => $node->dimensionSpacePoint->hash,
                 'propertyname' => $propertyName,
             ]);
-        } catch (UniqueConstraintViolationException $e) {
+        } catch (UniqueConstraintViolationException) {
             // A usage already exists for this node and property -> can be ignored
         }
     }

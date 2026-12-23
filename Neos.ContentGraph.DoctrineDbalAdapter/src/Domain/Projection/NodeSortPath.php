@@ -223,10 +223,6 @@ final readonly class NodeSortPath
         return substr_count($this->value, self::SEPARATOR);
     }
 
-    /**
-     * @param string $nodeSortKey
-     * @return void
-     */
     private function validateNodeSortKey(string $nodeSortKey): void
     {
         if ($nodeSortKey === '') {
