@@ -55,8 +55,8 @@ final readonly class ResetupAndReplayContentGraphUpgrade
         private \Closure $replayProgressCallback,
         private ContentRepositoryMaintainer $contentRepositoryMaintainer,
     ) {
-        $subscriptionEngine = (new \ReflectionClass(ContentRepositoryMaintainer::class))->getProperty('subscriptionEngine')->getValue($this->contentRepositoryMaintainer);
-        $subscriptionStore = (new \ReflectionClass(SubscriptionEngine::class))->getProperty('subscriptionStore')->getValue($subscriptionEngine);
+        $subscriptionEngine = new \ReflectionClass(ContentRepositoryMaintainer::class)->getProperty('subscriptionEngine')->getValue($this->contentRepositoryMaintainer);
+        $subscriptionStore = new \ReflectionClass(SubscriptionEngine::class)->getProperty('subscriptionStore')->getValue($subscriptionEngine);
 
         $this->contentGraphSubscriptionId = SubscriptionId::fromString('contentGraph');
         $this->subscriptionEngine = $subscriptionEngine;

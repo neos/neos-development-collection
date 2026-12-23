@@ -469,7 +469,7 @@ class AssetController extends ActionController
             /** @var VariantSupportInterface $originalAsset */
             $originalAsset = ($asset instanceof AssetVariantInterface ? $asset->getOriginalAsset() : $asset);
 
-            $variantInformation = array_map(static fn (AssetVariantInterface $imageVariant) => (new ImageMapper($imageVariant))->getMappingResult(), $originalAsset->getVariants());
+            $variantInformation = array_map(static fn (AssetVariantInterface $imageVariant) => new ImageMapper($imageVariant)->getMappingResult(), $originalAsset->getVariants());
 
             $this->view?->assignMultiple([
                 'assetProxy' => $assetProxy,
@@ -477,7 +477,7 @@ class AssetController extends ActionController
                 'assetSource' => $assetSource,
                 'imageProfiles' => $this->imageProfilesConfiguration,
                 'overviewAction' => $overviewAction,
-                'originalInformation' => (new ImageMapper($asset))->getMappingResult(),
+                'originalInformation' => new ImageMapper($asset)->getMappingResult(),
                 'variantsInformation' => $variantInformation,
                 'isSubRequest' => !$this->request->isMainRequest()
             ]);

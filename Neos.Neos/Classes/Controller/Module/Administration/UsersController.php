@@ -128,13 +128,7 @@ class UsersController extends AbstractModuleController
         }
 
         if ($role) {
-            $roleExists = false;
-            foreach ($allowedRoles as $allowedRole) {
-                if ($allowedRole->getIdentifier() === $role) {
-                    $roleExists = true;
-                    break;
-                }
-            }
+            $roleExists = array_any($allowedRoles, fn ($allowedRole) => $allowedRole->getIdentifier() === $role);
             if (!$roleExists) {
                 throw new NoSuchRoleException(sprintf('The role "%s" does not exist.', $role), 1723796893);
             }

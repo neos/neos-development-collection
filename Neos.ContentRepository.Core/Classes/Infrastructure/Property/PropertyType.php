@@ -213,12 +213,7 @@ final readonly class PropertyType
             if (!is_array($propertyValue)) {
                 return false;
             }
-            foreach ($propertyValue as $value) {
-                if ($this->arrayOfType?->isMatchedBy($value) !== true) {
-                    return false;
-                }
-            }
-            return true;
+            return array_all($propertyValue, fn ($value) => !($this->arrayOfType?->isMatchedBy($value) !== true));
         }
 
         $className = $this->value[0] != '\\'

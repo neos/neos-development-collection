@@ -91,7 +91,7 @@ final class DocumentUriPathProjection implements ProjectionInterface
      */
     private function determineRequiredSqlStatements(): array
     {
-        $schema = (new DocumentUriPathSchemaBuilder($this->tableNamePrefix))->buildSchema($this->dbal);
+        $schema = new DocumentUriPathSchemaBuilder($this->tableNamePrefix)->buildSchema($this->dbal);
         $statements = DbalSchemaDiff::determineRequiredSqlStatements($this->dbal, $schema);
 
         return $statements;

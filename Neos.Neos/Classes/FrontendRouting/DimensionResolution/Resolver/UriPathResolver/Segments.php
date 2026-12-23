@@ -35,7 +35,7 @@ final readonly class Segments
     public static function fromArray(array $arr): self
     {
         // TODO:
-        $arr = (new PositionalArraySorter($arr))->toArray();
+        $arr = new PositionalArraySorter($arr)->toArray();
 
         $segments = array_map(fn (array $segArr) => Segment::create(
             new ContentDimensionId($segArr['dimensionIdentifier']),

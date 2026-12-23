@@ -537,7 +537,7 @@ trait GenericCommandExecutionAndEventPublication
         }
 
         Assert::assertNotNull($this->lastCommandException, 'Command did not throw exception');
-        $lastCommandExceptionShortName = (new \ReflectionClass($this->lastCommandException))->getShortName();
+        $lastCommandExceptionShortName = new \ReflectionClass($this->lastCommandException)->getShortName();
         Assert::assertSame($shortExceptionName, $lastCommandExceptionShortName, sprintf('Actual exception: %s (%s): %s', get_debug_type($this->lastCommandException), $this->lastCommandException->getCode(), $this->lastCommandException->getMessage()));
         if ($expectedCode !== null) {
             Assert::assertSame($expectedCode, $this->lastCommandException->getCode(), sprintf(
@@ -571,8 +571,8 @@ trait GenericCommandExecutionAndEventPublication
         foreach ($exception->conflictingEvents as $conflictingEvent) {
             $actualComparableHash[] = [
                 'SequenceNumber' => (string)$conflictingEvent->getSequenceNumber()->value,
-                'Event' =>  (new \ReflectionClass($conflictingEvent->getEvent()))->getShortName(),
-                'Exception' =>  (new \ReflectionClass($conflictingEvent->getException()))->getShortName(),
+                'Event' =>  new \ReflectionClass($conflictingEvent->getEvent())->getShortName(),
+                'Exception' =>  new \ReflectionClass($conflictingEvent->getException())->getShortName(),
             ];
         }
 

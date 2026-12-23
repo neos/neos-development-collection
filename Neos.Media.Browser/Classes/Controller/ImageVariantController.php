@@ -40,6 +40,6 @@ class ImageVariantController extends ActionController
     {
         $this->requireUnsafeHttpMethod();
         $this->assetRepository->update($imageVariant);
-        return json_encode((new ImageMapper($imageVariant))->getMappingResult());
+        return json_encode(new ImageMapper($imageVariant)->getMappingResult());
     }
 }
