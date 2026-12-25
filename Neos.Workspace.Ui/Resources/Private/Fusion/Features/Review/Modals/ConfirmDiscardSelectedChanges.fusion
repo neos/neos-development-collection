@@ -46,7 +46,8 @@ prototype(Neos.Workspace.Ui:Component.Modal.ConfirmDiscardSelectedChanges) < pro
             attributes.name="moduleArguments[action]"
             attributes.value="discard"
             attributes.type="submit"
-            attributes.hx-target='table'
+            attributes.hx-select='#workspace-module-content'
+            attributes.hx-target='#workspace-module-content'
             attributes.hx-include="#publishOrDiscardNodesForm"
             attributes.hx-swap='outerHTML'
             attributes.hx-on--after-request={'document.getElementById("' + private.popoverId + '").hidePopover()'}
