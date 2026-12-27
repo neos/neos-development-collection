@@ -19,7 +19,7 @@ use Behat\Gherkin\Node\TableNode;
 use League\Flysystem\FileAttributes;
 use League\Flysystem\Filesystem;
 use League\Flysystem\InMemory\InMemoryFilesystemAdapter;
-use Neos\ContentRepository\Core\EventStore\InitiatingEventMetadata;
+use Neos\ContentRepository\Core\Service\ContentRepositoryMaintainerFactory;
 use Neos\ContentRepository\Core\SharedModel\Workspace\WorkspaceName;
 use Neos\ContentRepository\Export\Asset\ValueObject\SerializedImageVariant;
 use Neos\ContentRepository\Export\Event\ValueObject\ExportedEvents;
@@ -110,6 +110,18 @@ trait CrImportExportTrait
     }
 
     /**
+     * The importer only commits the events to the event store, so the projections have to be caught up to reflect them
+     *
+     * @When the imported events are caught up
+     */
+    public function theImportedEventsAreCaughtUp(): void
+    {
+        $contentRepositoryMaintainer = $this->getContentRepositoryService(new ContentRepositoryMaintainerFactory());
+        $catchUpError = $contentRepositoryMaintainer->catchupAllSubscriptions();
+        Assert::assertNull($catchUpError, 'Catch-up after import had errors: ' . $catchUpError?->getMessage());
+    }
+
+    /**
      * @Given /^using the following events\.jsonl:$/
      */
     public function usingTheFollowingEventsJsonl(PyStringNode $string): void
@@ -173,6 +185,15 @@ trait CrImportExportTrait
                 }
             }
             Assert::assertEquals($expectedEventPayload, $actualEventPayload, 'Actual event: ' . $exportedEvent->toJson());
+            // the metadata is only compared if the table has a "Metadata" column; an empty cell expects no metadata
+            if (array_key_exists('Metadata', $expectedEventRow)) {
+                try {
+                    $expectedEventMetadata = $expectedEventRow['Metadata'] === '' ? [] : json_decode($expectedEventRow['Metadata'], true, 512, JSON_THROW_ON_ERROR);
+                } catch (\JsonException $e) {
+                    throw new \RuntimeException(sprintf('Failed to decode expected JSON: %s', $expectedEventRow['Metadata']), 1764509270);
+                }
+                Assert::assertEquals($expectedEventMetadata, $exportedEvent->metadata, 'Actual event: ' . $exportedEvent->toJson());
+            }
         }
         Assert::assertCount(count($table->getHash()), $exportedEvents, 'Expected number of events does not match actual number');
     }

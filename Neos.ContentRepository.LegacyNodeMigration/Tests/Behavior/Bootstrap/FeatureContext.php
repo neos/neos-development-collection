@@ -81,6 +81,7 @@ class FeatureContext implements Context
                 'hiddenbeforedatetime' => !empty($row['Hidden before DateTime']) ? ($row['Hidden before DateTime']) : null,
                 'hiddenafterdatetime' => !empty($row['Hidden after DateTime']) ? ($row['Hidden after DateTime']) : null,
                 'hidden' => $row['Hidden'] ?? '0',
+                'creationdatetime' => !empty($row['Creation DateTime']) ? ($row['Creation DateTime']) : null,
             ];
         }, $nodeDataRows->getHash());
     }
