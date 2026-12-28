@@ -1057,9 +1057,7 @@ class AssetController extends ActionController
 
             $resource = stream_get_contents($assetProxy->getImportStream());
 
-            $sanitizer->sanitize($resource);
-            $issues = $sanitizer->getXmlIssues();
-            if ($issues && count($issues) > 0) {
+            if ($sanitizer->sanitize($resource) === false || count($sanitizer->getXmlIssues()) > 0) {
                 return true;
             }
         }
