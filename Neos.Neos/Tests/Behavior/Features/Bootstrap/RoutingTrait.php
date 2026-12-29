@@ -192,7 +192,7 @@ trait RoutingTrait
         Assert::assertEquals(NodeAggregateId::fromString($nodeAggregateId), $matchedNodeAddress->aggregateId, 'Expected nodeAggregateId doesn\'t match.');
 
         Assert::assertTrue($matchedNodeAddress->workspaceName->isLive(), 'Workspace should be always live.');
-        Assert::assertTrue($matchedNodeAddress->dimensionSpacePoint->equals(DimensionSpacePoint::fromJsonString($dimensionSpacePoint)), 'Expected dimensionSpacePoint doesn\'t match.');
+        Assert::assertTrue($matchedNodeAddress->dimensionSpacePoint->equals(DimensionSpacePoint::fromJsonString($dimensionSpacePoint)), 'Expected dimensionSpacePoint ' . $dimensionSpacePoint . ' doesn\'t match, got ' . $matchedNodeAddress->dimensionSpacePoint->toJson());
     }
 
     private $eventListenerRegistered = false;
