@@ -2,6 +2,7 @@
 namespace Neos\Media\Browser\Controller;
 
 use Neos\Flow\Annotations as Flow;
+use Neos\Neos\Controller\RequireUnsafeHttpMethodTrait;
 use Neos\Flow\Mvc\Controller\ActionController;
 use Neos\Flow\Property\TypeConverter\PersistentObjectConverter;
 use Neos\Media\Browser\Domain\ImageMapper;
@@ -14,6 +15,7 @@ use Neos\Media\Domain\Repository\AssetRepository;
  */
 class ImageVariantController extends ActionController
 {
+    use RequireUnsafeHttpMethodTrait;
     /**
      * @Flow\Inject
      * @var AssetRepository
@@ -35,6 +37,7 @@ class ImageVariantController extends ActionController
      */
     public function updateAction(ImageVariant $imageVariant)
     {
+        $this->requireUnsafeHttpMethod();
         $this->assetRepository->update($imageVariant);
         return json_encode((new ImageMapper($imageVariant))->getMappingResult());
     }

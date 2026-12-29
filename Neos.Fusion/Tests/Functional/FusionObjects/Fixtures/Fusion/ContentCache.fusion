@@ -747,3 +747,29 @@ contentCache.nesting.cachedOuterWithCachedSegmentContainingDisabledDynamicSegmen
 # control: the first segment contains an uncached segment instead of a dynamic one (was never affected)
 contentCache.nesting.cachedOuterWithCachedSegmentContainingUncachedSegment < contentCache.nesting.cachedOuterWithCachedSegmentsContainingDynamicSegments
 contentCache.nesting.cachedOuterWithCachedSegmentContainingUncachedSegment.first.20 = Neos.Fusion:Testing.CacheNesting.UncachedLeaf
+
+contentCache.forgeryTarget = 'Forged placeholder was evaluated'
+
+contentCache.uncachedSegmentShowingObjectValueInCachedSegment = Neos.Fusion:Join {
+  5 = 'Outer segment|'
+
+  10 = Neos.Fusion:Join {
+    5 = 'Uncached segment|'
+
+    10 = ${object.value}
+
+    @cache {
+      mode = 'uncached'
+
+      context {
+        1 = 'object'
+      }
+    }
+  }
+
+  15 = '|End outer'
+
+  @cache {
+    mode = 'cached'
+  }
+}

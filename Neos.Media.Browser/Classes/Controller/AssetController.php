@@ -18,6 +18,7 @@ use enshrined\svgSanitize\Sanitizer;
 use Neos\Error\Messages\Error;
 use Neos\Error\Messages\Message;
 use Neos\Flow\Annotations as Flow;
+use Neos\Neos\Controller\RequireUnsafeHttpMethodTrait;
 use Neos\Flow\Mvc\Controller\ActionController;
 use Neos\Flow\Mvc\Exception\ForwardException;
 use Neos\Flow\Mvc\Exception\NoSuchArgumentException;
@@ -69,6 +70,7 @@ use Neos\Utility\MediaTypes;
  */
 class AssetController extends ActionController
 {
+    use RequireUnsafeHttpMethodTrait;
     use BackendUserTranslationTrait;
     use BackendUserTranslationTrait {
         BackendUserTranslationTrait::initializeObject as backendUserTranslationTraitInitializeObject;
@@ -496,6 +498,7 @@ class AssetController extends ActionController
      */
     public function createVariantsAction(string $assetSourceIdentifier, string $assetProxyIdentifier, string $overviewAction): void
     {
+        $this->requireUnsafeHttpMethod();
         $assetSource = $this->assetSources[$assetSourceIdentifier];
         $assetProxyRepository = $assetSource->getAssetProxyRepository();
 
@@ -518,7 +521,7 @@ class AssetController extends ActionController
     protected function initializeUpdateAction(): void
     {
         $assetMappingConfiguration = $this->arguments->getArgument('asset')->getPropertyMappingConfiguration();
-        $assetMappingConfiguration->allowProperties('title', 'resource', 'tags', 'assetCollections');
+        $assetMappingConfiguration->allowProperties('title', 'tags', 'assetCollections');
         $assetMappingConfiguration->setTypeConverterOption(PersistentObjectConverter::class, PersistentObjectConverter::CONFIGURATION_CREATION_ALLOWED, true);
     }
 
@@ -532,6 +535,7 @@ class AssetController extends ActionController
      */
     public function updateAction(Asset $asset): void
     {
+        $this->requireUnsafeHttpMethod();
         $this->assetRepository->update($asset);
         $this->addTranslatedFlashMessage('assetHasBeenUpdated', Message::SEVERITY_OK, [htmlspecialchars($asset->getLabel())]);
         $this->redirectToIndex();
@@ -561,6 +565,7 @@ class AssetController extends ActionController
      */
     public function createAction(Asset $asset): void
     {
+        $this->requireUnsafeHttpMethod();
         if ($this->persistenceManager->isNewObject($asset)) {
             $this->assetRepository->add($asset);
         }
@@ -591,6 +596,7 @@ class AssetController extends ActionController
      */
     public function uploadAction(Asset $asset): string
     {
+        $this->requireUnsafeHttpMethod();
         if (($tag = $this->browserState->get('activeTag')) !== null) {
             $asset->addTag($tag);
         }
@@ -622,6 +628,7 @@ class AssetController extends ActionController
      */
     public function tagAssetAction(Asset $asset, Tag $tag): void
     {
+        $this->requireUnsafeHttpMethod();
         $success = false;
         if ($asset->addTag($tag)) {
             $this->assetRepository->update($asset);
@@ -640,6 +647,7 @@ class AssetController extends ActionController
      */
     public function addAssetToCollectionAction(Asset $asset, AssetCollection $assetCollection): void
     {
+        $this->requireUnsafeHttpMethod();
         $success = false;
         if ($assetCollection->addAsset($asset)) {
             $this->assetCollectionRepository->update($assetCollection);
@@ -659,6 +667,7 @@ class AssetController extends ActionController
      */
     public function deleteAction(Asset $asset): void
     {
+        $this->requireUnsafeHttpMethod();
         $usageReferences = $this->assetService->getUsageReferences($asset);
         if (count($usageReferences) > 0) {
             $this->addTranslatedFlashMessage('deleteRelatedNodes', Message::SEVERITY_WARNING, [], 1412422767);
@@ -687,6 +696,7 @@ class AssetController extends ActionController
      */
     public function updateAssetResourceAction(AssetInterface $asset, PersistentResource $resource, array $options = []): void
     {
+        $this->requireUnsafeHttpMethod();
         $sourceMediaType = MediaTypes::parseMediaType($asset->getMediaType());
         $replacementMediaType = MediaTypes::parseMediaType($resource->getMediaType());
 
@@ -735,6 +745,7 @@ class AssetController extends ActionController
      */
     public function createTagAction(string $label): void
     {
+        $this->requireUnsafeHttpMethod();
         $this->forwardWithConstraints('create', 'Tag', ['label' => $label]);
     }
 
@@ -755,6 +766,7 @@ class AssetController extends ActionController
      */
     public function updateTagAction(Tag $tag): void
     {
+        $this->requireUnsafeHttpMethod();
         $this->forwardWithConstraints('update', 'Tag', ['tag' => $tag]);
     }
 
@@ -765,6 +777,7 @@ class AssetController extends ActionController
      */
     public function deleteTagAction(Tag $tag): void
     {
+        $this->requireUnsafeHttpMethod();
         $this->forwardWithConstraints('delete', 'Tag', ['tag' => $tag]);
     }
 
@@ -777,6 +790,7 @@ class AssetController extends ActionController
      */
     public function createAssetCollectionAction($title): void
     {
+        $this->requireUnsafeHttpMethod();
         $this->forwardWithConstraints('create', 'AssetCollection', ['title' => $title]);
     }
 
@@ -797,6 +811,7 @@ class AssetController extends ActionController
      */
     public function updateAssetCollectionAction(AssetCollection $assetCollection): void
     {
+        $this->requireUnsafeHttpMethod();
         $this->forwardWithConstraints('update', 'AssetCollection', ['assetCollection' => $assetCollection]);
     }
 
@@ -807,6 +822,7 @@ class AssetController extends ActionController
      */
     public function deleteAssetCollectionAction(AssetCollection $assetCollection): void
     {
+        $this->requireUnsafeHttpMethod();
         $this->forwardWithConstraints('delete', 'AssetCollection', ['assetCollection' => $assetCollection]);
     }
 

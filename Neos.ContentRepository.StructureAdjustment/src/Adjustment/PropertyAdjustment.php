@@ -90,7 +90,7 @@ class PropertyAdjustment
                         yield StructureAdjustment::createForNode(
                             $node,
                             StructureAdjustment::MISSING_DEFAULT_VALUE,
-                            'The property "' . $propertyKey . '" is is missing in the node. Suggesting to add it.',
+                            'The property "' . $propertyKey . '" is missing in the node of type "' . $nodeType->name->value . '". Suggesting to add it.',
                             fn() => $this->addProperty($nodeAggregate, $node, $propertyKey, $defaultValue)
                         );
                     }

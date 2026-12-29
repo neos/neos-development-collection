@@ -36,11 +36,6 @@ parameters:
 			path: Neos.Neos/Classes/Controller/Backend/MenuHelper.php
 
 		-
-			message: "#^Cannot call method getName\\(\\) on Neos\\\\Neos\\\\Domain\\\\Model\\\\User\\|null\\.$#"
-			count: 2
-			path: Neos.Neos/Classes/Controller/Module/Administration/UsersController.php
-
-		-
 			message: "#^Method Neos\\\\Neos\\\\Controller\\\\Module\\\\Administration\\\\UsersController\\:\\:createAction\\(\\) has parameter \\$password with no value type specified in iterable type array\\.$#"
 			count: 1
 			path: Neos.Neos/Classes/Controller/Module/Administration/UsersController.php
@@ -73,16 +68,6 @@ parameters:
 		-
 			message: "#^Parameter \\#1 \\$messageBody of method Neos\\\\Flow\\\\Mvc\\\\Controller\\\\AbstractController\\:\\:addFlashMessage\\(\\) expects string, string\\|null given\\.$#"
 			count: 16
-			path: Neos.Neos/Classes/Controller/Module/Administration/UsersController.php
-
-		-
-			message: "#^Parameter \\#1 \\$user of method Neos\\\\Neos\\\\Controller\\\\Module\\\\Administration\\\\UsersController\\:\\:isEditingAllowed\\(\\) expects Neos\\\\Neos\\\\Domain\\\\Model\\\\User, Neos\\\\Neos\\\\Domain\\\\Model\\\\User\\|null given\\.$#"
-			count: 1
-			path: Neos.Neos/Classes/Controller/Module/Administration/UsersController.php
-
-		-
-			message: "#^Parameter \\#1 \\$user of method Neos\\\\Neos\\\\Domain\\\\Service\\\\UserService\\:\\:setUserPassword\\(\\) expects Neos\\\\Neos\\\\Domain\\\\Model\\\\User, Neos\\\\Neos\\\\Domain\\\\Model\\\\User\\|null given\\.$#"
-			count: 1
 			path: Neos.Neos/Classes/Controller/Module/Administration/UsersController.php
 
 		-

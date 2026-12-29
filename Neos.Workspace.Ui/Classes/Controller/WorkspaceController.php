@@ -229,6 +229,7 @@ class WorkspaceController extends AbstractModuleController
         WorkspaceDescription $description,
         string $visibility = 'shared',
     ): void {
+        $this->requireUnsafeHttpMethod();
         $currentUser = $this->userService->getCurrentUser();
         if ($currentUser === null) {
             throw new \RuntimeException('No user authenticated', 1718303756);
@@ -338,6 +339,7 @@ class WorkspaceController extends AbstractModuleController
         string $visibility,
         WorkspaceName|null $baseWorkspace = null,
     ): void {
+        $this->requireUnsafeHttpMethod();
         $currentUser = $this->userService->getCurrentUser();
         if ($currentUser === null) {
             throw new \RuntimeException('No user is authenticated', 1729505338);
@@ -508,6 +510,7 @@ class WorkspaceController extends AbstractModuleController
      */
     public function publishDocumentAction(string $nodeAddress, WorkspaceName $selectedWorkspace): void
     {
+        $this->requireUnsafeHttpMethod();
         $nodeAddress = NodeAddress::fromJsonString($nodeAddress);
         $contentRepositoryId = $nodeAddress->contentRepositoryId;
         $this->workspacePublishingService->publishChangesInDocument(
@@ -527,6 +530,7 @@ class WorkspaceController extends AbstractModuleController
      */
     public function discardDocumentAction(string $nodeAddress, WorkspaceName $selectedWorkspace): void
     {
+        $this->requireUnsafeHttpMethod();
         $nodeAddress = NodeAddress::fromJsonString($nodeAddress);
         $contentRepositoryId = $nodeAddress->contentRepositoryId;
         $this->workspacePublishingService->discardChangesInDocument(
@@ -544,6 +548,7 @@ class WorkspaceController extends AbstractModuleController
      */
     public function publishOrDiscardNodesAction(array $nodes, string $action, WorkspaceName $workspace): void
     {
+        $this->requireUnsafeHttpMethod();
         $contentRepositoryId = SiteDetectionResult::fromRequest($this->request->getHttpRequest())
             ->contentRepositoryId;
 
@@ -583,6 +588,7 @@ class WorkspaceController extends AbstractModuleController
      */
     public function publishWorkspaceAction(WorkspaceName $workspace): void
     {
+        $this->requireUnsafeHttpMethod();
         $contentRepositoryId = SiteDetectionResult::fromRequest($this->request->getHttpRequest())->contentRepositoryId;
         $publishingResult = $this->workspacePublishingService->publishWorkspace(
             $contentRepositoryId,
@@ -692,6 +698,7 @@ class WorkspaceController extends AbstractModuleController
      */
     public function discardWorkspaceAction(WorkspaceName $workspace): void
     {
+        $this->requireUnsafeHttpMethod();
         $contentRepositoryId = SiteDetectionResult::fromRequest($this->request->getHttpRequest())->contentRepositoryId;
 
         $this->workspacePublishingService->discardAllWorkspaceChanges(
@@ -712,6 +719,7 @@ class WorkspaceController extends AbstractModuleController
      */
     public function rebaseAction(WorkspaceName $workspaceName, bool $force): void
     {
+        $this->requireUnsafeHttpMethod();
         $contentRepositoryId = SiteDetectionResult::fromRequest($this->request->getHttpRequest())->contentRepositoryId;
 
         try {
