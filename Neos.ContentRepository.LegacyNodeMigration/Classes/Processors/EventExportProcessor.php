@@ -14,12 +14,10 @@ use Neos\ContentRepository\Core\DimensionSpace\OriginDimensionSpacePointSet;
 use Neos\ContentRepository\Core\DimensionSpace\VariantType;
 use Neos\ContentRepository\Core\EventStore\EventInterface;
 use Neos\ContentRepository\Core\EventStore\EventNormalizer;
-use Neos\ContentRepository\Core\Feature\Common\InterdimensionalSibling;
 use Neos\ContentRepository\Core\Feature\Common\InterdimensionalSiblings;
 use Neos\ContentRepository\Core\Feature\NodeCreation\Event\NodeAggregateWithNodeWasCreated;
 use Neos\ContentRepository\Core\Feature\NodeModification\Dto\PropertyValuesToWrite;
 use Neos\ContentRepository\Core\Feature\NodeModification\Event\NodePropertiesWereSet;
-use Neos\ContentRepository\Core\Feature\NodeMove\Event\NodeAggregateWasMoved;
 use Neos\ContentRepository\Core\Feature\NodeReferencing\Dto\SerializedNodeReferences;
 use Neos\ContentRepository\Core\Feature\NodeReferencing\Dto\SerializedNodeReferencesForName;
 use Neos\ContentRepository\Core\Feature\NodeReferencing\Event\NodeReferencesWereSet;
@@ -299,7 +297,7 @@ final class EventExportProcessor implements ProcessorInterface
             $this->nodeReferencesWereSetEvents[] = new NodeReferencesWereSet($this->workspaceName, $this->contentStreamId, $nodeAggregateId, new OriginDimensionSpacePointSet([$originDimensionSpacePoint]), $serializedPropertyValuesAndReferences->references);
         }
 
-        $this->visitedNodes->add($nodeAggregateId, new DimensionSpacePointSet([$originDimensionSpacePoint->toDimensionSpacePoint()]), $nodeTypeName, $nodePath, $parentNodeAggregate->nodeAggregateId, $serializedPropertyValuesAndReferences->serializedPropertyValues->getPropertyNames(), $claimedDimensionSpacePoints);
+        $this->visitedNodes->add($nodeAggregateId, new DimensionSpacePointSet([$originDimensionSpacePoint->toDimensionSpacePoint()]), $nodeTypeName, $nodePath, $serializedPropertyValuesAndReferences->serializedPropertyValues->getPropertyNames(), $claimedDimensionSpacePoints);
     }
 
     /**
@@ -400,7 +398,7 @@ final class EventExportProcessor implements ProcessorInterface
                     specializationSiblings: InterdimensionalSiblings::fromDimensionSpacePointSetWithoutSucceedingSiblings(
                         $coveredDimensionSpacePoints
                     ),
-                    parentNodeAggregateId: null,
+                    parentNodeAggregateId: $parentNodeAggregate->nodeAggregateId,
                 ),
                 VariantType::TYPE_GENERALIZATION => new NodeGeneralizationVariantWasCreated(
                     workspaceName: $this->workspaceName,
@@ -411,7 +409,7 @@ final class EventExportProcessor implements ProcessorInterface
                     variantSucceedingSiblings: InterdimensionalSiblings::fromDimensionSpacePointSetWithoutSucceedingSiblings(
                         $coveredDimensionSpacePoints,
                     ),
-                    parentNodeAggregateId: null,
+                    parentNodeAggregateId: $parentNodeAggregate->nodeAggregateId,
                 ),
                 VariantType::TYPE_PEER => new NodePeerVariantWasCreated(
                     workspaceName: $this->workspaceName,
@@ -422,7 +420,7 @@ final class EventExportProcessor implements ProcessorInterface
                     peerSucceedingSiblings: InterdimensionalSiblings::fromDimensionSpacePointSetWithoutSucceedingSiblings(
                         $coveredDimensionSpacePoints,
                     ),
-                    parentNodeAggregateId: null,
+                    parentNodeAggregateId: $parentNodeAggregate->nodeAggregateId,
                 ),
                 VariantType::TYPE_SAME => null,
             };
@@ -463,26 +461,6 @@ final class EventExportProcessor implements ProcessorInterface
         }
 
         // TODO: We should also set references here, shouldn't we?
-
-        // When we specialize/generalize, we create a node variant at exactly the same tree location as the source node
-        // If the parent node aggregate id differs, we need to move the just created variant to the new location
-        if (
-            $sourceVariant !== null &&
-            !$parentNodeAggregate->nodeAggregateId->equals($sourceVariant->parentNodeAggregateId)
-        ) {
-            $this->exportEvent(new NodeAggregateWasMoved(
-                $this->workspaceName,
-                $this->contentStreamId,
-                $nodeAggregateId,
-                $parentNodeAggregate->nodeAggregateId,
-                new InterdimensionalSiblings(
-                    new InterdimensionalSibling(
-                        $originDimensionSpacePoint->toDimensionSpacePoint(),
-                        null
-                    )
-                )
-            ));
-        }
     }
 
     /**

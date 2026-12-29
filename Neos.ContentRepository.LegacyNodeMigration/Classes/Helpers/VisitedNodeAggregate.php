@@ -31,12 +31,12 @@ final class VisitedNodeAggregate
     ) {
     }
 
-    public function addVariant(OriginDimensionSpacePoint $originDimensionSpacePoint, NodeAggregateId $parentNodeAggregateId, PropertyNames $propertyNames, DimensionSpacePointSet $claimedDimensionSpacePoints): void
+    public function addVariant(OriginDimensionSpacePoint $originDimensionSpacePoint, PropertyNames $propertyNames, DimensionSpacePointSet $claimedDimensionSpacePoints): void
     {
         if (isset($this->variants[$originDimensionSpacePoint->hash])) {
             throw new MigrationException(sprintf('Node "%s" with dimension space point "%s" was already visited before', $this->nodeAggregateId->value, $originDimensionSpacePoint->toJson()), 1653050442);
         }
-        $this->variants[$originDimensionSpacePoint->hash] = new VisitedNodeVariant($originDimensionSpacePoint, $parentNodeAggregateId, $propertyNames, $claimedDimensionSpacePoints);
+        $this->variants[$originDimensionSpacePoint->hash] = new VisitedNodeVariant($originDimensionSpacePoint, $propertyNames, $claimedDimensionSpacePoints);
     }
 
     public function getOriginDimensionSpacePoints(): OriginDimensionSpacePointSet

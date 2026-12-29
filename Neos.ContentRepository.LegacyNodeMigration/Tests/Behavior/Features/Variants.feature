@@ -68,7 +68,7 @@ Feature: Migrating nodes with content dimensions
       | NodeAggregateWithNodeWasCreated     | {"nodeAggregateId": "site", "parentNodeAggregateId": "sites"}                                                                                                                                                                                                                 |
       | NodeSpecializationVariantWasCreated | {"nodeAggregateId": "site", "sourceOrigin": {"language": "mul"}, "specializationOrigin": {"language": "de"}, "specializationSiblings": [{"dimensionSpacePoint":{"language": "de"},"nodeAggregateId":null},{"dimensionSpacePoint":{"language": "ch"},"nodeAggregateId":null}]} |
 
-  Scenario: Node variant with different parent node (moved)
+  Scenario: Node variant with different parent node
     When I have the following node data rows:
       | Identifier | Path             | Node Type             | Dimension Values     |
       | sites      | /sites           | unstructured          |                      |
@@ -85,11 +85,52 @@ Feature: Migrating nodes with content dimensions
       | NodeAggregateWithNodeWasCreated     | {"nodeAggregateId": "a", "parentNodeAggregateId": "site"}                                                                                                                                                                                                                        |
       | NodeAggregateWithNodeWasCreated     | {"nodeAggregateId": "a1", "parentNodeAggregateId": "a", "originDimensionSpacePoint": {"language": "de"}, "succeedingSiblingsForCoverage": [{"dimensionSpacePoint":{"language": "de"},"nodeAggregateId":null},{"dimensionSpacePoint":{"language": "ch"},"nodeAggregateId":null}]} |
       | NodeAggregateWithNodeWasCreated     | {"nodeAggregateId": "b", "parentNodeAggregateId": "site"}                                                                                                                                                                                                                        |
-      | NodeSpecializationVariantWasCreated | {"nodeAggregateId": "a1", "sourceOrigin": {"language": "de"}, "specializationOrigin": {"language": "ch"}, "specializationSiblings": [{"dimensionSpacePoint":{"language": "ch"},"nodeAggregateId":null}]}                                                                         |
-      | NodeAggregateWasMoved               | {"nodeAggregateId": "a1", "newParentNodeAggregateId": "b", "succeedingSiblingsForCoverage": [{"dimensionSpacePoint":{"language":"ch"},"nodeAggregateId":null}]}                                                                                                                  |
+      | NodeSpecializationVariantWasCreated | {"nodeAggregateId": "a1", "sourceOrigin": {"language": "de"}, "specializationOrigin": {"language": "ch"}, "specializationSiblings": [{"dimensionSpacePoint":{"language": "ch"},"nodeAggregateId":null}], "parentNodeAggregateId": "b"}                                           |
+
+  Scenario: Node generalization variant with different parent node that only exists in the generalization
+    When I have the following node data rows:
+      | Identifier | Path             | Node Type             | Dimension Values     |
+      | sites      | /sites           | unstructured          |                      |
+      | site       | /sites/site      | Some.Package:Homepage | {"language": ["ch"]} |
+      | site       | /sites/site      | Some.Package:Homepage | {"language": ["de"]} |
+      | a          | /sites/site/a    | Some.Package:Thing    | {"language": ["ch"]} |
+      | a1         | /sites/site/a/a1 | Some.Package:Thing    | {"language": ["ch"]} |
+      | b          | /sites/site/b    | Some.Package:Thing    | {"language": ["de"]} |
+      | a1         | /sites/site/b/a1 | Some.Package:Thing    | {"language": ["de"]} |
+    And I run the event migration
+    Then I expect the following events to be exported
+      | Type                                | Payload                                                                                                                                                                                                                                         |
+      | RootNodeAggregateWithNodeWasCreated | {}                                                                                                                                                                                                                                              |
+      | NodeAggregateWithNodeWasCreated     | {"nodeAggregateId": "site", "parentNodeAggregateId": "sites", "originDimensionSpacePoint": {"language": "ch"}}                                                                                                                                  |
+      | NodeGeneralizationVariantWasCreated | {"nodeAggregateId": "site", "sourceOrigin": {"language": "ch"}, "generalizationOrigin": {"language": "de"}, "variantSucceedingSiblings": [{"dimensionSpacePoint":{"language": "de"},"nodeAggregateId":null}], "parentNodeAggregateId": "sites"} |
+      | NodeAggregateWithNodeWasCreated     | {"nodeAggregateId": "a", "parentNodeAggregateId": "site", "originDimensionSpacePoint": {"language": "ch"}}                                                                                                                                      |
+      | NodeAggregateWithNodeWasCreated     | {"nodeAggregateId": "a1", "parentNodeAggregateId": "a", "originDimensionSpacePoint": {"language": "ch"}}                                                                                                                                        |
+      | NodeAggregateWithNodeWasCreated     | {"nodeAggregateId": "b", "parentNodeAggregateId": "site", "originDimensionSpacePoint": {"language": "de"}}                                                                                                                                      |
+      | NodeGeneralizationVariantWasCreated | {"nodeAggregateId": "a1", "sourceOrigin": {"language": "ch"}, "generalizationOrigin": {"language": "de"}, "variantSucceedingSiblings": [{"dimensionSpacePoint":{"language": "de"},"nodeAggregateId":null}], "parentNodeAggregateId": "b"}       |
+
+  Scenario: Node peer variant with different parent node that only exists in the peer dimension
+    When I have the following node data rows:
+      | Identifier | Path             | Node Type             | Dimension Values     |
+      | sites      | /sites           | unstructured          |                      |
+      | site       | /sites/site      | Some.Package:Homepage | {"language": ["de"]} |
+      | site       | /sites/site      | Some.Package:Homepage | {"language": ["en"]} |
+      | a          | /sites/site/a    | Some.Package:Thing    | {"language": ["de"]} |
+      | a1         | /sites/site/a/a1 | Some.Package:Thing    | {"language": ["de"]} |
+      | b          | /sites/site/b    | Some.Package:Thing    | {"language": ["en"]} |
+      | a1         | /sites/site/b/a1 | Some.Package:Thing    | {"language": ["en"]} |
+    And I run the event migration
+    Then I expect the following events to be exported
+      | Type                                | Payload                                                                                                                                                                                                                            |
+      | RootNodeAggregateWithNodeWasCreated | {}                                                                                                                                                                                                                                 |
+      | NodeAggregateWithNodeWasCreated     | {"nodeAggregateId": "site", "parentNodeAggregateId": "sites", "originDimensionSpacePoint": {"language": "de"}}                                                                                                                     |
+      | NodePeerVariantWasCreated           | {"nodeAggregateId": "site", "sourceOrigin": {"language": "de"}, "peerOrigin": {"language": "en"}, "peerSucceedingSiblings": [{"dimensionSpacePoint":{"language": "en"},"nodeAggregateId":null}], "parentNodeAggregateId": "sites"} |
+      | NodeAggregateWithNodeWasCreated     | {"nodeAggregateId": "a", "parentNodeAggregateId": "site", "originDimensionSpacePoint": {"language": "de"}}                                                                                                                         |
+      | NodeAggregateWithNodeWasCreated     | {"nodeAggregateId": "a1", "parentNodeAggregateId": "a", "originDimensionSpacePoint": {"language": "de"}}                                                                                                                           |
+      | NodeAggregateWithNodeWasCreated     | {"nodeAggregateId": "b", "parentNodeAggregateId": "site", "originDimensionSpacePoint": {"language": "en"}}                                                                                                                         |
+      | NodePeerVariantWasCreated           | {"nodeAggregateId": "a1", "sourceOrigin": {"language": "de"}, "peerOrigin": {"language": "en"}, "peerSucceedingSiblings": [{"dimensionSpacePoint":{"language": "en"},"nodeAggregateId":null}], "parentNodeAggregateId": "b"}       |
 
 
-  Scenario: Node variant with different grand parent node (ancestor node was moved) - Note: There is only NodeAggregateWasMoved event for "a" and not for "a1"
+  Scenario: Node variant with different grand parent node
     When I have the following node data rows:
       | Identifier | Path               | Node Type             | Dimension Values     |
       | sites      | /sites             | unstructured          |                      |
@@ -107,9 +148,8 @@ Feature: Migrating nodes with content dimensions
       | NodeAggregateWithNodeWasCreated     | {"nodeAggregateId": "a", "parentNodeAggregateId": "site"}                                                                                                                                                                                                                         |
       | NodeAggregateWithNodeWasCreated     | {"nodeAggregateId": "a1", "parentNodeAggregateId": "a", "originDimensionSpacePoint": {"language": "de"}, "succeedingSiblingsForCoverage": [{"dimensionSpacePoint":{"language": "de"},"nodeAggregateId":null}, {"dimensionSpacePoint":{"language": "ch"},"nodeAggregateId":null}]} |
       | NodeAggregateWithNodeWasCreated     | {"nodeAggregateId": "b", "parentNodeAggregateId": "site"}                                                                                                                                                                                                                         |
-      | NodeSpecializationVariantWasCreated | {"nodeAggregateId": "a", "sourceOrigin": {"language": "de"}, "specializationOrigin": {"language": "ch"}, "specializationSiblings": [{"dimensionSpacePoint":{"language": "ch"},"nodeAggregateId":null}]}                                                                           |
-      | NodeAggregateWasMoved               | {"nodeAggregateId": "a", "newParentNodeAggregateId": "b", "succeedingSiblingsForCoverage": [{"dimensionSpacePoint":{"language":"ch"},"nodeAggregateId":null}]}                                                                                                                    |
-      | NodeSpecializationVariantWasCreated | {"nodeAggregateId": "a1", "sourceOrigin": {"language": "de"}, "specializationOrigin": {"language": "ch"}, "specializationSiblings": [{"dimensionSpacePoint":{"language": "ch"},"nodeAggregateId":null}]}                                                                          |
+      | NodeSpecializationVariantWasCreated | {"nodeAggregateId": "a", "sourceOrigin": {"language": "de"}, "specializationOrigin": {"language": "ch"}, "specializationSiblings": [{"dimensionSpacePoint":{"language": "ch"},"nodeAggregateId":null}], "parentNodeAggregateId": "b"}                                             |
+      | NodeSpecializationVariantWasCreated | {"nodeAggregateId": "a1", "sourceOrigin": {"language": "de"}, "specializationOrigin": {"language": "ch"}, "specializationSiblings": [{"dimensionSpacePoint":{"language": "ch"},"nodeAggregateId":null}], "parentNodeAggregateId": "a"}                                            |
 
 
   Scenario: A property emptied in a variant is unset instead of keeping the copied source value
