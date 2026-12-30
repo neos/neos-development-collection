@@ -114,6 +114,15 @@ class ThumbnailService
             }
             $maximumWidth = ($configuration->getMaximumWidth() > $asset->getWidth()) ? $asset->getWidth() : $configuration->getMaximumWidth();
             $maximumHeight = ($configuration->getMaximumHeight() > $asset->getHeight()) ? $asset->getHeight() : $configuration->getMaximumHeight();
+            // A missing maximum does not limit the image, unless a width or height asks for a resize
+            if ($configuration->getWidth() === null && $configuration->getHeight() === null) {
+                if ($configuration->getMaximumWidth() === null) {
+                    $maximumWidth = $asset->getWidth();
+                }
+                if ($configuration->getMaximumHeight() === null) {
+                    $maximumHeight = $asset->getHeight();
+                }
+            }
             if ($configuration->isUpScalingAllowed() === false
                 && $configuration->getQuality() === null
                 && $configuration->getFormat() === null
